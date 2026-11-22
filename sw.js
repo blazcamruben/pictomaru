@@ -1,6 +1,6 @@
 // Solo cachear archivos estáticos conocidos. Nunca almacenar futuras respuestas privadas/API.
-const CACHE="pictomaru-v8";
-const ASSETS=["./","./index.html","./styles.css","./app.js","./communicator-extras.js","./manifest.webmanifest","./games.html","./games.js","./games.css","./friends.html","./friends.js","./friends-dashboard.html","./friends-dashboard.js","./friends-dashboard.css","./my-world.html","./my-world.css","./my-world.js","./stories.html","./stories.js"];
+const CACHE="pictomaru-v9";
+const ASSETS=["./","./index.html","./styles.css","./app.js","./communicator-extras.js","./manifest.webmanifest","./games.html","./games.js","./games.css","./friends.html","./friends.js","./friends-dashboard.html","./friends-dashboard.js","./friends-dashboard.css","./my-world.html","./my-world.css","./my-world.js","./stories.html","./stories.js","./agenda.html","./agenda.css","./agenda.js"];
 const allowed=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("pictomaru-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
