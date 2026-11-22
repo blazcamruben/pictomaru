@@ -1,0 +1,20 @@
+"use strict";
+// Prototipo local sin red, autenticación ni contactos reales.
+const $=id=>document.getElementById(id);
+const CONTACT_KEY="pictomaru-demo-contacts-v1",MESSAGE_KEY="pictomaru-demo-messages-v1";
+const initial=[{id:"familia",name:"Familiar (ejemplo)",icon:"🏠",blocked:false},{id:"amigo",name:"Amigo (ejemplo)",icon:"😊",blocked:false}];
+function read(key,fallback){try{const data=JSON.parse(localStorage.getItem(key)||"null");return data&&typeof data==="object"?data:fallback}catch{return fallback}}
+let contacts=read(CONTACT_KEY,initial),messages=read(MESSAGE_KEY,{}),selected=null;
+if(!Array.isArray(contacts))contacts=initial;
+const phrases=["👋 ¡Hola!","😊 Estoy bien","🎮 ¿Jugamos?","🙋 Necesito ayuda","❤️ Te quiero","📞 ¿Podemos hablar?"];
+function persist(){try{localStorage.setItem(CONTACT_KEY,JSON.stringify(contacts));localStorage.setItem(MESSAGE_KEY,JSON.stringify(messages))}catch{$("chat-notice").textContent="No se pudo guardar en este dispositivo."}}
+function speak(t){if(!("speechSynthesis" in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=.9;window.speechSynthesis.speak(u)}
+function renderContacts(){const list=$("contacts");list.replaceChildren();for(const contact of contacts){const card=document.createElement("div");card.className="contact-card";const avatar=document.createElement("span");avatar.className="avatar";avatar.textContent=contact.icon;const name=document.createElement("strong");name.textContent=contact.name;const open=document.createElement("button");open.textContent=contact.blocked?"Contacto bloqueado":"Preparar mensaje";open.disabled=contact.blocked;open.onclick=()=>{selected=contact.id;$("chat-panel").hidden=false;$("chat-title").textContent="Mensaje para "+contact.name;renderMessages();$("chat-panel").scrollIntoView({behavior:"smooth"})};const block=document.createElement("button");block.className="block";block.textContent=contact.blocked?"Desbloquear":"Bloquear";block.onclick=()=>{contact.blocked=!contact.blocked;if(contact.blocked&&selected===contact.id){selected=null;$("chat-panel").hidden=true}persist();renderContacts()};card.append(avatar,name,open,block);list.append(card)}}
+function renderMessages(){const list=$("conversation");list.replaceChildren();for(const message of (messages[selected]||[]).slice(-30)){const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=message;list.append(bubble)}}
+$("add-contact").onclick=()=>{const name=prompt("Nombre de un contacto de demostración (no se enviará ninguna invitación):");if(!name||!name.trim())return;if(contacts.length>=15)return alert("Límite de contactos de demostración alcanzado.");contacts.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.trim().slice(0,50),icon:"👤",blocked:false});persist();renderContacts()};
+$("show-requests").onclick=()=>{$("requests-panel").hidden=!$("requests-panel").hidden};
+const quick=$("quick-phrases");for(const phrase of phrases){const b=document.createElement("button");b.textContent=phrase;b.onclick=()=>{$("chat-message").value=phrase;speak(phrase)};quick.append(b)}
+$("chat-speak").onclick=()=>speak($("chat-message").value);
+$("chat-save").onclick=()=>{if(!selected)return;const text=$("chat-message").value.trim();if(!text)return;if(!messages[selected])messages[selected]=[];messages[selected].push(text.slice(0,500));messages[selected]=messages[selected].slice(-30);persist();$("chat-message").value="";renderMessages();$("chat-notice").textContent="Mensaje guardado solo en esta tablet. No se ha enviado."};
+$("chat-share").onclick=async()=>{const text=$("chat-message").value.trim();if(!text)return;if(!navigator.share){$("chat-notice").textContent="Compartir no está disponible en este navegador.";return}try{await navigator.share({text})}catch(e){if(e.name!=="AbortError")$("chat-notice").textContent="No se pudo compartir."}};
+renderContacts();
