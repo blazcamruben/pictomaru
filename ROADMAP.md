@@ -15,7 +15,8 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [x] Frases para compartir con aplicaciones externas
 - [x] Crear borrador de esquema privado con autenticación prevista, solicitudes y mensajes protegidos por RLS (sin desplegar)
 - [ ] Diseñar autenticación y roles (usuario, familiar, profesional)
-- [ ] Implementar interfaz de contactos por invitación, consentimiento, aceptación y bloqueo (esquema inicial creado)
+- [x] Prototipo local de contactos, bloqueo y mensajes guardados en el dispositivo (sin red ni invitaciones reales)
+- [ ] Implementar invitaciones reales, consentimiento y aceptación en servidor
 - [ ] Chat privado con reglas de acceso verificadas en servidor
 - [ ] Moderación, reporte, borrado y política de retención
 - [ ] Protección reforzada de menores, privacidad por defecto y evaluación de riesgos
