@@ -13,8 +13,9 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 
 ## Fase 2 · Amigos (prototipo, sin chat real)
 - [x] Frases para compartir con aplicaciones externas
+- [x] Crear borrador de esquema privado con autenticación prevista, solicitudes y mensajes protegidos por RLS (sin desplegar)
 - [ ] Diseñar autenticación y roles (usuario, familiar, profesional)
-- [ ] Contactos por invitación, consentimiento, aceptación y bloqueo
+- [ ] Implementar interfaz de contactos por invitación, consentimiento, aceptación y bloqueo (esquema inicial creado)
 - [ ] Chat privado con reglas de acceso verificadas en servidor
 - [ ] Moderación, reporte, borrado y política de retención
 - [ ] Protección reforzada de menores, privacidad por defecto y evaluación de riesgos
