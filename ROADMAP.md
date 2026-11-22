@@ -22,6 +22,14 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [ ] Protección reforzada de menores, privacidad por defecto y evaluación de riesgos
 - [ ] Mensajes de voz con controles de permisos y almacenamiento
 
+## Funciones transversales añadidas
+- [x] Mi mundo: fotografías y frases personales guardadas localmente
+- [x] Opciones iniciales de alto contraste, botones grandes y reducción de estímulos en Mi mundo
+- [x] Historias sociales guiadas con voz (cuatro ejemplos)
+- [ ] Pruebas de accesibilidad y privacidad con usuarios reales
+- [ ] IA asistida con consentimiento, control del usuario y protección de datos
+- [ ] Juegos cooperativos en red, voces grabadas, lugares seguros, calendario compartido y editor profesional
+
 ## Fase 3 · Agenda visual y autonomía
 - [ ] Rutinas personalizadas, tareas y pasos
 - [ ] Recordatorios accesibles y control del usuario
