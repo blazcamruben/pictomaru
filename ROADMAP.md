@@ -1,0 +1,50 @@
+# PICTOMARU · Plan de desarrollo por fases
+
+Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio de emergencias. No se ha probado aún en tablet Android ni se ha publicado una APK.
+
+## Fase 1 · Comunicación accesible (en curso)
+- [x] Tablero básico con voz en español
+- [x] Frases y pictogramas personalizados almacenados localmente
+- [x] Frases favoritas
+- [ ] Evaluación de accesibilidad con usuarios y profesionales
+- [ ] Integrar pictogramas ARASAAC respetando licencia y atribución
+- [ ] Comprobar voces disponibles sin conexión en Android
+- [ ] Importación/exportación local de perfiles
+
+## Fase 2 · Amigos (prototipo, sin chat real)
+- [x] Frases para compartir con aplicaciones externas
+- [ ] Diseñar autenticación y roles (usuario, familiar, profesional)
+- [ ] Contactos por invitación, consentimiento, aceptación y bloqueo
+- [ ] Chat privado con reglas de acceso verificadas en servidor
+- [ ] Moderación, reporte, borrado y política de retención
+- [ ] Protección reforzada de menores, privacidad por defecto y evaluación de riesgos
+- [ ] Mensajes de voz con controles de permisos y almacenamiento
+
+## Fase 3 · Agenda visual y autonomía
+- [ ] Rutinas personalizadas, tareas y pasos
+- [ ] Recordatorios accesibles y control del usuario
+- [ ] Modo sin conexión y sincronización opcional
+
+## Fase 4 · Juegos
+- [x] Actividades iniciales con niveles manuales
+- [ ] Más contenido, accesibilidad y pruebas de aprendizaje
+- [ ] Progreso privado sin comparaciones competitivas
+
+## Fase 5 · Familias y profesionales
+- [ ] Perfiles y permisos por rol
+- [ ] Editor de actividades y tableros
+- [ ] Exportación de progreso bajo control del usuario
+
+## Fase 6 · Android y funciones avanzadas
+- [ ] Pruebas reales en Xiaomi Pad 6 Pro y otras tablets
+- [ ] Compilación APK firmada y proceso de actualización
+- [ ] Videollamadas accesibles
+- [ ] Botón de ayuda a contactos de confianza (no sustituye 112)
+- [ ] Backend seguro opcional y despliegue aislado, sin modificar otros servicios
+
+## Criterios transversales
+- Botones grandes, navegación accesible, textos claros y compatibilidad con lectores de pantalla.
+- Diseño centrado en autonomía, dignidad, consentimiento y privacidad.
+- Sin cuentas públicas ni chat abierto por defecto.
+- No almacenar datos personales sensibles en el repositorio.
+- Validar con usuarios reales antes de declarar una función lista para producción.
