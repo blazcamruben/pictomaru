@@ -31,7 +31,8 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [ ] Juegos cooperativos en red, voces grabadas, lugares seguros, calendario compartido y editor profesional
 
 ## Fase 3 · Agenda visual y autonomía
-- [ ] Rutinas personalizadas, tareas y pasos
+- [x] Agenda visual local con actividades, horarios opcionales, lectura y seguimiento
+- [ ] Rutinas personalizadas de varios pasos
 - [ ] Recordatorios accesibles y control del usuario
 - [ ] Modo sin conexión y sincronización opcional
 
