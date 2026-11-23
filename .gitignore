@@ -5,3 +5,14 @@ dist/
 !.env.example
 *.keystore
 *.jks
+
+# Android / Capacitor
+node_modules/
+www/
+android/
+dist/
+*.keystore
+*.jks
+.env
+.env.*
+!.env.example
