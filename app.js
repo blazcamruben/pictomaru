@@ -1,7 +1,7 @@
 "use strict";
 // Pictogramas iniciales con emoji como marcadores provisionales.
 // Sustituir por pictogramas con licencia y atribución antes de publicar.
-const DATA={
+let DATA={
  "Necesidades":[["🍽️","Comer","Quiero comer"],["💧","Agua","Quiero beber agua"],["🚽","Baño","Necesito ir al baño"],["🆘","Ayuda","Necesito ayuda"],["🏠","Casa","Quiero ir a casa"],["😴","Descansar","Necesito descansar"]],
  "Emociones":[["😊","Contento","Estoy contento"],["😢","Triste","Estoy triste"],["😠","Enfadado","Estoy enfadado"],["😨","Miedo","Tengo miedo"],["🤕","Dolor","Me duele"],["❤️","Cariño","Quiero un abrazo"]],
  "Personas":[["👩","Mamá","Quiero ver a mamá"],["👨","Papá","Quiero ver a papá"],["👩‍🏫","Profesional","Quiero hablar con mi profesional"],["👥","Amigos","Quiero estar con mis amigos"]],
@@ -22,4 +22,10 @@ $("clear").onclick=()=>{words=[];if("speechSynthesis" in window)speechSynthesis.
 $("settings").onclick=()=>{$("profile").value=settings.profile;$("columns").value=String(settings.columns);$("rate").value=String(settings.rate);$("preferences").showModal()};
 $("save").onclick=()=>{settings={profile:$("profile").value.trim(),columns:Number($("columns").value),rate:Number($("rate").value)};localStorage.setItem(KEY,JSON.stringify(settings));render()};
 render();
+window.pictomaruApplyBoard=function(board){
+  DATA=structuredClone(board);
+  category=Object.keys(DATA)[0];
+  words=[];
+  render();
+};
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
