@@ -30,6 +30,13 @@ const versionCode = maj * 1000000 + min * 10000 + pat * 100 + (run % 100);
 gradle = gradle.replace(/versionCode \d+/, 'versionCode ' + versionCode).replace(/versionName "[^"]*"/, `versionName "${pkg.version}"`);
 if (!gradle.includes('signingConfigs')) {
   gradle = gradle.replace(/buildTypes \{/, `signingConfigs {
+        debug {
+            // Clave de depuración fija del repositorio: las APK de pruebas de cualquier compilación se actualizan entre sí.
+            storeFile file("../../resources/android/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         release {
             def ks = System.getenv("PICTOMARU_KEYSTORE_FILE")
             if (ks) {

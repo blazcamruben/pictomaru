@@ -1,11 +1,13 @@
 node_modules/
-dist/
-www/
-android/
-release/
+/dist/
+/www/
+/android/
+/release/
 tests/e2e/resultados/
 *.keystore
 *.jks
 .env
 .env.*
 !.env.example
+# Clave de DEPURACIÓN compartida (pública a propósito: permite actualizar la APK de pruebas sin desinstalar)
+!resources/android/debug.keystore
