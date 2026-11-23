@@ -1,0 +1,1 @@
+"use strict";try{const v=JSON.parse(localStorage.getItem("pictomaru-accessibility-v1")||"{}");document.body.classList.toggle("large-mode",v.size==="large");document.body.classList.toggle("contrast-mode",v.contrast===true);document.body.classList.toggle("calm-mode",v.calm===true)}catch{}
