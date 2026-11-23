@@ -82,3 +82,6 @@ export function keepAwake(on) {
 export function onBackButton(fn) {
   if (isNative() && hasPlugin('App')) plugin('App').addListener('backButton', fn);
 }
+export function minimizeApp() {
+  try { if (isNative() && hasPlugin('App')) plugin('App').minimizeApp(); } catch { /* opcional */ }
+}

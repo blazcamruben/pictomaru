@@ -71,6 +71,7 @@ export function render(root) {
     }
   }
   async function setPin(role) {
+    if (role === 'profesional' && !auth.hasPin('familia')) return toast('Crea primero el PIN de familia: sin él nadie podría gestionar perfiles ni copias.', 'warn');
     const a = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, class: 'pin-input', 'aria-label': 'Nuevo PIN', autocomplete: 'new-password' });
     const b = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, class: 'pin-input', 'aria-label': 'Repite el PIN', autocomplete: 'new-password' });
     const r = await modal('PIN de ' + ROLES[role].label, h('div', { class: 'stack' }, h('p', { text: 'Entre 4 y 8 números. No uses fechas evidentes.' }), field('Nuevo PIN', a), field('Repite el PIN', b)),

@@ -1,3 +1,6 @@
+// Compatibilidad con WebView antiguos.
+if (!globalThis.structuredClone) globalThis.structuredClone = v => JSON.parse(JSON.stringify(v));
+
 // Utilidades de interfaz. Todo el texto se inserta con textContent (nunca innerHTML con datos).
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);

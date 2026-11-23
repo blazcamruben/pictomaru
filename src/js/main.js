@@ -3,7 +3,7 @@ import { auth, ROLES } from './core/auth.js';
 import { h, $, toast, modal } from './core/ui.js';
 import { loadBundled } from './core/arasaac.js';
 import { speech } from './core/speech.js';
-import { onBackButton, isNative } from './core/native.js';
+import { onBackButton, isNative, minimizeApp } from './core/native.js';
 import { startScanner, stopScanner } from './core/scanner.js';
 import { startInAppReminders, syncReminders } from './screens/agenda.js';
 
@@ -170,7 +170,12 @@ async function boot() {
   document.addEventListener('pictomaru:toast', e => toast(e.detail.msg, e.detail.kind));
   document.addEventListener('pictomaru:save-error', () => toast('No se pudieron guardar los cambios: el almacenamiento está lleno o no disponible.', 'error'));
   window.addEventListener('hashchange', route);
-  onBackButton(() => { if (document.querySelector('dialog[open]')) return; if (parseHash().name === 'home') return; history.back(); });
+  onBackButton(() => {
+    const open = document.querySelector('dialog[open]');
+    if (open) { open.dispatchEvent(new Event('cancel', { cancelable: true })); return; }   // cerrar diálogo
+    if (parseHash().name === 'home') { minimizeApp(); return; }                          // en inicio: minimizar sin perder el estado
+    if (history.length > 1) history.back(); else go('home');
+  });
   $('#app-version').textContent = 'v' + APP_VERSION + (isNative() ? ' · Android' : '');
   await route();
   startInAppReminders();
