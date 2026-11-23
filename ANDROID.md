@@ -28,3 +28,6 @@ cd android
 ```
 
 La APK de depuración no está firmada para distribución pública; no la publiques como versión final. Antes de distribuir, revisar permisos de micrófono, almacenamiento, voz, navegación y funcionamiento sin conexión en una tablet real.
+
+## Comprobación antes de compilar
+Ejecuta `npm run android:check` para comprobar sintaxis JavaScript, presencia de recursos empaquetados y archivos incluidos en la caché offline. GitHub Actions ejecuta esta comprobación antes de intentar crear la APK. Es una revisión estática: no reemplaza pruebas de funcionamiento en Android.
