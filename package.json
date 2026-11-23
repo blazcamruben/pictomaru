@@ -6,7 +6,8 @@
     "android:prepare": "node scripts/prepare-android.mjs",
     "android:sync": "npm run android:prepare && npx cap sync android",
     "android:open": "npm run android:sync && npx cap open android",
-    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:check": "node scripts/check-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.0",
