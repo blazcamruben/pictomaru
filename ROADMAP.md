@@ -77,3 +77,9 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [ ] Grabación de voz con consentimiento y gestión local
 - [ ] Simulador de vida real y pruebas de usabilidad
 - [ ] Chat real solo tras auditoría de autenticación, autorización, RLS, protección de menores y consentimiento
+
+## Desarrollo adicional
+- [x] Simulador local de compras, autobús y trabajo (contenido inicial)
+- [x] Editor local de actividades para profesionales/familias (sin roles ni sincronización)
+- [ ] Auditoría de seguridad y pruebas de navegador, dispositivos y accesibilidad
+- [ ] Backend seguro de chat real, ARASAAC, voz grabada y APK firmada: no activados
