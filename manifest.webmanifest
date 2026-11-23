@@ -7,5 +7,13 @@
   "background_color": "#f4f6ff",
   "theme_color": "#4d63c8",
   "lang": "es",
-  "description": "Comunicador accesible con pictogramas y voz"
+  "description": "Comunicador accesible con pictogramas y voz",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
