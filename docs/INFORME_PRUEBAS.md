@@ -1,0 +1,114 @@
+# Informe de pruebas y limitaciones
+
+Fecha: 23/11/2026 · Versión 1.0.0 · Rama `claude/pictomaru-v1`
+
+Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
+
+## 1. Resumen
+
+| Tipo de prueba | Dónde | Resultado |
+|---|---|---|
+| Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
+| Pruebas unitarias (validación, normalización, copias, migración) | Local y GitHub Actions | ✅ 9/9 |
+| Pruebas de extremo a extremo en Chrome (24 flujos) | Local y GitHub Actions | ✅ 24/24 |
+| Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
+| Inspección de la APK (paquete, versión, permisos) | GitHub Actions (`aapt2`) | ✅ ver §3 |
+| Instalar y abrir la APK en emulador Android 12 | GitHub Actions | ✅ ver §4 |
+| Pruebas en tablet/móvil físico | — | ⏳ Pendiente (necesita dispositivo) |
+
+## 2. Pruebas de extremo a extremo (Chrome sin interfaz)
+
+Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y capturas (artefacto `resultados-pruebas` en Actions).
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Arranque: crea el perfil inicial y muestra el inicio | ✅ |
+| 2 | Comunicador: formar una frase con pictogramas y decirla («Quiero Agua») | ✅ |
+| 3 | Frase favorita y borrar la última palabra | ✅ |
+| 4 | Sugerencias: predice la palabra que se usó a continuación | ✅ |
+| 5 | Editor de tablero: añadir un pictograma personalizado (modo familia) | ✅ |
+| 6 | Persistencia tras recargar (IndexedDB) | ✅ |
+| 7 | Perfiles: crear un perfil infantil (3 columnas) sin datos de otro perfil | ✅ |
+| 8 | Volver al perfil principal conserva sus datos | ✅ |
+| 9 | PIN de familia guardado como hash PBKDF2, rechazo de PIN incorrecto y acceso | ✅ |
+| 10 | Panel: objetivo, 2 registros, observación, informe y CSV | ✅ |
+| 11 | Bloqueo temporal tras 5 PIN incorrectos | ✅ |
+| 12 | Agenda: marcar actividad hecha y vista semanal | ✅ |
+| 13 | Rutina de 7 pasos hasta el final | ✅ |
+| 14 | Temporizador visual (cuenta atrás) | ✅ |
+| 15 | Juego de asociación con refuerzo y memoria por niveles | ✅ |
+| 16 | Juego de secuencias con las rutinas del perfil | ✅ |
+| 17 | Emociones: termómetro, diario y paso automático a «Calmarme» con nivel alto | ✅ |
+| 18 | Historias sociales, pedir ayuda y practicar situaciones | ✅ |
+| 19 | Copias: exportar (sin PIN), rechazar archivo inválido, restablecer, importar y recuperar todo | ✅ |
+| 20 | Accesibilidad: todos los controles con nombre accesible, ningún botón < 40 px, alto contraste | ✅ |
+| 21 | Móvil 390 px sin desbordamiento horizontal | ✅ |
+| 22 | PWA sin conexión: recarga y navegación offline | ✅ |
+| 23 | Migración de datos de la versión anterior (2 perfiles, mensajes, favoritas, rutinas) | ✅ |
+| 24 | Sin errores JavaScript en toda la sesión | ✅ |
+
+Capturas de ejemplo: `docs/capturas/` (generadas sin conexión a ARASAAC, por eso muestran emojis; la APK incluye las imágenes ARASAAC).
+
+## 3. Inspección de la APK compilada en Actions
+
+```
+package: name='es.pictomaru.app' versionName='1.0.0' compileSdkVersion='35'
+targetSdkVersion:'35'
+uses-permission: INTERNET, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS, VIBRATE,
+                 RECEIVE_BOOT_COMPLETED, WAKE_LOCK, POST_NOTIFICATIONS
+Pictogramas ARASAAC incluidos: 96 · Tamaño: 5,3 MB
+```
+
+Justificación de permisos: INTERNET (buscar pictogramas ARASAAC), RECORD_AUDIO y MODIFY_AUDIO_SETTINGS (mensajes grabados, solo cuando se pulsa «Grabar»), POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED y WAKE_LOCK (recordatorios de la agenda, los añade el plugin de notificaciones), VIBRATE (respuesta táctil). No se piden cámara, ubicación, contactos ni almacenamiento externo. `allowBackup` está desactivado para que Android no copie datos personales a la nube sin control.
+
+## 4. Prueba en emulador Android (job `emulador`)
+
+Emulador Android 12 (API 31, x86_64, Google APIs) en GitHub Actions; script `tests/android/smoke.sh`.
+
+| Comprobación | Resultado |
+|---|---|
+| Instalar la APK | ✅ |
+| Abrir la app y mostrar el inicio (textos «Comunicar», «Agenda», «Emociones», «Juegos» visibles para accesibilidad) | ✅ |
+| Plugins nativos registrados: App, Filesystem, Haptics, LocalNotifications, Share, **TextToSpeech** | ✅ |
+| Pantalla «Pedir ayuda» | ✅ |
+| Sin cierres (FATAL EXCEPTION) ni errores JavaScript no capturados | ✅ |
+| La app sigue en ejecución al final | ✅ |
+| Abrir Comunicar y añadir un pictograma a la frase | ver la última ejecución del job `emulador` |
+
+## 5. Checklist para la prueba en dispositivo físico (pendiente)
+
+Hay que hacerla en al menos una tablet (p. ej. Xiaomi Pad 6 Pro) y un móvil:
+
+- [ ] Instalar desde `apk-pruebas`; abrir sin conexión desde el primer momento.
+- [ ] **Voz**: al tocar pictogramas y «Hablar» se oye en español; cambiar velocidad, tono y voz en Ajustes.
+- [ ] **Grabar mensaje**: Android pide permiso de micrófono; la grabación se reproduce.
+- [ ] **Foto**: añadir pictograma desde galería (y cámara si el sistema la ofrece).
+- [ ] **Buscar ARASAAC** con Internet y usar el resultado sin conexión después.
+- [ ] **Recordatorio**: crear actividad con aviso dentro de 2 minutos; llega la notificación con la app cerrada (Android 13+ pide permiso). Comprobar tras reiniciar el dispositivo.
+- [ ] **Exportar copia** e **informe**: se abre «Compartir» y se puede guardar en Drive/Archivos; importar la copia de vuelta.
+- [ ] **TalkBack**: navegar por inicio, comunicador y agenda.
+- [ ] **Pulsación mantenida** y **barrido** con teclado o pulsador Bluetooth.
+- [ ] Rotación horizontal/vertical, tamaños de texto grandes y alto contraste.
+- [ ] Botón atrás de Android: cierra diálogos, vuelve atrás y en Inicio minimiza la app.
+- [ ] Instalar una APK posterior encima y comprobar que los datos se conservan.
+
+## 6. Limitaciones conocidas y tareas pendientes
+
+**Seguridad y privacidad (dicho con claridad)**
+- Los datos **no están cifrados** en el dispositivo. El PIN impide entrar desde la app en la configuración y el seguimiento, pero no protege frente a alguien con acceso técnico (root, depuración USB).
+- Los roles son locales al dispositivo: no hay cuentas ni identificación de cada profesional; los registros indican el rol, no la persona.
+- Las copias exportadas y los informes son archivos sin cifrar.
+
+**Funcionalidad**
+- No hay mensajería entre personas ni sincronización entre dispositivos (el borrador de `supabase/` no está conectado). Para pasar datos de un dispositivo a otro: exportar e importar copia.
+- La búsqueda de nuevos pictogramas ARASAAC necesita Internet; los 96 iniciales y los descargados funcionan sin conexión.
+- Recordatorios: en Android 12+ el sistema puede retrasar unos minutos las notificaciones (alarmas inexactas). En el navegador solo avisan con la app abierta.
+- La voz depende del motor de voz instalado en el dispositivo (normalmente Google). Si no hay voz española, la app avisa.
+- La impresión directa solo está en la versión web; en Android el informe se guarda como HTML y se imprime desde otra app.
+- La predicción de palabras se basa en frecuencia y en la palabra anterior; no usa inteligencia artificial.
+- Los juegos y situaciones de práctica tienen contenido inicial limitado (4 situaciones); se amplía con historias sociales personalizadas.
+
+**Publicación**
+- La versión de publicación necesita que se configure la clave de firma en los secretos de GitHub (ver PUBLICACION.md). Sin ella se genera sin firmar.
+- No se ha evaluado con usuarios reales ni con profesionales; se recomienda antes de un uso generalizado.
+- Licencia ARASAAC: solo uso no comercial.

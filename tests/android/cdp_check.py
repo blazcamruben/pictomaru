@@ -1,0 +1,39 @@
+"""Comprobaciones dentro del WebView de la APK (solo compilación de depuración) mediante Chrome DevTools Protocol.
+Ejecuta JavaScript real en el dispositivo/emulador: navegación, comunicador, voz nativa, archivos, notificaciones y persistencia."""
+import json, sys, time, urllib.request, websocket
+port = int(sys.argv[1]) if len(sys.argv) > 1 else 9222
+targets = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'))
+page = next(t for t in targets if t.get('type') == 'page')
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60)
+mid = 0
+def ev(expr):
+    global mid; mid += 1
+    ws.send(json.dumps({'id': mid, 'method': 'Runtime.evaluate', 'params': {'expression': expr, 'awaitPromise': True, 'returnByValue': True}}))
+    while True:
+        r = json.loads(ws.recv())
+        if r.get('id') == mid:
+            res = r.get('result', {})
+            if 'exceptionDetails' in res: return 'EXCEPCIÓN: ' + json.dumps(res['exceptionDetails'].get('exception', {}).get('description', ''))[:300]
+            return res.get('result', {}).get('value')
+ok_all = True
+def check(name, expr, pred=lambda v: v is True):
+    global ok_all
+    v = ev(expr); ok = pred(v); ok_all &= ok
+    print(('OK: ' if ok else 'FALLO: ') + name + ' → ' + json.dumps(v, ensure_ascii=False)[:300])
+sleep = lambda ms: f'new Promise(r=>setTimeout(r,{ms}))'
+check('Plataforma nativa Capacitor', 'window.Capacitor?.isNativePlatform?.() === true')
+check('Motor de voz de la app', "import('./js/core/speech.js').then(m=>m.speech.engine)", lambda v: v == 'native')
+check('Idiomas del motor de voz incluyen español', "Capacitor.Plugins.TextToSpeech.getSupportedLanguages().then(r=>r.languages.filter(l=>/^es/i.test(l)).slice(0,5))", lambda v: isinstance(v, list) and len(v) > 0)
+check('Decir una frase con la voz nativa', "Capacitor.Plugins.TextToSpeech.speak({text:'Hola, soy PICTOMARU',lang:'es-ES',rate:1}).then(()=>true)")
+check('Comunicador: tocar «Sí» y «No» añade 2 pictogramas a la frase',
+      f"(async()=>{{location.hash='#/communicate'; await {sleep(1500)}; const b=[...document.querySelectorAll('#board .picto')]; b.find(x=>x.textContent.trim()==='Sí').click(); await {sleep(400)}; b.find(x=>x.textContent.trim()==='No').click(); await {sleep(400)}; return document.querySelectorAll('.sentence .sword').length}})()", lambda v: v == 2)
+check('Imágenes ARASAAC cargadas en el tablero', "(()=>{const i=[...document.querySelectorAll('#board .picto img')];return i.length>0&&i.every(x=>x.complete&&x.naturalWidth>0)?i.length:0})()", lambda v: isinstance(v, int) and v > 0)
+check('Escribir archivo en caché (exportar copias/informes)', "Capacitor.Plugins.Filesystem.writeFile({path:'prueba.txt',data:'ok',directory:'CACHE',encoding:'utf8'}).then(r=>r.uri)", lambda v: isinstance(v, str) and v.startswith('file://'))
+check('Plugin de notificaciones responde', "Capacitor.Plugins.LocalNotifications.checkPermissions().then(r=>r.display)", lambda v: v in ('granted', 'prompt', 'prompt-with-rationale', 'denied'))
+check('Programar un recordatorio de prueba', "Capacitor.Plugins.LocalNotifications.schedule({notifications:[{id:9999,title:'PICTOMARU',body:'Prueba',schedule:{at:new Date(Date.now()+3600e3)}}]}).then(()=>Capacitor.Plugins.LocalNotifications.getPending()).then(r=>r.notifications.some(n=>n.id==9999))")
+check('Guardar en IndexedDB y leerlo de nuevo',
+      f"(async()=>{{const {{store}}=await import('./js/core/store.js'); store.data.favorites.unshift({{id:'t1',text:'Prueba en Android'}}); store.save(); await store.flush(); const {{db}}=await import('./js/core/db.js'); const d=await db.get('p:'+store.meta.active); return d.favorites[0].text}})()", lambda v: v == 'Prueba en Android')
+check('Navegar por todas las pantallas sin errores',
+      f"(async()=>{{const errs=[]; window.addEventListener('error',e=>errs.push(e.message)); for (const s of ['agenda','routines','timer','games','games/memory','emotions','stories','practice','help','choices','profiles','home']) {{ location.hash='#/'+s; await {sleep(700)}; if(!document.querySelector('main').children.length) errs.push('vacía '+s) }} return errs}})()", lambda v: v == [])
+ws.close()
+sys.exit(0 if ok_all else 1)

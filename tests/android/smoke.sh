@@ -31,12 +31,21 @@ for w in "Comunicar" "Agenda" "Emociones" "Juegos"; do echo "$T" | grep -q "$w" 
 if tap_text "Comunicar"; then sleep 4; adb exec-out screencap -p > "$OUT/02-comunicar.png"; T=$(ui)
   log "== Textos en Comunicar: ${T:0:400}"
   echo "$T" | grep -q "Decir la frase" && log "OK: pantalla Comunicar abierta" || { log "FALLO: Comunicar no se abrió"; fail=1; }
-  if tap_text "Sí"; then sleep 3; T=$(ui); log "== Tras tocar «Sí»: ${T:0:300}"; echo "$T" | grep -q "Quitar Sí" && log "OK: pictograma añadido a la frase" || { log "FALLO: el pictograma no se añadió"; fail=1; }; fi
-  tap_text "Decir la frase" && sleep 3 && log "OK: botón Hablar pulsado (comprobar voz manualmente)"
   adb exec-out screencap -p > "$OUT/03-frase.png"
 fi
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "Pedir ayuda" && sleep 3 && { T=$(ui); echo "$T" | grep -q "Necesito ayuda" && log "OK: pantalla de ayuda" || { log "FALLO: ayuda"; fail=1; }; adb exec-out screencap -p > "$OUT/04-ayuda.png"; }
+log "== Comprobaciones dentro del WebView (DevTools)"
+PID=$(adb shell pidof $PKG | tr -d '\r')
+SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1)
+if [ -n "$SOCK" ]; then
+  adb forward tcp:9222 localabstract:$SOCK >/dev/null
+  pip install --quiet websocket-client >/dev/null 2>&1
+  python3 tests/android/cdp_check.py 9222 2>&1 | tee -a "$OUT/resultado.txt" | tee /tmp/cdp.txt
+  grep -q "^FALLO" /tmp/cdp.txt && fail=1
+  grep -q "^OK" /tmp/cdp.txt || { log "FALLO: no se pudieron ejecutar las comprobaciones"; fail=1; }
+else log "FALLO: no se encontró el socket de depuración del WebView"; fail=1; fi
+adb exec-out screencap -p > "$OUT/05-tras-comprobaciones.png"
 log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"
