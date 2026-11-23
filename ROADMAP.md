@@ -112,3 +112,11 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [ ] Configurar y autorizar Drive/Apps Script, resolver transporte compatible con Capacitor, probar y activar actualizaciones reales.
 - [ ] Ejecutar pruebas automáticas y Android físico, corregir incidencias y generar APK firmada.
 - [ ] Implementar roles y permisos reales solo después de definir backend y controles de privacidad.
+
+## Fase Comunicación ampliada (23 noviembre 2026)
+- [x] Comunicador con sugerencias locales de frases frecuentes, sin IA externa ni envío de datos.
+- [x] Termómetro emocional: intensidad 1–5 y selección de necesidad de apoyo; registro local.
+- [x] Acceso directo a ayuda rápida con voz y opción de compartir manualmente; no avisa a emergencias.
+- [x] Accesibilidad avanzada: alto contraste, tamaño grande, reducción de animaciones, pulsación prolongada y barrido manual por teclado en tablero principal.
+- [ ] Probar barrido con pulsadores reales, teclado físico y TalkBack; comprobar pulsación prolongada en diferentes dispositivos.
+- [ ] Validar funciones y comprensión con personas usuarias y profesionales; no presentar como evaluación clínica.
