@@ -9,7 +9,8 @@ let DATA={
  "Respuestas":[["👍","Sí","Sí"],["👎","No","No"],["🙏","Por favor","Por favor"],["👋","Hola","Hola"],["🛑","Parar","Quiero parar"],["🔁","Otra vez","Otra vez"]]
 };
 const $=id=>document.getElementById(id);
-const KEY="pictomaru-settings-v1";
+const ACTIVE_PROFILE=localStorage.getItem("pictomaru-profile-active-v1")||"default";
+const KEY=ACTIVE_PROFILE==="default"?"pictomaru-settings-v1":"pictomaru-settings-profile-"+ACTIVE_PROFILE;
 let settings={columns:3,rate:1,profile:""};
 try{const saved=JSON.parse(localStorage.getItem(KEY)||"{}");settings={...settings,...saved}}catch{}
 let category=Object.keys(DATA)[0],words=[];
