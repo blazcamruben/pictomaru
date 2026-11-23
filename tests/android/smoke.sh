@@ -26,7 +26,8 @@ adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 20
 adb exec-out screencap -p > "$OUT/01-inicio.png"
-T=$(ui); log "== Textos en inicio: ${T:0:600}"
+T=""; for n in 1 2 3 4; do T=$(ui); echo "$T" | grep -q "Juegos" && break; sleep 10; done   # el árbol de accesibilidad del WebView tarda en poblarse
+log "== Textos en inicio: ${T:0:600}"
 for w in "Comunicar" "Agenda" "Emociones" "Juegos"; do echo "$T" | grep -q "$w" && log "OK: se ve «$w»" || { log "FALLO: no se ve «$w»"; fail=1; }; done
 if tap_text "Comunicar"; then sleep 4; adb exec-out screencap -p > "$OUT/02-comunicar.png"; T=$(ui)
   log "== Textos en Comunicar: ${T:0:400}"

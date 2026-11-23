@@ -13,7 +13,7 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 | Pruebas de extremo a extremo en Chrome (24 flujos) | Local y GitHub Actions | ✅ 24/24 |
 | Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
 | Inspección de la APK (paquete, versión, permisos) | GitHub Actions (`aapt2`) | ✅ ver §3 |
-| Instalar y abrir la APK en emulador Android 12 | GitHub Actions | ✅ ver §4 |
+| APK real en emulador Android 12: instalar, abrir, voz nativa, comunicador, archivos, notificaciones, IndexedDB | GitHub Actions | ✅ ver §4 |
 | Pruebas en tablet/móvil físico | — | ⏳ Pendiente (necesita dispositivo) |
 
 ## 2. Pruebas de extremo a extremo (Chrome sin interfaz)
@@ -61,19 +61,27 @@ Pictogramas ARASAAC incluidos: 96 · Tamaño: 5,3 MB
 
 Justificación de permisos: INTERNET (buscar pictogramas ARASAAC), RECORD_AUDIO y MODIFY_AUDIO_SETTINGS (mensajes grabados, solo cuando se pulsa «Grabar»), POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED y WAKE_LOCK (recordatorios de la agenda, los añade el plugin de notificaciones), VIBRATE (respuesta táctil). No se piden cámara, ubicación, contactos ni almacenamiento externo. `allowBackup` está desactivado para que Android no copie datos personales a la nube sin control.
 
-## 4. Prueba en emulador Android (job `emulador`)
+## 4. Prueba de la APK en emulador Android (job `emulador`)
 
-Emulador Android 12 (API 31, x86_64, Google APIs) en GitHub Actions; script `tests/android/smoke.sh`.
+Emulador Android 12 (API 31, x86_64, Google APIs) en GitHub Actions. Script `tests/android/smoke.sh`: instala la APK, la abre, la recorre con el árbol de accesibilidad (uiautomator) y después ejecuta JavaScript **dentro del WebView de la propia app** mediante DevTools (`tests/android/cdp_check.py`, posible solo en la compilación de depuración).
 
-| Comprobación | Resultado |
+| Comprobación (APK real en Android) | Resultado |
 |---|---|
-| Instalar la APK | ✅ |
-| Abrir la app y mostrar el inicio (textos «Comunicar», «Agenda», «Emociones», «Juegos» visibles para accesibilidad) | ✅ |
-| Plugins nativos registrados: App, Filesystem, Haptics, LocalNotifications, Share, **TextToSpeech** | ✅ |
-| Pantalla «Pedir ayuda» | ✅ |
-| Sin cierres (FATAL EXCEPTION) ni errores JavaScript no capturados | ✅ |
-| La app sigue en ejecución al final | ✅ |
-| Abrir Comunicar y añadir un pictograma a la frase | ver la última ejecución del job `emulador` |
+| Instalar la APK y abrirla | ✅ |
+| Inicio visible para accesibilidad («Comunicar», «Agenda», «Emociones», «Juegos») | ✅ |
+| Abrir Comunicar y Pedir ayuda tocando la pantalla | ✅ |
+| Plataforma nativa Capacitor y plugins registrados (App, Filesystem, Haptics, LocalNotifications, Share, TextToSpeech) | ✅ |
+| Motor de voz de la app = voz nativa de Android; idiomas `es-ES`, `es-US` disponibles | ✅ |
+| Decir una frase con la voz nativa (la llamada termina sin error) | ✅ |
+| Comunicador: tocar «Sí» y «No» añade 2 pictogramas a la frase | ✅ |
+| Imágenes ARASAAC incluidas cargadas en el tablero (16 de 16 en Básico) | ✅ |
+| Escribir archivo en caché para exportar copias e informes | ✅ |
+| Permiso de notificaciones y programación de un recordatorio | ✅ |
+| Guardar en IndexedDB y volver a leerlo | ✅ |
+| Recorrer 12 pantallas sin errores | ✅ |
+| Sin cierres (FATAL EXCEPTION) ni errores JavaScript | ✅ |
+
+Limitación de esta prueba: el emulador no tiene audio, así que **no se ha escuchado** la voz; se ha comprobado que el motor de voz español existe y que la llamada termina correctamente. Tampoco cubre micrófono, cámara, notificaciones con la app cerrada ni TalkBack.
 
 ## 5. Checklist para la prueba en dispositivo físico (pendiente)
 
