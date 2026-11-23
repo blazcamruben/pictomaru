@@ -86,3 +86,6 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 
 - [x] Prototipo local de grabación y reproducción de mensajes de voz con permiso del micrófono, máximo 10 segundos, 10 clips, límite de tamaño y borrado
 - [ ] Probar grabación en Android/iOS y compatibilidad de formatos, almacenamiento y privacidad
+
+- [x] Preparada configuración Capacitor y workflow de GitHub Actions para intentar compilar APK Android de depuración
+- [ ] Confirmar ejecución correcta de Actions, descargar APK y probar en tablet física
