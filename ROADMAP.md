@@ -65,3 +65,15 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [x] Cuatro tareas guiadas con voz
 - [ ] Probar restauración, límites de almacenamiento, compatibilidad Android y accesibilidad real
 - [ ] Ampliar el esquema de copia a todos los módulos y añadir pruebas automatizadas
+
+## Avances de implementación por prioridades (23 noviembre 2026)
+- [x] Pantalla local de comunicación de ayuda con voz y opción de compartir; **no envía alertas automáticamente**
+- [x] Diario emocional local básico con opción de borrado
+- [x] Hoja y script compartidos de accesibilidad, integrados inicialmente en inicio, ayuda y emociones
+- [x] Guía de requisitos Android en ANDROID.md (no hay APK)
+- [ ] Aplicar accesibilidad compartida a todas las pantallas y probar con TalkBack
+- [ ] Integración ARASAAC con verificación de licencia, atribución y pruebas de conexión/offline
+- [ ] Perfiles individuales seguros y controles familiares/profesionales
+- [ ] Grabación de voz con consentimiento y gestión local
+- [ ] Simulador de vida real y pruebas de usabilidad
+- [ ] Chat real solo tras auditoría de autenticación, autorización, RLS, protección de menores y consentimiento
