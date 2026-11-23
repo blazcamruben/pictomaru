@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+  # Verifica que la compilación de publicación sigue funcionando cuando se cambia su configuración.
+  pull_request:
+    paths: ['.github/workflows/android-release.yml', 'scripts/patch-android.mjs', 'capacitor.config.json', 'package.json']
 permissions:
   contents: write
 jobs:
