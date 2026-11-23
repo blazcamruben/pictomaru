@@ -1,0 +1,18 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const input=process.argv[2]||'examples/board.json';
+const output=process.argv[3]||'release';
+const data=await readFile(resolve(root,input));
+if(data.length>120000)throw Error('Paquete supera 120 KB');
+const pack=JSON.parse(data.toString('utf8'));
+if(pack.schema!==1||!/^\d{4}\.\d{2}\.\d{2}(?:\.\d{1,3})?$/.test(pack.version)||!pack.board||Array.isArray(pack.board))throw Error('Formato de paquete inválido');
+const groups=Object.entries(pack.board);
+if(groups.length<1||groups.length>20||!groups.every(([name,rows])=>name.length>0&&name.length<=40&&Array.isArray(rows)&&rows.length>0&&rows.length<=40&&rows.every(row=>Array.isArray(row)&&row.length===3&&row.every((v,i)=>typeof v==='string'&&v.length>0&&v.length<=(i===0?12:i===1?40:180)))))throw Error('Contenido no válido');
+const hash=createHash('sha256').update(data).digest('hex');
+await mkdir(resolve(root,output),{recursive:true});
+await writeFile(resolve(root,output,'board.json'),data);
+await writeFile(resolve(root,output,'manifest.json'),JSON.stringify({schema:1,version:pack.version,packUrl:'./board.json',sha256:hash},null,2)+'\n');
+console.log('Paquete validado y manifiesto SHA-256 generados en',output);
