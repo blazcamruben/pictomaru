@@ -89,3 +89,7 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 
 - [x] Preparada configuración Capacitor y workflow de GitHub Actions para intentar compilar APK Android de depuración
 - [ ] Confirmar ejecución correcta de Actions, descargar APK y probar en tablet física
+
+- [x] Frases rápidas por contexto con voz en español
+- [x] Lista local de tareas con marcado y borrado
+- [ ] Pruebas de integración Android de los módulos nuevos
