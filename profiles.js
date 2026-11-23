@@ -19,7 +19,7 @@
    line.append(button);
    if(p.id!=="default"){
     const remove=document.createElement("button");remove.type="button";remove.textContent="Eliminar "+p.name;
-    remove.onclick=()=>{if(!confirm("¿Eliminar el perfil "+p.name+" y sus preferencias?"))return;saveProfiles(list().filter(x=>x.id!==p.id));localStorage.removeItem(settingsKey(p.id));if(active()===p.id)localStorage.setItem(ACTIVE,"default");render()};
+    remove.onclick=()=>{if(!confirm("¿Eliminar el perfil "+p.name+"? Sus datos locales se conservarán hasta una limpieza explícita. Exporta una copia antes."))return;saveProfiles(list().filter(x=>x.id!==p.id));localStorage.removeItem(settingsKey(p.id));if(active()===p.id)localStorage.setItem(ACTIVE,"default");render()};
     line.append(" ",remove);
    }area.append(line);
   }
