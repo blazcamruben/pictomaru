@@ -28,6 +28,8 @@ jobs:
       - uses: android-actions/setup-android@v3
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
+      - name: Comprobar recursos y sintaxis JavaScript
+        run: npm run android:check
       - name: Preparar archivos y proyecto Android
         run: |
           npm run android:prepare
