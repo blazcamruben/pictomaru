@@ -93,3 +93,7 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [x] Frases rápidas por contexto con voz en español
 - [x] Lista local de tareas con marcado y borrado
 - [ ] Pruebas de integración Android de los módulos nuevos
+
+- [x] Modo sencillo de comunicación con ocho botones grandes y voz
+- [x] Actividad voluntaria de calma sin animaciones obligatorias, con control de parada
+- [ ] Validar comprensión y accesibilidad de ambas funciones con usuarios reales
