@@ -30,7 +30,7 @@ export function defaultBoard() {
     c('acciones', 'Acciones', '🏃', [
       ['Jugar', '🎲', 'jugar'], ['Ver la tele', '📺', 'ver la televisión'], ['Música', '🎵', 'escuchar música', 'escuchar música'], ['Pasear', '🚶', 'pasear'],
       ['Leer', '📖', 'leer'], ['Dibujar', '🖍️', 'dibujar'], ['Dormir', '🛏️', 'dormir'], ['Lavar manos', '🧼', 'lavarse las manos', 'lavarme las manos'],
-      ['Lavar dientes', '🪥', 'lavarse los dientes', 'lavarme los dientes'], ['Vestirme', '👕', 'vestirse'], ['Salir', '🚪', 'salir'], ['Hablar', '💬', 'hablar']
+      ['Lavar dientes', '🪥', 'lavarse los dientes', 'lavarme los dientes'], ['Vestirme', '👕', 'vestir'], ['Salir', '🚪', 'salir'], ['Hablar', '💬', 'hablar']
     ]),
     c('lugares', 'Lugares', '📍', [
       ['Casa', '🏠', 'casa'], ['Colegio', '🏫', 'colegio'], ['Trabajo', '💼', 'trabajo'], ['Parque', '🌳', 'parque'],
@@ -129,8 +129,8 @@ export function defaultRoutines() {
       { text: 'Aclarar', emoji: '🚿', kw: 'aclarar', seconds: 0 }, { text: 'Cerrar el grifo', emoji: '🚰', kw: 'cerrar el grifo', seconds: 0 },
       { text: 'Secar las manos', emoji: '🧻', kw: 'secarse las manos', seconds: 0 }] },
     { id: 'r-manana', name: 'Por la mañana', emoji: '🌅', steps: [
-      { text: 'Levantarme', emoji: '🛏️', kw: 'levantarse', seconds: 0 }, { text: 'Ir al baño', emoji: '🚽', kw: 'váter', seconds: 0 },
-      { text: 'Lavarme la cara', emoji: '🫧', kw: 'lavarse la cara', seconds: 0 }, { text: 'Vestirme', emoji: '👕', kw: 'vestirse', seconds: 300 },
+      { text: 'Levantarme', emoji: '🛏️', kw: 'levantar', seconds: 0 }, { text: 'Ir al baño', emoji: '🚽', kw: 'váter', seconds: 0 },
+      { text: 'Lavarme la cara', emoji: '🫧', kw: 'lavarse la cara', seconds: 0 }, { text: 'Vestirme', emoji: '👕', kw: 'vestir', seconds: 300 },
       { text: 'Desayunar', emoji: '🥣', kw: 'desayunar', seconds: 900 }, { text: 'Lavarme los dientes', emoji: '🪥', kw: 'lavarse los dientes', seconds: 120 }] },
     { id: 'r-noche', name: 'Antes de dormir', emoji: '🌙', steps: [
       { text: 'Recoger los juguetes o mis cosas', emoji: '🧺', kw: 'recoger', seconds: 300 }, { text: 'Ponerme el pijama', emoji: '👚', kw: 'pijama', seconds: 0 },

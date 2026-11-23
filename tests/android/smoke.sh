@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Prueba de humo de la APK en emulador: instala, abre, comprueba textos visibles, navega y busca cierres.
+set -u
+APK=$(ls "$1"/*.apk | head -1)
+OUT=emulador; mkdir -p "$OUT"
+PKG=es.pictomaru.app
+fail=0
+log() { echo "$@" | tee -a "$OUT/resultado.txt"; }
+ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null; grep -o 'text="[^"]*"\|content-desc="[^"]*"' "$OUT/ui.xml" | sed 's/^[a-z-]*="//;s/"$//' | grep -v '^$' | tr '\n' '|'; }
+tap_text() { # toca el centro del primer nodo cuyo texto o descripción contiene $1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/ui.xml"
+  b=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
+import sys,re
+t,f=sys.argv[1],open(sys.argv[2],encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*>',f):
+    n=m.group(0)
+    if t in (re.search(r'text="([^"]*)"',n).group(1)+' '+re.search(r'content-desc="([^"]*)"',n).group(1)):
+        x1,y1,x2,y2=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups()); print((x1+x2)//2,(y1+y2)//2); break
+PY
+)
+  [ -n "$b" ] && adb shell input tap $b && return 0; return 1
+}
+log "== Instalación"; adb install -r -g "$APK" 2>&1 | tee -a "$OUT/resultado.txt" | grep -q Success || { log "FALLO instalación"; exit 1; }
+log "== Versión instalada: $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' ')"
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 20
+adb exec-out screencap -p > "$OUT/01-inicio.png"
+T=$(ui); log "== Textos en inicio: ${T:0:600}"
+for w in "Comunicar" "Agenda" "Emociones" "Juegos"; do echo "$T" | grep -q "$w" && log "OK: se ve «$w»" || { log "FALLO: no se ve «$w»"; fail=1; }; done
+if tap_text "Comunicar"; then sleep 4; adb exec-out screencap -p > "$OUT/02-comunicar.png"; T=$(ui)
+  echo "$T" | grep -q "Hablar" && log "OK: pantalla Comunicar abierta" || { log "FALLO: Comunicar no se abrió"; fail=1; }
+  if tap_text "Quiero"; then sleep 3; T=$(ui); echo "$T" | grep -q "Quitar Quiero" && log "OK: pictograma añadido a la frase" || { log "FALLO: el pictograma no se añadió"; fail=1; }; fi
+  tap_text "Decir la frase" && sleep 3 && log "OK: botón Hablar pulsado (comprobar voz manualmente)"
+  adb exec-out screencap -p > "$OUT/03-frase.png"
+fi
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap_text "Pedir ayuda" && sleep 3 && { T=$(ui); echo "$T" | grep -q "Necesito ayuda" && log "OK: pantalla de ayuda" || { log "FALLO: ayuda"; fail=1; }; adb exec-out screencap -p > "$OUT/04-ayuda.png"; }
+log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
+adb logcat -d > "$OUT/logcat.txt"
+grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"
+grep -iE "Capacitor/Console.*(error|Uncaught)" "$OUT/logcat.txt" | head -5 | tee -a "$OUT/resultado.txt"
+grep -iE "Capacitor/Console.*Uncaught" "$OUT/logcat.txt" >/dev/null && { log "FALLO: errores JavaScript"; fail=1; } || log "OK: sin errores JavaScript no capturados"
+log "== Plugins nativos registrados:"; grep -oE "Registering plugin instance: [A-Za-z]+" "$OUT/logcat.txt" | sort -u | tee -a "$OUT/resultado.txt"
+pidof=$(adb shell pidof $PKG); [ -n "$pidof" ] && log "OK: la app sigue en ejecución (pid $pidof)" || { log "FALLO: la app no está en ejecución"; fail=1; }
+cat "$OUT/resultado.txt" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+exit $fail
