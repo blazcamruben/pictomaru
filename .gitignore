@@ -1,16 +1,9 @@
 node_modules/
 dist/
-.env
-.env.*
-!.env.example
-*.keystore
-*.jks
-
-# Android / Capacitor
-node_modules/
 www/
 android/
-dist/
+release/
+tests/e2e/resultados/
 *.keystore
 *.jks
 .env

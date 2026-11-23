@@ -1,17 +1,30 @@
 {
-  "name": "pictomaru-android",
-  "version": "0.1.0",
+  "name": "pictomaru",
+  "version": "1.0.0",
   "private": true,
+  "description": "PICTOMARU: comunicación aumentativa, rutinas, emociones y aprendizaje",
+  "type": "module",
   "scripts": {
-    "android:prepare": "node scripts/prepare-android.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "python3 tests/e2e/run_e2e.py",
+    "serve": "python3 -m http.server 8080 --directory src",
+    "android:prepare": "node scripts/prepare-android.mjs && node scripts/fetch-arasaac.mjs www/assets/arasaac",
+    "android:check": "node scripts/check.mjs",
+    "android:add": "npx cap add android && node scripts/patch-android.mjs",
     "android:sync": "npm run android:prepare && npx cap sync android",
-    "android:open": "npm run android:sync && npx cap open android",
-    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
-    "android:check": "node scripts/check-android.mjs"
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run android:sync && cd android && ./gradlew assembleRelease bundleRelease"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^6.0.0",
     "@capacitor/android": "^7.4.0",
-    "@capacitor/core": "^7.4.0"
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.0"

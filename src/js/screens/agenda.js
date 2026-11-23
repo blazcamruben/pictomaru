@@ -1,0 +1,139 @@
+import { h, toast, confirmDialog, pageHeader, todayKey, DAYS, DAYS_SHORT, uid, field } from '../core/ui.js';
+import { store } from '../core/store.js';
+import { speech } from '../core/speech.js';
+import { pictoImage } from '../core/picto.js';
+import { pictoEditor } from '../core/editor.js';
+import { notifications } from '../core/native.js';
+import { requestRole } from '../main.js';
+import { db } from '../core/db.js';
+import { normProfileData } from '../core/validate.js';
+
+export function itemsForDate(date) {
+  const key = todayKey(date), dow = date.getDay();
+  return store.data.agenda.filter(a => a.date ? a.date === key : a.days.includes(dow)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+}
+export const todayItems = () => itemsForDate(new Date());
+
+export async function syncReminders(silent = false) {
+  if (!notifications.available()) return;
+  try {
+    const groups = [];
+    for (const p of store.meta.profiles) {
+      const data = p.id === store.meta.active ? store.data : normProfileData(await db.get('p:' + p.id));
+      groups.push({ name: p.name, items: data.agenda });
+    }
+    const r = await notifications.sync(groups);
+    if (!silent) {
+      if (r.ok && r.count) toast(r.count + ' recordatorios programados en el dispositivo.');
+      else if (r.reason === 'permission') toast('Sin permiso para notificaciones. Actívalo en los ajustes de Android.', 'warn');
+    }
+  } catch (e) { if (!silent) toast('No se pudieron programar los recordatorios.', 'warn'); console.warn(e); }
+}
+// Avisos dentro de la app (navegador y Android con la app abierta).
+const alerted = new Set();
+export function startInAppReminders() {
+  setInterval(() => {
+    if (!store.data) return;
+    const now = new Date(), hm = now.toTimeString().slice(0, 5), key = todayKey(now);
+    for (const it of todayItems()) {
+      const id = key + it.id + hm;
+      if (it.reminder && it.time === hm && !alerted.has(id)) { alerted.add(id); toast('⏰ ' + it.emoji + ' ' + it.title); speech.speak('Es la hora de: ' + it.title, store.settings); }
+    }
+  }, 20000);
+}
+
+let view = 'hoy';
+export function render(root) {
+  const d = store.data, s = store.settings;
+  const body = h('div');
+  const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Vista de agenda' });
+  const setView = v => { view = v; draw(); };
+  root.append(pageHeader('Agenda', 'Actividades del día y de la semana', h('button', { type: 'button', class: 'btn', text: '✏️ Editar agenda', onclick: async () => { if (await requestRole('edit-content')) setView('editar'); } })), tabs, h('div', { style: { height: '14px' } }), body);
+
+  function draw() {
+    tabs.replaceChildren(...[['hoy', '📅 Hoy'], ['semana', '🗓️ Semana'], ['editar', '✏️ Editar']].map(([v, l]) =>
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(view === v), text: l, onclick: async () => { if (v === 'editar' && !(await requestRole('edit-content'))) return; setView(v); } })));
+    body.replaceChildren();
+    if (view === 'hoy') drawToday(); else if (view === 'semana') drawWeek(); else drawEdit();
+  }
+  function drawToday() {
+    const key = todayKey(), done = new Set(d.agendaDone[key] || []);
+    const items = todayItems();
+    const now = new Date().toTimeString().slice(0, 5);
+    const nextIdx = items.findIndex(i => !done.has(i.id) && (!i.time || i.time >= now));
+    body.append(h('p', { class: 'muted', text: DAYS[new Date().getDay()] + ' · ' + done.size + ' de ' + items.length + ' hechas' }),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': items.length, 'aria-valuenow': done.size, 'aria-label': 'Actividades hechas' },
+        h('span', { style: { width: (items.length ? done.size / items.length * 100 : 0) + '%' } })), h('div', { style: { height: '12px' } }));
+    if (!items.length) { body.append(h('p', { class: 'empty', text: 'No hay actividades para hoy.' })); return; }
+    const list = h('div', { class: 'stack' });
+    items.forEach((it, i) => {
+      const isDone = done.has(it.id);
+      list.append(h('article', { class: 'agenda-item' + (isDone ? ' done' : '') + (i === nextIdx ? ' now' : '') },
+        pictoImage(it),
+        h('div', {}, h('div', { class: 'agenda-time', text: it.time || 'Sin hora' }), h('strong', { style: { fontSize: '1.25rem' }, text: it.title }),
+          i === nextIdx ? h('div', {}, h('span', { class: 'badge info', text: 'Ahora / a continuación' })) : null,
+          it.routine ? h('div', {}, h('a', { href: '#/routines/play/' + it.routine, class: 'btn small', text: '🪜 Ver pasos' })) : null),
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn', 'aria-label': 'Escuchar ' + it.title, text: '🔊', onclick: () => speech.speak(it.title, s) }),
+          h('button', { type: 'button', class: 'btn ' + (isDone ? '' : 'primary'), 'aria-pressed': String(isDone), text: isDone ? '↺ Deshacer' : '✓ Hecho', onclick: () => {
+            const arr = new Set(d.agendaDone[key] || []);
+            if (isDone) arr.delete(it.id); else { arr.add(it.id); store.log('agenda', it.title, true); speech.speak('¡Muy bien! ' + it.title + ' terminado', s); }
+            d.agendaDone[key] = [...arr];
+            const days = Object.keys(d.agendaDone).sort(); if (days.length > 120) delete d.agendaDone[days[0]];
+            store.save(); draw();
+          } }))));
+    });
+    body.append(list);
+  }
+  function drawWeek() {
+    const start = new Date(); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const grid = h('div', { class: 'week' });
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(start); date.setDate(start.getDate() + i);
+      const isToday = todayKey(date) === todayKey();
+      const done = new Set(d.agendaDone[todayKey(date)] || []);
+      grid.append(h('section', { class: 'week-day' + (isToday ? ' today' : ''), 'aria-label': DAYS[date.getDay()] + (isToday ? ', hoy' : '') },
+        h('h3', { text: DAYS[date.getDay()] + ' ' + date.getDate() }),
+        itemsForDate(date).map(it => h('div', { class: 'mini' }, pictoImage(it, { size: 'sm' }), h('span', { text: (it.time ? it.time + ' ' : '') + it.title + (done.has(it.id) ? ' ✓' : '') })))));
+    }
+    body.append(h('div', { style: { overflowX: 'auto' } }, grid));
+  }
+  function drawEdit() {
+    body.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
+      h('button', { type: 'button', class: 'btn primary', text: '➕ Nueva actividad', onclick: () => editItem() }),
+      notifications.available() ? h('button', { type: 'button', class: 'btn', text: '🔔 Reprogramar recordatorios', onclick: () => syncReminders() }) : null),
+      notifications.available() ? null : h('p', { class: 'muted', text: 'En el navegador los recordatorios solo aparecen con la app abierta. En la app Android se programan como notificaciones del sistema.' }));
+    const list = h('ul', { class: 'list' });
+    for (const it of [...d.agenda].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))) {
+      list.append(h('li', { class: 'list-item' }, h('span', { style: { width: '48px', height: '48px', display: 'block' } }, pictoImage(it)),
+        h('div', { class: 'grow' }, h('strong', { text: it.title }), h('div', { class: 'muted', text: (it.time || 'Sin hora') + ' · ' + (it.date ? it.date : it.days.length === 7 ? 'Todos los días' : it.days.map(x => DAYS_SHORT[x]).join(' ')) + (it.reminder ? ' · 🔔' : '') })),
+        h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: () => editItem(it) }),
+        h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', 'aria-label': 'Eliminar ' + it.title, onclick: async () => {
+          if (await confirmDialog('Eliminar actividad', '¿Eliminar «' + it.title + '»?', 'Eliminar', true)) { d.agenda = d.agenda.filter(x => x !== it); store.save(); syncReminders(true); draw(); } } })));
+    }
+    if (!d.agenda.length) list.append(h('li', { class: 'empty', text: 'Sin actividades.' }));
+    body.append(list);
+  }
+  async function editItem(it) {
+    const st = it ? structuredClone(it) : { id: uid(), title: '', emoji: '📌', kw: '', img: '', time: '', days: [0, 1, 2, 3, 4, 5, 6], date: '', reminder: false, routine: '' };
+    const time = h('input', { type: 'time', value: st.time });
+    const dayBtns = h('div', { class: 'seg', role: 'group', 'aria-label': 'Días' }, [1, 2, 3, 4, 5, 6, 0].map(n => h('button', { type: 'button', 'aria-pressed': String(st.days.includes(n)), 'aria-label': DAYS[n], text: DAYS_SHORT[n],
+      onclick: e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); } })));
+    const date = h('input', { type: 'date', value: st.date });
+    const rem = h('input', { type: 'checkbox' }); rem.checked = st.reminder;
+    const routine = h('select', {}, h('option', { value: '', text: '— Ninguna —' }), d.routines.map(r => h('option', { value: r.id, text: r.emoji + ' ' + r.name })));
+    routine.value = st.routine || '';
+    const extra = h('div', { class: 'stack' }, field('Hora', time), h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Se repite' }), dayBtns),
+      field('O solo un día concreto', date, 'Si eliges fecha, no se repite.'), field('Rutina asociada', routine),
+      h('label', { class: 'switch' }, rem, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Recordatorio a esa hora' })));
+    const r = await pictoEditor({ label: st.title, emoji: st.emoji, kw: st.kw, img: st.img }, { title: it ? 'Editar actividad' : 'Nueva actividad', withText: false, withAudio: false, extra, labelMax: 80, labelText: 'Actividad' });
+    if (!r) return;
+    const days = [...dayBtns.querySelectorAll('button')].map((b, i) => b.getAttribute('aria-pressed') === 'true' ? [1, 2, 3, 4, 5, 6, 0][i] : null).filter(x => x !== null);
+    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, routine: routine.value };
+    if (!out.date && !out.days.length) return toast('Elige al menos un día o una fecha.', 'warn');
+    if (out.reminder && !out.time) return toast('Para el recordatorio hace falta una hora.', 'warn');
+    if (it) Object.assign(it, out); else { if (d.agenda.length >= 150) return toast('Máximo de 150 actividades.'); d.agenda.push(out); }
+    store.save(); draw(); if (out.reminder || it?.reminder) syncReminders();
+  }
+  draw();
+}

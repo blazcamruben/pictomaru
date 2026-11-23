@@ -1,0 +1,159 @@
+// Contenido inicial. "kw" es la palabra clave usada para obtener el pictograma ARASAAC
+// (descargado durante la compilación o al pulsar «Descargar pictogramas»). Emoji = alternativa sin imagen.
+const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label })) });
+export function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+
+export function defaultBoard() {
+  return [
+    c('basico', 'Básico', '⭐', [
+      ['Sí', '👍', 'sí'], ['No', '👎', 'no'], ['Quiero', '🙋', 'querer'], ['No quiero', '🙅', 'no querer'],
+      ['Más', '➕', 'más'], ['Terminado', '✅', 'terminar', 'He terminado'], ['Ayuda', '🆘', 'ayudar', 'Necesito ayuda'],
+      ['Por favor', '🙏', 'por favor'], ['Gracias', '💐', 'gracias'], ['Hola', '👋', 'hola'], ['Adiós', '🖐️', 'adiós'], ['Espera', '✋', 'esperar', 'Espera, por favor'],
+      ['Yo', '🙂', 'yo'], ['Tú', '👉', 'tú'], ['Me gusta', '😍', 'gustar'], ['No me gusta', '😖', 'no gustar']
+    ]),
+    c('necesidades', 'Necesidades', '🧺', [
+      ['Comer', '🍽️', 'comer', 'Quiero comer'], ['Beber agua', '💧', 'beber', 'Quiero beber agua'], ['Baño', '🚽', 'váter', 'Necesito ir al baño'],
+      ['Descansar', '😴', 'descansar', 'Necesito descansar'], ['Me duele', '🤕', 'dolor', 'Me duele'], ['Frío', '🥶', 'frío', 'Tengo frío'],
+      ['Calor', '🥵', 'calor', 'Tengo calor'], ['Medicina', '💊', 'medicamento', 'Necesito mi medicina'], ['Ir a casa', '🏠', 'casa', 'Quiero ir a casa'],
+      ['Ducharme', '🚿', 'ducharse', 'Quiero ducharme'], ['Silencio', '🤫', 'silencio', 'Necesito silencio'], ['Estar solo', '🧘', 'tranquilo', 'Quiero estar solo un rato']
+    ]),
+    c('emociones', 'Emociones', '😊', [
+      ['Contento', '😊', 'contento', 'Estoy contento'], ['Triste', '😢', 'triste', 'Estoy triste'], ['Enfadado', '😠', 'enfadado', 'Estoy enfadado'],
+      ['Miedo', '😨', 'miedo', 'Tengo miedo'], ['Cansado', '🥱', 'cansado', 'Estoy cansado'], ['Nervioso', '😬', 'nervioso', 'Estoy nervioso'],
+      ['Tranquilo', '😌', 'tranquilo', 'Estoy tranquilo'], ['Aburrido', '😐', 'aburrido', 'Estoy aburrido'], ['Sorprendido', '😮', 'sorprendido', 'Estoy sorprendido'],
+      ['Un abrazo', '🤗', 'abrazar', 'Quiero un abrazo']
+    ]),
+    c('personas', 'Personas', '👪', [
+      ['Mamá', '👩', 'mamá'], ['Papá', '👨', 'papá'], ['Familia', '👪', 'familia'], ['Amigo', '🧑‍🤝‍🧑', 'amigo'],
+      ['Profesor', '🧑‍🏫', 'profesor'], ['Médico', '🧑‍⚕️', 'médico'], ['Hermano', '👦', 'hermano'], ['Abuelo', '👴', 'abuelo']
+    ]),
+    c('acciones', 'Acciones', '🏃', [
+      ['Jugar', '🎲', 'jugar'], ['Ver la tele', '📺', 'ver la televisión'], ['Música', '🎵', 'escuchar música', 'escuchar música'], ['Pasear', '🚶', 'pasear'],
+      ['Leer', '📖', 'leer'], ['Dibujar', '🖍️', 'dibujar'], ['Dormir', '🛏️', 'dormir'], ['Lavar manos', '🧼', 'lavarse las manos', 'lavarme las manos'],
+      ['Lavar dientes', '🪥', 'lavarse los dientes', 'lavarme los dientes'], ['Vestirme', '👕', 'vestirse'], ['Salir', '🚪', 'salir'], ['Hablar', '💬', 'hablar']
+    ]),
+    c('lugares', 'Lugares', '📍', [
+      ['Casa', '🏠', 'casa'], ['Colegio', '🏫', 'colegio'], ['Trabajo', '💼', 'trabajo'], ['Parque', '🌳', 'parque'],
+      ['Cocina', '🍳', 'cocina'], ['Tienda', '🛒', 'supermercado'], ['Centro de salud', '🏥', 'centro de salud'], ['Calle', '🛣️', 'calle']
+    ]),
+    c('comida', 'Comida', '🍎', [
+      ['Agua', '💧', 'agua'], ['Leche', '🥛', 'leche'], ['Zumo', '🧃', 'zumo'], ['Pan', '🥖', 'pan'],
+      ['Fruta', '🍎', 'fruta'], ['Galleta', '🍪', 'galleta'], ['Bocadillo', '🥪', 'bocadillo'], ['Sopa', '🍲', 'sopa'],
+      ['Pasta', '🍝', 'macarrones'], ['Yogur', '🥣', 'yogur']
+    ]),
+    c('social', 'Conversar', '💬', [
+      ['¿Cómo estás?', '🙂', 'cómo estás'], ['Estoy bien', '👌', 'bien', 'Estoy bien'], ['¿Jugamos?', '🎮', 'jugar', '¿Quieres jugar conmigo?'],
+      ['¿Hablamos?', '📞', 'hablar', '¿Podemos hablar?'], ['Lo siento', '😔', 'perdón', 'Lo siento'], ['No entiendo', '❓', 'no entender', 'No lo entiendo'],
+      ['Otra vez', '🔁', 'otra vez', 'Otra vez, por favor'], ['Mi turno', '☝️', 'turno', 'Ahora es mi turno'], ['Parar', '🛑', 'parar', 'Quiero parar']
+    ])
+  ];
+}
+
+export const EMOTIONS = [
+  { id: 'contento', label: 'Contento', emoji: '😊', kw: 'contento', color: '#4caf50' },
+  { id: 'tranquilo', label: 'Tranquilo', emoji: '😌', kw: 'tranquilo', color: '#26a69a' },
+  { id: 'triste', label: 'Triste', emoji: '😢', kw: 'triste', color: '#42a5f5' },
+  { id: 'cansado', label: 'Cansado', emoji: '🥱', kw: 'cansado', color: '#8d6e63' },
+  { id: 'nervioso', label: 'Nervioso', emoji: '😬', kw: 'nervioso', color: '#ffa726' },
+  { id: 'miedo', label: 'Con miedo', emoji: '😨', kw: 'miedo', color: '#7e57c2' },
+  { id: 'enfadado', label: 'Enfadado', emoji: '😠', kw: 'enfadado', color: '#ef5350' },
+  { id: 'dolor', label: 'Con dolor', emoji: '🤕', kw: 'dolor', color: '#ec407a' },
+  { id: 'nose', label: 'No lo sé', emoji: '🤔', kw: 'pensar', color: '#78909c' }
+];
+export const THERMO = [
+  { level: 1, label: 'Muy bien', color: '#43a047' }, { level: 2, label: 'Bien', color: '#9ccc65' },
+  { level: 3, label: 'Regular', color: '#fdd835' }, { level: 4, label: 'Mal', color: '#fb8c00' }, { level: 5, label: 'Muy mal', color: '#e53935' }
+];
+export const STRATEGIES = [
+  { id: 'respirar', emoji: '🌬️', label: 'Respirar despacio', text: 'Vamos a respirar despacio. Coge aire por la nariz y suéltalo por la boca.', tool: 'breathing' },
+  { id: 'contar', emoji: '🔢', label: 'Contar hasta 10', text: 'Cuenta despacio conmigo hasta diez.', tool: 'count' },
+  { id: 'descanso', emoji: '🛋️', label: 'Pedir un descanso', text: 'Necesito un descanso, por favor.' },
+  { id: 'agua', emoji: '💧', label: 'Beber agua', text: 'Voy a beber un poco de agua.' },
+  { id: 'apretar', emoji: '✊', label: 'Apretar y soltar', text: 'Aprieta las manos fuerte, cuenta hasta cinco y suelta.' },
+  { id: 'musica', emoji: '🎧', label: 'Escuchar música', text: 'Quiero escuchar música tranquila.' },
+  { id: 'lugar', emoji: '🏞️', label: 'Ir a un lugar tranquilo', text: 'Necesito ir a un sitio tranquilo.' },
+  { id: 'hablar', emoji: '🗣️', label: 'Hablar con alguien', text: 'Quiero hablar con alguien de confianza.' }
+];
+export const HELP_MESSAGES = [
+  { emoji: '🆘', label: 'Ayuda', text: 'Necesito ayuda, por favor.' },
+  { emoji: '🤕', label: 'Me duele', text: 'Me duele algo. Necesito que me ayudes.' },
+  { emoji: '😨', label: 'Miedo', text: 'Tengo miedo. Quiero estar con alguien de confianza.' },
+  { emoji: '🧭', label: 'Me he perdido', text: 'Me he perdido. ¿Me puede ayudar a llamar a mi familia?' },
+  { emoji: '🗣️', label: 'Me comunico así', text: 'Me comunico con esta aplicación. Por favor, ten paciencia y háblame despacio.' },
+  { emoji: '🛑', label: 'Parar', text: 'Quiero parar ahora, por favor.' },
+  { emoji: '🔇', label: 'Mucho ruido', text: 'Hay demasiado ruido. Necesito un sitio tranquilo.' },
+  { emoji: '📞', label: 'Llamar', text: 'Por favor, llama a mi persona de contacto.' }
+];
+export function defaultStories() {
+  return [
+    { id: 'st-medico', title: 'Voy al médico', emoji: '🏥', steps: [
+      { text: 'Hoy voy al centro de salud.', emoji: '🏥' }, { text: 'Espero en la sala hasta que digan mi nombre.', emoji: '🪑' },
+      { text: 'El médico me saluda y me pregunta cómo estoy.', emoji: '🧑‍⚕️' }, { text: 'Puede que me mire la garganta o escuche mi corazón. No duele.', emoji: '🩺' },
+      { text: 'Si me siento nervioso, puedo respirar despacio o pedir un descanso.', emoji: '🌬️' }, { text: 'Cuando termina, vuelvo a casa. ¡Lo he hecho muy bien!', emoji: '🏠' }] },
+    { id: 'st-ruido', title: 'Cuando hay mucho ruido', emoji: '🔊', steps: [
+      { text: 'A veces hay mucho ruido y me molesta.', emoji: '🔊' }, { text: 'Puedo decir: «Hay mucho ruido, necesito un sitio tranquilo».', emoji: '🗣️' },
+      { text: 'Puedo usar mis cascos o taparme los oídos.', emoji: '🎧' }, { text: 'Cuando estoy más tranquilo, puedo volver.', emoji: '😌' }] },
+    { id: 'st-turno', title: 'Esperar mi turno', emoji: '⏳', steps: [
+      { text: 'A veces tengo que esperar mi turno.', emoji: '⏳' }, { text: 'Mientras espero, puedo mirar el temporizador.', emoji: '⏱️' },
+      { text: 'Cuando el temporizador termina, es mi turno.', emoji: '☝️' }, { text: 'Esperar es difícil, pero puedo hacerlo.', emoji: '💪' }] },
+    { id: 'st-pelo', title: 'Cortarme el pelo', emoji: '💇', steps: [
+      { text: 'Hoy voy a la peluquería.', emoji: '💈' }, { text: 'Me siento en una silla y me ponen una capa.', emoji: '🪑' },
+      { text: 'Las tijeras hacen ruido, pero no duelen.', emoji: '✂️' }, { text: 'Si necesito parar, puedo levantar la mano.', emoji: '✋' },
+      { text: 'Al terminar me miro en el espejo.', emoji: '🪞' }] }
+  ];
+}
+export const SITUATIONS = [
+  { id: 'pan', title: 'Comprar el pan', emoji: '🥖', steps: [
+    { q: 'Entras en la panadería. ¿Qué dices primero?', options: [['Hola, buenos días', true], ['¡Dame pan!', false], ['No digo nada', false]] },
+    { q: 'La persona te pregunta qué quieres.', options: [['Una barra de pan, por favor', true], ['No sé', false], ['Me voy', false]] },
+    { q: 'Te dice el precio. ¿Qué haces?', options: [['Pago y espero el cambio', true], ['Me voy sin pagar', false]] },
+    { q: 'Te da el pan.', options: [['Gracias, adiós', true], ['Me voy sin decir nada', false]] }] },
+  { id: 'perdido', title: 'Me he perdido', emoji: '🧭', steps: [
+    { q: 'No encuentras a tu familia en la tienda. ¿Qué haces?', options: [['Me quedo quieto y busco a un trabajador', true], ['Salgo a la calle solo', false]] },
+    { q: 'Encuentras a una persona con uniforme de la tienda.', options: [['Le enseño el mensaje «Me he perdido»', true], ['Me escondo', false]] },
+    { q: 'Te pregunta el nombre de tu familiar.', options: [['Se lo digo o se lo enseño', true], ['Me enfado', false]] }] },
+  { id: 'saludo', title: 'Conocer a alguien', emoji: '👋', steps: [
+    { q: 'Alguien nuevo te dice «Hola».', options: [['Hola, me llamo...', true], ['Me doy la vuelta', false]] },
+    { q: 'Te pregunta: «¿Qué te gusta hacer?»', options: [['Le cuento algo que me gusta', true], ['Grito', false]] },
+    { q: 'Tienes que irte.', options: [['Adiós, hasta luego', true], ['Me voy corriendo', false]] }] },
+  { id: 'ayuda-clase', title: 'Pedir ayuda en clase o en el trabajo', emoji: '🙋', steps: [
+    { q: 'No entiendes lo que tienes que hacer.', options: [['Levanto la mano o digo «No entiendo»', true], ['Rompo la hoja', false]] },
+    { q: 'La persona te lo explica otra vez.', options: [['Escucho y lo intento', true], ['Me tapo los oídos', false]] },
+    { q: 'Has terminado la tarea.', options: [['Aviso: «He terminado»', true], ['Me levanto y me voy', false]] }] }
+];
+export function defaultRoutines() {
+  return [
+    { id: 'r-manos', name: 'Lavarme las manos', emoji: '🧼', steps: [
+      { text: 'Abrir el grifo', emoji: '🚰', kw: 'abrir el grifo', seconds: 0 }, { text: 'Mojar las manos', emoji: '💧', kw: 'mojar', seconds: 0 },
+      { text: 'Poner jabón', emoji: '🧴', kw: 'jabón', seconds: 0 }, { text: 'Frotar las manos', emoji: '👐', kw: 'frotar', seconds: 20 },
+      { text: 'Aclarar', emoji: '🚿', kw: 'aclarar', seconds: 0 }, { text: 'Cerrar el grifo', emoji: '🚰', kw: 'cerrar el grifo', seconds: 0 },
+      { text: 'Secar las manos', emoji: '🧻', kw: 'secarse las manos', seconds: 0 }] },
+    { id: 'r-manana', name: 'Por la mañana', emoji: '🌅', steps: [
+      { text: 'Levantarme', emoji: '🛏️', kw: 'levantarse', seconds: 0 }, { text: 'Ir al baño', emoji: '🚽', kw: 'váter', seconds: 0 },
+      { text: 'Lavarme la cara', emoji: '🫧', kw: 'lavarse la cara', seconds: 0 }, { text: 'Vestirme', emoji: '👕', kw: 'vestirse', seconds: 300 },
+      { text: 'Desayunar', emoji: '🥣', kw: 'desayunar', seconds: 900 }, { text: 'Lavarme los dientes', emoji: '🪥', kw: 'lavarse los dientes', seconds: 120 }] },
+    { id: 'r-noche', name: 'Antes de dormir', emoji: '🌙', steps: [
+      { text: 'Recoger los juguetes o mis cosas', emoji: '🧺', kw: 'recoger', seconds: 300 }, { text: 'Ponerme el pijama', emoji: '👚', kw: 'pijama', seconds: 0 },
+      { text: 'Lavarme los dientes', emoji: '🪥', kw: 'lavarse los dientes', seconds: 120 }, { text: 'Leer un cuento', emoji: '📖', kw: 'leer', seconds: 600 },
+      { text: 'Apagar la luz', emoji: '💡', kw: 'apagar la luz', seconds: 0 }] }
+  ];
+}
+export function defaultAgenda() {
+  const all = [0, 1, 2, 3, 4, 5, 6], week = [1, 2, 3, 4, 5];
+  return [
+    { id: 'a-desayuno', title: 'Desayunar', emoji: '🥣', kw: 'desayunar', time: '08:00', days: all, reminder: false },
+    { id: 'a-cole', title: 'Colegio o trabajo', emoji: '🏫', kw: 'colegio', time: '09:00', days: week, reminder: false },
+    { id: 'a-comer', title: 'Comer', emoji: '🍽️', kw: 'comer', time: '14:00', days: all, reminder: false },
+    { id: 'a-jugar', title: 'Tiempo libre', emoji: '🎲', kw: 'jugar', time: '17:30', days: all, reminder: false },
+    { id: 'a-cena', title: 'Cenar', emoji: '🍲', kw: 'cenar', time: '20:30', days: all, reminder: false },
+    { id: 'a-dormir', title: 'Dormir', emoji: '🛏️', kw: 'dormir', time: '22:00', days: all, reminder: false }
+  ];
+}
+// Preajustes por edad: solo cambian los valores iniciales, todo se puede ajustar después.
+export const AGE_PRESETS = {
+  infantil: { label: 'Infantil', columns: 3, textScale: 1.1, rate: 0.9 },
+  adolescente: { label: 'Adolescente', columns: 4, textScale: 1, rate: 1 },
+  adulto: { label: 'Adulto', columns: 5, textScale: 1, rate: 1 },
+  mayor: { label: 'Persona mayor', columns: 3, textScale: 1.3, rate: 0.85, contrast: true }
+};
+export const AVATARS = ['🙂', '😀', '🧒', '👧', '👦', '🧑', '👩', '👨', '👵', '👴', '🦊', '🐼', '🐱', '🐶', '🦁', '🐢', '🌟', '🌈', '🚀', '⚽'];

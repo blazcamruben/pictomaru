@@ -1,0 +1,225 @@
+import { h, pageHeader, toast, confirmDialog, modal, field, select, fmtDate, uid } from '../core/ui.js';
+import { store, APP_VERSION } from '../core/store.js';
+import { auth, ROLES } from '../core/auth.js';
+import { saveFile, isNative } from '../core/native.js';
+import { EMOTIONS, THERMO } from '../data/defaults.js';
+import { requestRole } from '../main.js';
+
+const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
+const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
+  estrategia: 'Estrategias de calma', historia: 'Historias leídas', practica: 'Situaciones practicadas', ayuda: 'Peticiones de ayuda', eleccion: 'Elecciones', temporizador: 'Temporizadores' };
+const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
+let tab = 'objetivos';
+
+export function render(root) {
+  const d = store.data;
+  const tabs = h('div', { class: 'seg no-print', role: 'tablist', 'aria-label': 'Secciones del panel' });
+  const body = h('div', { style: { marginTop: '14px' } });
+  root.append(pageHeader('Seguimiento · ' + store.profile.name, 'Rol actual: ' + ROLES[auth.role].icon + ' ' + ROLES[auth.role].label + '. Los datos solo están en este dispositivo.'), tabs, body);
+  function draw() {
+    tabs.replaceChildren(...[['objetivos', '🎯 Objetivos'], ['observaciones', '📝 Observaciones'], ['actividad', '📊 Actividad'], ['evolucion', '📈 Evolución'], ['informe', '🖨️ Informe']].map(([v, l]) =>
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === v), text: l, onclick: () => { tab = v; draw(); } })));
+    body.replaceChildren();
+    ({ objetivos, observaciones, actividad, evolucion, informe })[tab]();
+  }
+  // ---------- Objetivos ----------
+  function objetivos() {
+    const canManage = auth.can('manage-goals'), canEval = auth.can('evaluate-goals');
+    body.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
+      canManage ? h('button', { type: 'button', class: 'btn primary', text: '➕ Nuevo objetivo', onclick: () => editGoal() }) : h('p', { class: 'muted', text: 'Solo el rol profesional puede crear y evaluar objetivos.' })));
+    if (!d.goals.length) { body.append(h('p', { class: 'empty', text: 'Todavía no hay objetivos individuales.' })); return; }
+    for (const g of d.goals) {
+      const last = g.logs.slice(-20), ok = g.logs.filter(l => l.result === 'conseguido').length;
+      const pct = g.logs.length ? Math.round((ok + 0.5 * g.logs.filter(l => l.result === 'con-apoyo').length) / g.logs.length * 100) : 0;
+      body.append(h('article', { class: 'card stack' },
+        h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', {}, h('h2', { text: g.title }),
+          h('div', { class: 'row' }, g.area ? h('span', { class: 'badge info', text: g.area }) : null, h('span', { class: 'badge ' + (g.status === 'logrado' ? 'ok' : g.status === 'pausado' ? 'warn' : ''), text: g.status }),
+            h('span', { class: 'muted', text: g.logs.length + ' registros · índice de logro ' + pct + '%' }))),
+          canManage ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: () => editGoal(g) }),
+            h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', onclick: async () => { if (await confirmDialog('Eliminar objetivo', 'Se borrará «' + g.title + '» con todos sus registros.', 'Eliminar', true)) { d.goals = d.goals.filter(x => x !== g); store.save(); draw(); } } })) : null),
+        g.criteria ? h('p', {}, h('strong', { text: 'Criterio: ' }), g.criteria) : null,
+        g.notes ? h('p', { class: 'muted', text: g.notes }) : null,
+        h('div', { class: 'row', 'aria-label': 'Últimos registros' }, last.map(l => h('span', { title: fmtDate(l.at) + ' · ' + RESULTS[l.result][0] + (l.note ? ' · ' + l.note : ''), style: { width: '18px', height: '18px', borderRadius: '50%', background: RESULTS[l.result][1], display: 'inline-block' } })),
+          last.length ? h('span', { class: 'visually-hidden', text: last.map(l => RESULTS[l.result][0]).join(', ') }) : h('span', { class: 'muted', text: 'Sin registros' })),
+        canEval && g.status === 'activo' ? h('div', { class: 'row' }, Object.entries(RESULTS).map(([k, [label, color]]) => h('button', { type: 'button', class: 'btn small', style: { borderColor: color, borderWidth: '3px' }, text: label, onclick: async () => {
+          const note = h('input', { maxlength: 400, name: 'n', autocomplete: 'off' });
+          const r = await modal('Registrar: ' + label, field('Nota (opcional)', note), [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
+          if (!r) return;
+          g.logs.push({ at: new Date().toISOString(), result: k, note: note.value.trim(), by: auth.role }); if (g.logs.length > 400) g.logs.shift();
+          store.save(); toast('Registro guardado.'); draw();
+        } }))) : null,
+        g.logs.length ? h('details', {}, h('summary', { text: 'Historial (' + g.logs.length + ')' }), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', { text: 'Fecha' }), h('th', { text: 'Resultado' }), h('th', { text: 'Nota' }), h('th', { text: 'Rol' }))),
+          h('tbody', {}, g.logs.slice().reverse().map(l => h('tr', {}, h('td', { text: fmtDate(l.at) }), h('td', { text: RESULTS[l.result][0] }), h('td', { text: l.note }), h('td', { text: l.by })))))) : null));
+    }
+  }
+  async function editGoal(g) {
+    const st = g || { title: '', area: '', notes: '', criteria: '', status: 'activo' };
+    const title = h('input', { maxlength: 140, required: true, value: st.title, name: 't' });
+    const area = select([['', '—'], ...AREAS.map(a => [a, a])], st.area);
+    const criteria = h('input', { maxlength: 400, value: st.criteria, name: 'c', placeholder: 'Ej.: pide ayuda con pictograma en 4 de 5 ocasiones' });
+    const notes = h('textarea', { maxlength: 1000, name: 'n', rows: 3 }); notes.value = st.notes;
+    const status = select([['activo', 'Activo'], ['logrado', 'Logrado'], ['pausado', 'Pausado']], st.status);
+    const r = await modal(g ? 'Editar objetivo' : 'Nuevo objetivo', h('div', { class: 'stack' }, field('Objetivo', title), field('Área', area), field('Criterio de logro', criteria), field('Notas', notes), field('Estado', status)),
+      [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
+    if (!r || !title.value.trim()) return;
+    const v = { title: title.value.trim(), area: area.value, criteria: criteria.value.trim(), notes: notes.value.trim(), status: status.value };
+    if (g) Object.assign(g, v); else { if (d.goals.length >= 100) return toast('Máximo de 100 objetivos.'); d.goals.push({ id: uid(), ...v, createdAt: new Date().toISOString(), createdBy: auth.role, logs: [] }); }
+    store.save(); draw();
+  }
+  // ---------- Observaciones ----------
+  function observaciones() {
+    if (auth.can('add-observation')) {
+      const text = h('textarea', { maxlength: 2000, rows: 3, 'aria-label': 'Nueva observación', placeholder: 'Qué ha pasado, qué ha funcionado, qué conviene probar…' });
+      const goal = select([['', 'Sin objetivo concreto'], ...d.goals.map(g => [g.id, g.title])], '');
+      body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Nueva observación' }), text, h('div', { class: 'row' }, goal,
+        h('button', { type: 'button', class: 'btn primary', text: 'Guardar observación', onclick: () => {
+          if (!text.value.trim()) return;
+          d.observations.unshift({ id: uid(), at: new Date().toISOString(), text: text.value.trim(), by: auth.role, goal: goal.value });
+          if (d.observations.length > 500) d.observations.length = 500;
+          store.save(); toast('Observación guardada.'); draw(); } }))));
+    }
+    if (!d.observations.length) { body.append(h('p', { class: 'empty', text: 'Sin observaciones.' })); return; }
+    body.append(h('ul', { class: 'list' }, d.observations.map(o => h('li', { class: 'list-item' }, h('div', { class: 'grow' },
+      h('div', { class: 'muted', text: fmtDate(o.at) + ' · ' + (ROLES[o.by]?.label || o.by) + (o.goal ? ' · 🎯 ' + (d.goals.find(g => g.id === o.goal)?.title || '') : '') }), h('p', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' }, text: o.text })),
+      (auth.can('manage-goals') || o.by === auth.role) ? h('button', { type: 'button', class: 'btn small danger', text: 'Borrar', onclick: async () => { if (await confirmDialog('Borrar observación', '¿Seguro?', 'Borrar', true)) { d.observations = d.observations.filter(x => x !== o); store.save(); draw(); } } }) : null))));
+  }
+  // ---------- Actividad ----------
+  function actividad() {
+    const since = Date.now() - 30 * 864e5;
+    const recent = d.activity.filter(a => Date.parse(a.at) >= since);
+    const counts = {}; for (const a of recent) counts[a.type] = (counts[a.type] || 0) + 1;
+    body.append(h('div', { class: 'card' }, h('h2', { text: 'Últimos 30 días' }), h('table', { class: 'data' }, h('tbody', {},
+      Object.keys(TYPES).map(t => h('tr', {}, h('td', { text: TYPES[t] }), h('td', { text: String(counts[t] || 0) })))))),
+      h('div', { class: 'card' }, h('h2', { text: 'Registro reciente' }), d.activity.length ? h('table', { class: 'data' }, h('tbody', {}, d.activity.slice(0, 80).map(a => h('tr', {},
+        h('td', { text: fmtDate(a.at) }), h('td', { text: TYPES[a.type] || a.type }), h('td', { text: a.detail + (a.ok === true ? ' ✓' : a.ok === false ? ' ✗' : '') }))))) : h('p', { class: 'empty', text: 'Sin actividad registrada.' })));
+  }
+  // ---------- Evolución ----------
+  function evolucion() {
+    const weeks = []; const now = new Date(); now.setHours(0, 0, 0, 0);
+    const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    for (let i = 7; i >= 0; i--) { const s = new Date(monday); s.setDate(monday.getDate() - i * 7); weeks.push(s); }
+    const weekOf = iso => { const t = Date.parse(iso); for (let i = weeks.length - 1; i >= 0; i--) if (t >= weeks[i].getTime()) return i; return -1; };
+    const goalRows = weeks.map(() => ({ 'conseguido': 0, 'con-apoyo': 0, 'en-proceso': 0, 'no-conseguido': 0 }));
+    for (const g of d.goals) for (const l of g.logs) { const w = weekOf(l.at); if (w >= 0) goalRows[w][l.result]++; }
+    const actRows = weeks.map(() => ({ rutina: 0, agenda: 0, juego: 0 }));
+    for (const a of d.activity) { const w = weekOf(a.at); if (w >= 0 && a.type in actRows[w]) actRows[w][a.type]++; }
+    const moodRows = weeks.map(() => []);
+    for (const m of d.moods) { const w = weekOf(m.at); if (w >= 0) moodRows[w].push(m.level); }
+    const labels = weeks.map(w => w.getDate() + '/' + (w.getMonth() + 1));
+    body.append(
+      h('div', { class: 'card' }, h('h2', { text: 'Registros de objetivos por semana' }), stacked(goalRows, labels, Object.fromEntries(Object.entries(RESULTS).map(([k, [l, c]]) => [k, [l, c]])))),
+      h('div', { class: 'card' }, h('h2', { text: 'Autonomía y juego por semana' }), stacked(actRows, labels, { rutina: ['Rutinas', '#168ae8'], agenda: ['Agenda', '#0fb5b9'], juego: ['Juegos', '#8a4bd0'] })),
+      h('div', { class: 'card' }, h('h2', { text: 'Termómetro emocional medio por semana' }), h('table', { class: 'data' }, h('tbody', {}, moodRows.map((v, i) => h('tr', {}, h('td', { text: 'Semana del ' + labels[i] }),
+        h('td', { text: v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ' (' + THERMO[Math.round(v.reduce((a, b) => a + b, 0) / v.length) - 1].label + ') · ' + v.length + ' registros' : '—' })))))));
+  }
+  function stacked(rows, labels, keys) {
+    const W = 720, H = 200, max = Math.max(1, ...rows.map(r => Object.values(r).reduce((a, b) => a + b, 0)));
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`); svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img');
+    const bw = W / rows.length;
+    const desc = [];
+    rows.forEach((r, i) => {
+      let y = H;
+      for (const [k, [label, color]] of Object.entries(keys)) {
+        const v = r[k] || 0; if (!v) continue;
+        const hh = v / max * H; y -= hh;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', i * bw + 8); rect.setAttribute('width', bw - 16); rect.setAttribute('y', y); rect.setAttribute('height', hh); rect.setAttribute('fill', color);
+        const t = document.createElementNS(ns, 'title'); t.textContent = labels[i] + ' · ' + label + ': ' + v; rect.append(t); svg.append(rect);
+      }
+      const tx = document.createElementNS(ns, 'text');
+      tx.setAttribute('x', i * bw + bw / 2); tx.setAttribute('y', H + 20); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', '14'); tx.setAttribute('fill', 'currentColor'); tx.textContent = labels[i]; svg.append(tx);
+      desc.push(labels[i] + ': ' + Object.entries(keys).map(([k, [l]]) => l + ' ' + (r[k] || 0)).join(', '));
+    });
+    svg.setAttribute('aria-label', desc.join('. '));
+    return h('div', {}, svg, h('div', { class: 'legend' }, Object.values(keys).map(([l, c]) => h('span', {}, h('i', { style: { background: c } }), l))));
+  }
+  // ---------- Informe ----------
+  function informe() {
+    if (!auth.can('export-report')) { body.append(h('p', { class: 'empty', text: 'Tu rol no puede exportar informes.' })); return; }
+    const period = select([['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año'], ['0', 'Todo']], '30');
+    const incl = { goals: true, obs: true, act: true, moods: true };
+    const checks = h('div', { class: 'stack' }, [['goals', 'Objetivos y registros'], ['obs', 'Observaciones'], ['act', 'Resumen de actividad'], ['moods', 'Emociones']].map(([k, l]) => {
+      const c = h('input', { type: 'checkbox', onchange: e => (incl[k] = e.target.checked) }); c.checked = true;
+      return h('label', { class: 'switch' }, c, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: l }));
+    }));
+    const preview = h('div', { class: 'card', id: 'report-preview' });
+    const build = () => buildReport(Number(period.value), incl);
+    const refresh = () => { preview.replaceChildren(build().node); };
+    period.onchange = refresh; checks.addEventListener('change', refresh);
+    const stamp = new Date().toISOString().slice(0, 10), name = 'pictomaru-informe-' + slugName(store.profile.name) + '-' + stamp;
+    body.append(h('div', { class: 'card stack no-print' }, h('h2', { text: 'Generar informe' }), field('Periodo', period), checks,
+      h('p', { class: 'muted', text: 'El informe contiene datos personales. Guárdalo y compártelo solo con personas autorizadas.' }),
+      h('div', { class: 'row' },
+        isNative() ? null : h('button', { type: 'button', class: 'btn primary', text: '🖨️ Imprimir', onclick: () => window.print() }),
+        h('button', { type: 'button', class: 'btn' + (isNative() ? ' primary' : ''), text: '📄 Guardar informe (HTML imprimible)', onclick: () => saveFile(name + '.html', build().html, 'text/html').catch(err) }),
+        h('button', { type: 'button', class: 'btn', text: '📝 Texto (TXT)', onclick: () => saveFile(name + '.txt', build().text, 'text/plain').catch(err) }),
+        h('button', { type: 'button', class: 'btn', text: '📊 Registros (CSV)', onclick: () => saveFile(name + '.csv', csv(), 'text/csv').catch(err) }))),
+      preview);
+    refresh();
+  }
+  const err = e => { if (e?.message !== 'Share canceled') toast('No se pudo guardar el archivo.', 'error'); };
+  function csv() {
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const rows = [['tipo', 'fecha', 'objetivo/actividad', 'resultado', 'nota', 'rol']];
+    for (const g of d.goals) for (const l of g.logs) rows.push(['objetivo', l.at, g.title, RESULTS[l.result][0], l.note, l.by]);
+    for (const o of d.observations) rows.push(['observacion', o.at, d.goals.find(g => g.id === o.goal)?.title || '', '', o.text, o.by]);
+    for (const a of d.activity) rows.push(['actividad', a.at, TYPES[a.type] || a.type, a.ok === true ? 'ok' : a.ok === false ? 'fallo' : '', a.detail, '']);
+    for (const m of d.moods) rows.push(['emocion', m.at, EMOTIONS.find(e => e.id === m.emotion)?.label || m.emotion, THERMO[m.level - 1].label, m.need + (m.note ? ' ' + m.note : ''), '']);
+    return '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
+  }
+  function buildReport(days, incl) {
+    const since = days ? Date.now() - days * 864e5 : 0;
+    const inP = iso => Date.parse(iso) >= since;
+    const p = store.profile;
+    const lines = [], node = h('div', { class: 'report' });
+    const add = (tag, text) => { node.append(h(tag, { text })); lines.push(tag === 'h1' || tag === 'h2' ? '\n' + text.toUpperCase() : text); };
+    add('h1', 'Informe de seguimiento · ' + p.name);
+    add('p', 'Fecha: ' + new Date().toLocaleString('es-ES') + ' · Periodo: ' + (days ? 'últimos ' + days + ' días' : 'todo el historial') + ' · Generado por: ' + ROLES[auth.role].label + ' · PICTOMARU ' + APP_VERSION);
+    if (incl.goals) {
+      add('h2', 'Objetivos');
+      if (!d.goals.length) add('p', 'Sin objetivos definidos.');
+      for (const g of d.goals) {
+        const logs = g.logs.filter(l => inP(l.at));
+        const c = Object.fromEntries(Object.keys(RESULTS).map(k => [k, logs.filter(l => l.result === k).length]));
+        add('h3', g.title + (g.area ? ' (' + g.area + ')' : '') + ' — ' + g.status);
+        if (g.criteria) add('p', 'Criterio: ' + g.criteria);
+        add('p', 'Registros en el periodo: ' + logs.length + ' · ' + Object.entries(RESULTS).map(([k, [l]]) => l + ': ' + c[k]).join(' · '));
+        for (const l of logs.slice(-15)) add('p', '  • ' + fmtDate(l.at) + ' — ' + RESULTS[l.result][0] + (l.note ? ': ' + l.note : ''));
+      }
+    }
+    if (incl.obs) {
+      add('h2', 'Observaciones');
+      const obs = d.observations.filter(o => inP(o.at));
+      if (!obs.length) add('p', 'Sin observaciones en el periodo.');
+      for (const o of obs) add('p', fmtDate(o.at) + ' (' + (ROLES[o.by]?.label || o.by) + '): ' + o.text);
+    }
+    if (incl.act) {
+      add('h2', 'Actividad');
+      const c = {}; for (const a of d.activity) if (inP(a.at)) c[a.type] = (c[a.type] || 0) + 1;
+      for (const t of Object.keys(TYPES)) if (c[t]) add('p', TYPES[t] + ': ' + c[t]);
+      if (!Object.keys(c).length) add('p', 'Sin actividad registrada en el periodo.');
+      const gm = store.data.games; add('p', 'Niveles de juego actuales — memoria: ' + gm.memory + ', asociación: ' + gm.match + ', secuencias: ' + gm.sequence + '. Estrellas: ' + gm.stars + '.');
+    }
+    if (incl.moods) {
+      add('h2', 'Emociones');
+      const ms = d.moods.filter(m => inP(m.at));
+      if (!ms.length) add('p', 'Sin registros emocionales en el periodo.');
+      else {
+        const c = {}; for (const m of ms) c[m.emotion] = (c[m.emotion] || 0) + 1;
+        add('p', 'Registros: ' + ms.length + ' · Termómetro medio: ' + (ms.reduce((a, b) => a + b.level, 0) / ms.length).toFixed(1) + ' (1 muy bien – 5 muy mal)');
+        add('p', Object.entries(c).sort((a, b) => b[1] - a[1]).map(([e, n]) => (EMOTIONS.find(x => x.id === e)?.label || e) + ': ' + n).join(' · '));
+      }
+    }
+    const text = lines.join('\n');
+    const esc = s => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc('Informe ' + p.name) +
+      '</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;line-height:1.45;color:#111}h1{font-size:1.5rem}h2{margin-top:1.6em;border-bottom:2px solid #0fb5b9}h3{margin-bottom:.2em}p{margin:.3em 0}@media print{body{margin:0}}</style></head><body>' +
+      [...node.children].map(el => '<' + el.tagName.toLowerCase() + '>' + esc(el.textContent) + '</' + el.tagName.toLowerCase() + '>').join('\n') +
+      '<p style="margin-top:2em;color:#555;font-size:.85em">Documento generado localmente. Contiene datos personales: custódialo de forma confidencial.</p></body></html>';
+    return { node, text, html };
+  }
+  draw();
+  void requestRole;
+}
+const slugName = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 30);

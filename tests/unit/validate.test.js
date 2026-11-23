@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normProfileData, normSettings, validateBackup, isImageDataURL, isAudioDataURL, normAgendaItem, normProfileMeta } from '../../src/js/core/validate.js';
+import { legacyBackupToProfiles } from '../../src/js/core/legacy.js';
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+test('perfil vacío recibe contenido inicial completo', () => {
+  const d = normProfileData({});
+  assert.ok(d.board.length >= 8);
+  assert.ok(d.board.every(c => c.items.length > 0));
+  assert.ok(d.routines.length >= 3 && d.agenda.length >= 5 && d.stories.length >= 4);
+  assert.equal(d.settings.columns, 4);
+});
+test('los ajustes fuera de rango se recortan', () => {
+  const s = normSettings({ columns: 99, rate: -3, holdMs: 777, theme: 'neón', textScale: 'x' });
+  assert.equal(s.columns, 8); assert.equal(s.rate, 0.5); assert.equal(s.holdMs, 0); assert.equal(s.theme, 'auto'); assert.equal(s.textScale, 1);
+});
+test('se descartan referencias de medios mal formadas y textos excesivos', () => {
+  const d = normProfileData({ board: [{ name: 'x'.repeat(500), items: [{ label: 'a', img: 'javascript:alert(1)', audio: 'aud:ok.1' }] }] });
+  assert.equal(d.board[0].name.length, 40);
+  assert.equal(d.board[0].items[0].img, '');
+  assert.equal(d.board[0].items[0].audio, 'aud:ok.1');
+});
+test('hora y días de agenda se validan', () => {
+  const a = normAgendaItem({ title: 'X', time: '25:99', days: [1, 1, 9, -1, 3] });
+  assert.equal(a.time, ''); assert.deepEqual(a.days, [1, 3]);
+});
+test('validación de data URLs', () => {
+  assert.ok(isImageDataURL(PNG));
+  assert.ok(!isImageDataURL('data:image/svg+xml;base64,PHN2Zz4='));
+  assert.ok(!isImageDataURL('data:text/html;base64,PGI+'));
+  assert.ok(isAudioDataURL('data:audio/webm;codecs=opus;base64,GkXfow=='));
+  assert.ok(!isAudioDataURL('data:audio/webm;base64,<script>'));
+});
+test('copia v3 válida se acepta y normaliza', () => {
+  const r = validateBackup({ format: 'pictomaru-backup', version: 3, createdAt: '2026-11-01T10:00:00Z',
+    profiles: [{ meta: { id: 'p1', name: 'Ana', ageGroup: 'infantil' }, data: { favorites: [{ text: 'Hola' }] } }],
+    media: { 'img:p1.a': PNG, 'img:p1.b': 'data:text/html;base64,AAAA', 'bad key': PNG } });
+  assert.ok(r.ok); assert.equal(r.data.profiles[0].meta.name, 'Ana');
+  assert.equal(Object.keys(r.data.media).length, 1); assert.equal(r.rejected, 2);
+});
+test('copias inválidas se rechazan', () => {
+  assert.equal(validateBackup(null).ok, false);
+  assert.equal(validateBackup({ format: 'otra' }).ok, false);
+  assert.equal(validateBackup({ format: 'pictomaru-backup', version: 9 }).ok, false);
+  assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [] }).ok, false);
+  assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [{}] }).ok, false);
+  assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [{ meta: {} }] }, 70e6).ok, false);
+});
+test('metadatos de perfil seguros', () => {
+  const m = normProfileMeta({ id: '../../x', name: '   ', ageGroup: 'bebé' });
+  assert.notEqual(m.id, '../../x'); assert.equal(m.name, 'Perfil'); assert.equal(m.ageGroup, 'adulto');
+});
+test('copia antigua (v2) se convierte a perfiles', () => {
+  const entries = {
+    'pictomaru-favorites-v1': JSON.stringify(['Quiero agua']),
+    'pictomaru-custom-phrases-v1': JSON.stringify([{ symbol: '🍕', label: 'Pizza', phrase: 'Quiero pizza' }]),
+    'pictomaru-goals-v1': JSON.stringify([{ id: 'g', title: 'Pedir ayuda', notes: '', logs: [{ at: '2026-11-20T10:00:00Z', result: 'Con apoyo' }] }]),
+    'pictomaru-profile-index-v1': JSON.stringify([{ id: 'abc', name: 'Leo' }]),
+    'pictomaru-profile-data:abc:pictomaru-favorites-v1': JSON.stringify(['Hola Leo'])
+  };
+  const out = legacyBackupToProfiles({ format: 'pictomaru-backup', version: 2, entries });
+  assert.equal(out.length, 2);
+  assert.equal(out[0].data.favorites[0].text, 'Quiero agua');
+  assert.ok(out[0].data.board.some(c => c.name === 'Mis mensajes' && c.items[0].text === 'Quiero pizza'));
+  assert.equal(out[0].data.goals[0].logs[0].result, 'con-apoyo');
+  assert.equal(out[1].meta.name, 'Leo'); assert.equal(out[1].data.favorites[0].text, 'Hola Leo');
+});

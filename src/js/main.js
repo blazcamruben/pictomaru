@@ -1,0 +1,183 @@
+import { store, APP_VERSION } from './core/store.js';
+import { auth, ROLES } from './core/auth.js';
+import { h, $, toast, modal } from './core/ui.js';
+import { loadBundled } from './core/arasaac.js';
+import { speech } from './core/speech.js';
+import { onBackButton, isNative } from './core/native.js';
+import { startScanner, stopScanner } from './core/scanner.js';
+import { startInAppReminders, syncReminders } from './screens/agenda.js';
+
+const SCREENS = {
+  home: { title: 'Inicio', load: () => import('./screens/home.js') },
+  communicate: { title: 'Comunicar', load: () => import('./screens/communicate.js') },
+  agenda: { title: 'Agenda', load: () => import('./screens/agenda.js') },
+  routines: { title: 'Rutinas', sub: { edit: 'edit-content' }, load: () => import('./screens/routines.js') },
+  timer: { title: 'Temporizador', load: () => import('./screens/timer.js') },
+  games: { title: 'Juegos', load: () => import('./screens/games.js') },
+  emotions: { title: 'Emociones', load: () => import('./screens/emotions.js') },
+  stories: { title: 'Historias sociales', sub: { edit: 'edit-content' }, load: () => import('./screens/stories.js') },
+  practice: { title: 'Practicar situaciones', load: () => import('./screens/practice.js') },
+  help: { title: 'Pedir ayuda', load: () => import('./screens/help.js') },
+  choices: { title: 'Elegir', load: () => import('./screens/choices.js') },
+  panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
+  profiles: { title: 'Perfiles', load: () => import('./screens/profiles.js') },
+  settings: { title: 'Ajustes', perm: 'settings', load: () => import('./screens/settings.js') }
+};
+let cleanup = null, renderToken = 0;
+
+export function go(path) { location.hash = '#/' + path; }
+window.pictomaru = { go };
+
+function parseHash() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [name, ...rest] = raw.split('/');
+  return { name: SCREENS[name] ? name : (raw ? 'home' : store.settings.home), params: rest.map(decodeURIComponent) };
+}
+
+export function applySettings() {
+  const s = store.settings, root = document.documentElement;
+  root.style.setProperty('--text-scale', s.textScale);
+  root.style.setProperty('--cols', s.columns);
+  root.classList.toggle('contrast', s.contrast);
+  root.classList.toggle('reduce-motion', s.reduceMotion);
+  const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.classList.toggle('dark', dark && !s.contrast);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.contrast ? '#000000' : dark ? '#101626' : '#ffffff');
+}
+
+function renderShell() {
+  const p = store.profile, role = auth.role;
+  const chip = $('#profile-chip');
+  chip.replaceChildren(h('span', { class: 'avatar', 'aria-hidden': 'true', text: p.avatar }), h('span', { class: 'chip-name', text: p.name }));
+  chip.setAttribute('aria-label', 'Perfil activo: ' + p.name + '. Cambiar de perfil');
+  const rb = $('#role-btn');
+  rb.textContent = role === 'usuario' ? '🔒' : ROLES[role].icon + ' ' + ROLES[role].label;
+  rb.setAttribute('aria-label', role === 'usuario' ? 'Entrar en modo familia o profesional' : 'Modo ' + ROLES[role].label + ' activo. Pulsa para salir');
+  rb.classList.toggle('active', role !== 'usuario');
+}
+
+async function route() {
+  const token = ++renderToken;
+  const { name, params } = parseHash();
+  const def = SCREENS[name];
+  const perm = def.perm || def.sub?.[params[0]];
+  if (perm && !auth.can(perm)) {
+    const ok = await requestRole(perm);
+    if (!ok) { if (token === renderToken) go('home'); return; }
+  }
+  try { cleanup?.(); } catch { /* nada */ }
+  cleanup = null; stopScanner(); speech.stop();
+  const main = $('#main');
+  const mod = await def.load();
+  if (token !== renderToken) return;
+  main.replaceChildren();
+  main.dataset.screen = name;
+  $('#back-btn').hidden = name === 'home';
+  $('#screen-title').textContent = def.title;
+  document.title = def.title + ' · PICTOMARU';
+  cleanup = mod.render(main, params) || null;
+  renderShell();
+  // Foco al título para lectores de pantalla tras cambiar de pantalla.
+  requestAnimationFrame(() => (main.querySelector('.page-title') || $('#screen-title')).focus({ preventScroll: true }));
+  main.scrollTop = 0; window.scrollTo(0, 0);
+  if (store.settings.scan) startScanner(main, store.settings.scanMs);
+}
+
+// Pide entrar como familia/profesional cuando una acción lo requiere.
+let pendingRole = null;   // solo puede haber un diálogo de PIN abierto
+export async function requestRole(perm) {
+  if (perm && auth.can(perm)) return true;
+  pendingRole?.(false);
+  if (!auth.anyPin()) {
+    const ok = await modal('Modo familia o profesional', h('div', {},
+      h('p', { text: 'Esta sección es para familias y profesionales. Todavía no has configurado ningún PIN.' }),
+      h('p', { class: 'muted', text: 'Puedes entrar ahora y crear un PIN en Ajustes → Roles y PIN para que la persona usuaria no modifique la configuración por error.' })),
+      [{ label: 'Cancelar', value: false }, { label: 'Entrar como familia', value: true, kind: 'primary' }]);
+    if (ok) { auth.enterWithoutPin(); renderShell(); }
+    return ok && (!perm || auth.can(perm));
+  }
+  const roles = Object.keys(ROLES).filter(r => r !== 'usuario' && auth.hasPin(r));
+  let role = roles[0];
+  const err = h('p', { class: 'error', role: 'alert' });
+  const input = h('input', { type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 8, autocomplete: 'off', 'aria-label': 'PIN', name: 'pin', class: 'pin-input' });
+  const roleSel = roles.length > 1 ? h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Rol' }, roles.map(r => {
+    const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(r === role), text: ROLES[r].icon + ' ' + ROLES[r].label,
+      onclick: () => { role = r; roleSel.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === b))); } });
+    return b; })) : h('p', { text: 'Rol: ' + ROLES[role].icon + ' ' + ROLES[role].label });
+  return new Promise(resolve => {
+    const dlg = h('dialog', { class: 'modal', 'aria-labelledby': 'pin-title' });
+    const form = h('form', {}, h('h2', { id: 'pin-title', text: 'Introduce el PIN' }), roleSel, input, err,
+      h('div', { class: 'modal-actions' }, h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => done(false) }), h('button', { type: 'submit', class: 'btn primary', text: 'Entrar' })));
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const r = await auth.unlock(role, input.value);
+      if (!r.ok) { err.textContent = r.error; input.value = ''; input.focus(); return; }
+      if (perm && !auth.can(perm)) { err.textContent = 'El rol ' + ROLES[role].label + ' no tiene permiso para esta sección.'; return; }
+      done(true);
+    };
+    dlg.addEventListener('cancel', e => { e.preventDefault(); done(false); });
+    dlg.append(form); document.body.append(dlg); dlg.showModal(); input.focus();
+    pendingRole = done;
+    function done(v) { if (pendingRole === done) pendingRole = null; if (!dlg.isConnected) return; dlg.close(); dlg.remove(); renderShell(); resolve(v); }
+  });
+}
+
+async function profileSwitcher() {
+  const list = h('div', { class: 'profile-pick' }, store.meta.profiles.map(p =>
+    h('button', { type: 'button', class: 'profile-card' + (p.id === store.meta.active ? ' current' : ''), 'aria-current': p.id === store.meta.active ? 'true' : null,
+      onclick: async () => { dlgClose(); if (p.id !== store.meta.active) { await store.switchProfile(p.id); toast('Perfil: ' + p.name); } } },
+    h('span', { class: 'avatar big', text: p.avatar, 'aria-hidden': 'true' }), h('span', { text: p.name }))));
+  let dlgClose;
+  const pr = modal('¿Quién usa PICTOMARU?', h('div', {}, list,
+    h('button', { type: 'button', class: 'btn ghost', text: '⚙️ Gestionar perfiles', onclick: () => { dlgClose(); go('profiles'); } })),
+    [{ label: 'Cerrar', value: null }]);
+  dlgClose = () => document.querySelector('dialog.modal')?.querySelector('.modal-actions button')?.click();
+  await pr;
+}
+
+async function boot() {
+  try {
+    await store.init();
+  } catch (e) {
+    console.error(e);
+    $('#main').replaceChildren(h('div', { class: 'card error-card' }, h('h1', { text: 'No se pudo abrir el almacenamiento' }),
+      h('p', { text: 'PICTOMARU necesita almacenamiento local para guardar los datos. Comprueba que no estás en modo privado y que hay espacio libre.' }),
+      h('p', { class: 'muted', text: String(e?.message || e) })));
+    return;
+  }
+  await loadBundled();
+  applySettings();
+  store.onChange(() => { applySettings(); route(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applySettings);
+  $('#back-btn').onclick = () => (history.length > 1 ? history.back() : go('home'));
+  $('#home-btn').onclick = () => go('home');
+  $('#profile-chip').onclick = profileSwitcher;
+  $('#role-btn').onclick = async () => {
+    if (auth.role !== 'usuario') {
+      auth.lock(); toast('Modo usuario');
+      const { name, params } = parseHash(), def = SCREENS[name];
+      if (!(def.perm || def.sub?.[params[0]])) route();
+    }
+    else if (await requestRole()) { toast('Modo ' + ROLES[auth.role].label); route(); }
+  };
+  document.addEventListener('pictomaru:role', () => {
+    renderShell();
+    // Si se sale del modo familia/profesional (manual o por inactividad) en una pantalla protegida, volver al inicio.
+    const { name, params } = parseHash(), def = SCREENS[name], perm = def.perm || def.sub?.[params[0]];
+    if (perm && !auth.can(perm) && !pendingRole) go('home');
+  });
+  setInterval(() => auth.role, 30000); // comprueba la inactividad aunque no se toque la pantalla
+  document.addEventListener('pictomaru:toast', e => toast(e.detail.msg, e.detail.kind));
+  document.addEventListener('pictomaru:save-error', () => toast('No se pudieron guardar los cambios: el almacenamiento está lleno o no disponible.', 'error'));
+  window.addEventListener('hashchange', route);
+  onBackButton(() => { if (document.querySelector('dialog[open]')) return; if (parseHash().name === 'home') return; history.back(); });
+  $('#app-version').textContent = 'v' + APP_VERSION + (isNative() ? ' · Android' : '');
+  await route();
+  startInAppReminders();
+  if (isNative()) syncReminders(true);
+  if (store.meta.firstRun) { delete store.meta.firstRun; store.saveMeta(); toast('¡Bienvenido! Crea perfiles en Perfiles y configura un PIN en Ajustes.'); }
+  if (store.meta.migratedCount) { toast('Se han recuperado los datos de la versión anterior (' + store.meta.migratedCount + ' perfil/es).'); delete store.meta.migratedCount; store.saveMeta(); }
+  if (!isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  document.documentElement.classList.add('ready');
+}
+boot();

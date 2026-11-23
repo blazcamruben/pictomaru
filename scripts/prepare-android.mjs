@@ -1,1 +1,19 @@
-import {mkdir,copyFile,rm} from 'node:fs/promises';import {join} from 'node:path';const files=['index.html','styles.css','app.js','communicator-extras.js','manifest.webmanifest','icon.svg','sw.js','games.html','games.js','games.css','friends.html','friends.js','friends-dashboard.html','friends-dashboard.js','friends-dashboard.css','my-world.html','my-world.css','my-world.js','stories.html','stories.js','agenda.html','agenda.css','agenda.js','backup.html','backup.js','steps.html','steps.js','help.html','help.js','diary.html','diary.js','accessibility.css','accessibility.js','simulator.html','simulator.js','professional.html','professional.js','progress-report.html','progress-report.js','voice.html','voice.js','quick-phrases.html','quick-phrases.js','checklist.html','checklist.js','focus.html','focus.js','breathing.html','breathing.js','choices.html','choices.js','timer.html','timer.js','update-config.js','content-updater.js','profiles.html','profiles.js','smart-communicator.js','accessibility-advanced.html','accessibility-advanced.js','accessibility-input.js','profile-storage.js','resources.html','resources.js','routines.html','routines.js','adaptive-games.html','adaptive-games.js','situations.html','situations.js'];await rm('www',{recursive:true,force:true});await mkdir('www',{recursive:true});for(const file of files){await copyFile(file,join('www',file))}console.log('Preparados '+files.length+' archivos para Android.');
+// Copia la app web (src/) a www/ (carpeta que empaqueta Capacitor) y genera la lista offline del service worker.
+import { cp, rm, readdir, readFile, writeFile, stat } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
+const root = process.cwd(), src = join(root, 'src'), out = join(root, 'www');
+await rm(out, { recursive: true, force: true });
+await cp(src, out, { recursive: true });
+async function walk(dir) {
+  const list = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) list.push(...await walk(p)); else list.push(p);
+  }
+  return list;
+}
+const files = (await walk(out)).map(f => './' + relative(out, f).split(sep).join('/')).filter(f => f !== './sw.js').sort();
+const swPath = join(out, 'sw.js');
+await writeFile(swPath, (await readFile(swPath, 'utf8')).replace('/*PRECACHE*/', files.map(f => JSON.stringify(f)).join(',')));
+let bytes = 0; for (const f of files) bytes += (await stat(join(out, f))).size;
+console.log(`www/ preparado: ${files.length} archivos, ${(bytes / 1024).toFixed(0)} KB`);

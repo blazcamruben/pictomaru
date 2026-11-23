@@ -1,0 +1,75 @@
+import { h, pageHeader, toast, confirmDialog, promptDialog, uid } from '../core/ui.js';
+import { store } from '../core/store.js';
+import { speech } from '../core/speech.js';
+import { pictoImage } from '../core/picto.js';
+import { pictoEditor } from '../core/editor.js';
+import { requestRole, go } from '../main.js';
+
+export function render(root, [mode, id]) {
+  const d = store.data;
+  const story = d.stories.find(x => x.id === id);
+  if (mode === 'read' && story) return read(root, story);
+  if (mode === 'edit' && story) return edit(root, story);
+  root.append(pageHeader('Historias sociales', 'Explican paso a paso qué va a pasar y cómo puedo actuar',
+    h('button', { type: 'button', class: 'btn primary', text: '➕ Nueva historia', onclick: async () => {
+      if (!(await requestRole('edit-content'))) return;
+      if (d.stories.length >= 60) return toast('Máximo de 60 historias.');
+      const title = await promptDialog('Nueva historia social', 'Título', '', { maxlength: 100 });
+      if (!title) return;
+      const st = { id: uid(), title, emoji: '📖', steps: [] }; d.stories.push(st); store.save(); go('stories/edit/' + st.id);
+    } })));
+  if (!d.stories.length) root.append(h('p', { class: 'empty', text: 'No hay historias.' }));
+  root.append(h('div', { class: 'tiles' }, d.stories.map(st => h('div', { class: 'card stack', style: { marginBottom: 0 } },
+    h('div', { class: 'row' }, h('span', { style: { fontSize: '2.4rem' }, 'aria-hidden': 'true', text: st.emoji }), h('div', {}, h('h2', { text: st.title }), h('span', { class: 'muted', text: st.steps.length + ' páginas' }))),
+    h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/stories/read/' + st.id, text: '📖 Leer' }),
+      h('button', { type: 'button', class: 'btn', text: '✏️ Editar', onclick: async () => { if (await requestRole('edit-content')) go('stories/edit/' + st.id); } }))))));
+}
+
+function read(root, st) {
+  const s = store.settings;
+  let i = 0;
+  const page = h('div', { class: 'card story-page' });
+  root.append(pageHeader(st.emoji + ' ' + st.title, '', h('a', { class: 'btn', href: '#/stories', text: 'Salir' })), page);
+  function draw() {
+    page.replaceChildren();
+    if (!st.steps.length) { page.append(h('p', { class: 'empty', text: 'Esta historia no tiene páginas.' })); return; }
+    const step = st.steps[i];
+    page.append(h('p', { class: 'muted', style: { fontSize: '1rem' }, text: 'Página ' + (i + 1) + ' de ' + st.steps.length }), pictoImage(step), h('p', { 'aria-live': 'polite', text: step.text }),
+      h('div', { class: 'row', style: { justifyContent: 'center' } },
+        h('button', { type: 'button', class: 'btn big', disabled: i === 0, text: '◀ Anterior', onclick: () => { i--; draw(); } }),
+        h('button', { type: 'button', class: 'btn big', text: '🔊 Leer', onclick: () => speech.speak(step.text, s) }),
+        i < st.steps.length - 1 ? h('button', { type: 'button', class: 'btn big primary', text: 'Siguiente ▶', onclick: () => { i++; draw(); } })
+          : h('button', { type: 'button', class: 'btn big primary', text: '✓ Terminar', onclick: () => { store.log('historia', st.title, true); toast('¡Historia terminada!'); go('stories'); } })));
+    speech.speak(step.text, s);
+  }
+  draw();
+}
+
+function edit(root, st) {
+  const d = store.data;
+  const list = h('ol', { class: 'list' });
+  root.append(pageHeader('Editar historia', '', h('a', { class: 'btn primary', href: '#/stories/read/' + st.id, text: '📖 Leer' }), h('a', { class: 'btn', href: '#/stories', text: 'Hecho' })),
+    h('div', { class: 'card row' },
+      h('input', { class: 'text', maxlength: 8, value: st.emoji, style: { maxWidth: '100px' }, 'aria-label': 'Emoji', onchange: e => { st.emoji = e.target.value.trim() || '📖'; store.save(); } }),
+      h('input', { class: 'text', maxlength: 100, value: st.title, style: { flex: 1 }, 'aria-label': 'Título', onchange: e => { st.title = e.target.value.trim() || st.title; store.save(); } })),
+    h('div', { class: 'card' }, h('h2', { text: 'Páginas' }), list, h('div', { class: 'row', style: { marginTop: '12px' } },
+      h('button', { type: 'button', class: 'btn primary', text: '➕ Añadir página', onclick: async () => {
+        if (st.steps.length >= 30) return toast('Máximo de 30 páginas.');
+        const r = await pictoEditor({}, { title: 'Nueva página', withText: false, withAudio: false, labelMax: 300, labelText: 'Texto de la página' });
+        if (r) { st.steps.push({ text: r.label, emoji: r.emoji, img: r.img }); store.save(); draw(); } } }),
+      h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar historia', onclick: async () => {
+        if (await confirmDialog('Eliminar historia', '¿Eliminar «' + st.title + '»?', 'Eliminar', true)) { d.stories = d.stories.filter(x => x !== st); store.save(); go('stories'); } } }))),
+    h('p', { class: 'muted', text: 'Consejo: escribe frases cortas en primera persona, describe lo que pasará y qué puedo hacer si me siento mal.' }));
+  function draw() {
+    list.replaceChildren();
+    st.steps.forEach((p, i) => list.append(h('li', { class: 'list-item' }, h('span', { style: { width: '56px', height: '56px', display: 'block' } }, pictoImage(p)),
+      h('div', { class: 'grow', text: (i + 1) + '. ' + p.text }),
+      h('button', { type: 'button', class: 'btn small', text: '▲', 'aria-label': 'Subir página', disabled: i === 0, onclick: () => { [st.steps[i - 1], st.steps[i]] = [st.steps[i], st.steps[i - 1]]; store.save(); draw(); } }),
+      h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: async () => {
+        const r = await pictoEditor({ label: p.text, emoji: p.emoji, img: p.img }, { title: 'Editar página', withText: false, withAudio: false, labelMax: 300, labelText: 'Texto de la página' });
+        if (r) { Object.assign(p, { text: r.label, emoji: r.emoji, img: r.img }); store.save(); draw(); } } }),
+      h('button', { type: 'button', class: 'btn small danger', text: '✕', 'aria-label': 'Eliminar página', onclick: () => { st.steps.splice(i, 1); store.save(); draw(); } }))));
+    if (!st.steps.length) list.append(h('li', { class: 'empty', text: 'Añade la primera página.' }));
+  }
+  draw();
+}

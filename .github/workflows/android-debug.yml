@@ -1,48 +1,80 @@
-name: Android APK de pruebas
+name: Pruebas y APK de depuración
 on:
   workflow_dispatch:
   pull_request:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', 'codex/**']
 concurrency:
   group: apk-debug-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: write
 jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Comprobaciones estáticas
+        run: npm run check
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Preparar www (con pictogramas ARASAAC)
+        run: npm run android:prepare
+      - name: Pruebas de extremo a extremo (Chrome)
+        run: |
+          pip install --quiet playwright
+          python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
+      - name: Guardar resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-pruebas
+          path: tests/e2e/resultados/
+          retention-days: 30
+
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+        with: { node-version: '22' }
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      # El runner ubuntu-latest ya incluye Android SDK (ANDROID_HOME).
-      # android-actions/setup-android fallaba al pedir el paquete obsoleto "tools".
-      - name: Comprobar Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" | tail -3
+        with: { distribution: temurin, java-version: '21' }
+      # ubuntu-latest ya incluye Android SDK (ANDROID_HOME). No se usa setup-android: fallaba con el paquete obsoleto "tools".
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
-      - name: Comprobaciones estáticas
-        run: npm run android:check
-      - name: Pruebas unitarias
-        run: npm test --if-present
       - name: Preparar proyecto Android
-        run: npm run android:prepare && npx cap add android && node scripts/patch-android.mjs && npx cap sync android
+        run: |
+          npm run android:prepare
+          npx cap add android
+          node scripts/patch-android.mjs
+          npx cap sync android
       - name: Compilar APK de depuración
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
-      - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk pictomaru-debug-${{ github.run_number }}.apk
+      - name: Nombrar APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/PICTOMARU-pruebas-debug-${{ github.run_number }}.apk
+          echo "### APK de depuración" >> $GITHUB_STEP_SUMMARY
+          ls -la dist >> $GITHUB_STEP_SUMMARY
       - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: pictomaru-android-debug
-          path: pictomaru-debug-*.apk
+          name: PICTOMARU-apk-debug
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Actualizar descarga directa «apk-pruebas» (solo main)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-pruebas --yes --cleanup-tag 2>/dev/null || true
+          gh release create apk-pruebas dist/*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "APK de pruebas (depuración) · compilación ${{ github.run_number }}" \
+            --notes "APK de DEPURACIÓN para probar en dispositivos. No es la versión de publicación: no está firmada para distribución. Generada automáticamente desde main ($GITHUB_SHA)."

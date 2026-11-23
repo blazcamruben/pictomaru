@@ -1,0 +1,259 @@
+// Almacén local por perfiles sobre IndexedDB.
+// Cada perfil guarda sus datos bajo su propia clave ("p:<id>") y sus fotos/audios bajo "img:<id>.*" / "aud:<id>.*",
+// de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
+import { db } from './db.js';
+import { normProfileData, normProfileMeta, validateBackup, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
+import { AGE_PRESETS } from '../data/defaults.js';
+import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
+import { uid } from './ui.js';
+
+export const APP_VERSION = '1.0.0';
+const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
+const listeners = new Set();
+const mediaCache = new Map();
+let saveTimer = null, pending = false;
+
+export const store = {
+  meta: null, data: null, ready: false, error: null,
+  get profile() { return this.meta?.profiles.find(p => p.id === this.meta.active) || null; },
+  get settings() { return this.data.settings; },
+
+  async init() {
+    let meta = await db.get(META);
+    if (!meta) {
+      meta = { schema: 1, active: null, profiles: [], pins: {}, legacyMigrated: false, lastSnapshot: null, createdAt: new Date().toISOString() };
+    }
+    meta.profiles = (Array.isArray(meta.profiles) ? meta.profiles : []).map(normProfileMeta);
+    meta.pins = meta.pins && typeof meta.pins === 'object' ? meta.pins : {};
+    this.meta = meta;
+    if (!meta.legacyMigrated) {
+      const migrated = migrateLegacy();
+      for (const p of migrated) await this._writeNewProfile(p.meta, p.data, p.media);
+      meta.legacyMigrated = true;
+      if (migrated.length) meta.migratedCount = migrated.length;
+    }
+    if (!meta.profiles.length) {
+      const m = normProfileMeta({ id: uid(), name: 'Principal', avatar: '🙂', ageGroup: 'adulto' });
+      await this._writeNewProfile(m, normProfileData({}), {});
+      meta.firstRun = true;
+    }
+    if (!meta.profiles.some(p => p.id === meta.active)) meta.active = meta.profiles[0].id;
+    await db.set(META, meta);
+    await this._loadActive();
+    this.ready = true;
+    try { await navigator.storage?.persist?.(); } catch { /* opcional */ }
+    // Copia automática diaria en el propio dispositivo (protección frente a borrados accidentales).
+    if (!meta.lastSnapshot || Date.now() - Date.parse(meta.lastSnapshot) > 864e5) this.snapshot('automática diaria').catch(() => {});
+  },
+  async _loadActive() {
+    const raw = await db.get('p:' + this.meta.active);
+    this.data = normProfileData(raw || {});
+  },
+  async _writeNewProfile(meta, data, media = {}) {
+    meta = normProfileMeta(meta);
+    if (this.meta.profiles.some(p => p.id === meta.id)) meta.id = uid();
+    // Las referencias de medios se reescriben con el id del perfil nuevo.
+    const { data: d2, media: m2 } = rekeyMedia(meta.id, data, media, meta);
+    const puts = { ['p:' + meta.id]: normProfileData(d2) };
+    for (const [k, v] of Object.entries(m2)) puts[k] = v;
+    await db.batch(puts);
+    this.meta.profiles.push(meta);
+    return meta;
+  },
+  onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+  emit() { for (const fn of listeners) try { fn(); } catch (e) { console.error(e); } },
+
+  // Guardado con pequeña espera para agrupar cambios; flush() fuerza la escritura.
+  save() { pending = true; clearTimeout(saveTimer); saveTimer = setTimeout(() => this.flush(), 250); },
+  async flush() {
+    clearTimeout(saveTimer);
+    if (!pending || !this.data) return true;
+    pending = false;
+    try { await db.set('p:' + this.meta.active, this.data); return true; }
+    catch (e) { this.error = e; pending = true; document.dispatchEvent(new CustomEvent('pictomaru:save-error', { detail: e })); return false; }
+  },
+  async saveMeta() { await db.set(META, this.meta); },
+
+  async switchProfile(id) {
+    if (!this.meta.profiles.some(p => p.id === id)) throw new Error('Perfil inexistente');
+    await this.flush();
+    this.meta.active = id; await this.saveMeta();
+    mediaCache.clear();
+    await this._loadActive();
+    this.emit();
+  },
+  async createProfile({ name, avatar, ageGroup, copyFrom }) {
+    if (this.meta.profiles.length >= LIMITS.profiles) throw new Error('Máximo de ' + LIMITS.profiles + ' perfiles.');
+    const meta = normProfileMeta({ id: uid(), name, avatar, ageGroup });
+    let data = normProfileData({});
+    let media = {};
+    if (copyFrom && this.meta.profiles.some(p => p.id === copyFrom)) {
+      const src = copyFrom === this.meta.active ? this.data : normProfileData(await db.get('p:' + copyFrom));
+      // Se copia solo la configuración del tablero (no historial, emociones ni objetivos).
+      data.board = structuredClone(src.board); data.routines = structuredClone(src.routines); data.stories = structuredClone(src.stories);
+      media = await this._collectMedia(copyFrom, { board: data.board, routines: data.routines, stories: data.stories });
+    }
+    const preset = AGE_PRESETS[meta.ageGroup];
+    if (preset) Object.assign(data.settings, { columns: preset.columns, textScale: preset.textScale, rate: preset.rate, contrast: !!preset.contrast });
+    const m = await this._writeNewProfile(meta, data, media);
+    await this.saveMeta();
+    return m;
+  },
+  async updateProfileMeta(id, patch) {
+    const i = this.meta.profiles.findIndex(p => p.id === id);
+    if (i < 0) return;
+    this.meta.profiles[i] = normProfileMeta({ ...this.meta.profiles[i], ...patch, id });
+    await this.saveMeta(); this.emit();
+  },
+  async deleteProfile(id) {
+    if (this.meta.profiles.length <= 1) throw new Error('Debe existir al menos un perfil.');
+    await this.snapshot('antes de eliminar un perfil');
+    const keys = await db.keys();
+    const dels = ['p:' + id, ...keys.filter(k => typeof k === 'string' && (k.startsWith('img:' + id + '.') || k.startsWith('aud:' + id + '.')))];
+    await db.batch({}, dels);
+    this.meta.profiles = this.meta.profiles.filter(p => p.id !== id);
+    if (this.meta.active === id) { this.meta.active = this.meta.profiles[0].id; await this._loadActive(); mediaCache.clear(); }
+    await this.saveMeta(); this.emit();
+  },
+
+  // Medios (fotos y audios) del perfil activo.
+  async putMedia(dataURL, kind = 'img', profileId = this.meta.active) {
+    if (kind === 'img' ? !isImageDataURL(dataURL) : !isAudioDataURL(dataURL)) throw new Error('Archivo no válido');
+    const ref = kind + ':' + profileId + '.' + uid().replace(/-/g, '').slice(0, 20);
+    await db.set(ref, dataURL);
+    mediaCache.set(ref, dataURL);
+    return ref;
+  },
+  async getMedia(ref) {
+    if (!refOk(ref)) return null;
+    if (mediaCache.has(ref)) return mediaCache.get(ref);
+    const v = await db.get(ref);
+    if (typeof v === 'string') { if (mediaCache.size > 400) mediaCache.clear(); mediaCache.set(ref, v); }
+    return v || null;
+  },
+  async _collectMedia(profileId, data) {
+    const refs = new Set(JSON.stringify(data).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
+    const out = {};
+    for (const r of refs) { const v = await db.get(r); if (typeof v === 'string') out[r] = v; }
+    return out;
+  },
+  // Elimina medios que ya no usa ningún dato del perfil activo.
+  async cleanupMedia() {
+    await this.flush();
+    const id = this.meta.active, keys = await db.keys();
+    const used = new Set(JSON.stringify(this.data).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
+    const meta = this.profile; if (meta?.photo) used.add(meta.photo);
+    const dels = keys.filter(k => typeof k === 'string' && (k.startsWith('img:' + id + '.') || k.startsWith('aud:' + id + '.')) && !used.has(k));
+    if (dels.length) await db.batch({}, dels);
+    return dels.length;
+  },
+
+  log(type, detail = '', ok) {
+    this.data.activity.unshift({ at: new Date().toISOString(), type, detail: String(detail).slice(0, 200), ok });
+    if (this.data.activity.length > LIMITS.activity) this.data.activity.length = LIMITS.activity;
+    this.save();
+  },
+
+  // ---------- Copias de seguridad ----------
+  async exportBackup(profileIds = this.meta.profiles.map(p => p.id)) {
+    await this.flush();
+    const profiles = [], media = {};
+    for (const id of profileIds) {
+      const meta = this.meta.profiles.find(p => p.id === id); if (!meta) continue;
+      const data = id === this.meta.active ? this.data : normProfileData(await db.get('p:' + id));
+      Object.assign(media, await this._collectMedia(id, { data, photo: meta.photo }));
+      profiles.push({ meta, data });
+    }
+    // Los PIN no se incluyen en la copia.
+    return { format: 'pictomaru-backup', version: 3, app: APP_VERSION, createdAt: new Date().toISOString(), profiles, media };
+  },
+  parseBackup(text) {
+    let obj;
+    try { obj = JSON.parse(text); } catch { return { ok: false, error: 'El archivo no es un JSON válido.' }; }
+    const v = validateBackup(obj, text.length);
+    if (v.ok && v.legacy) {
+      const profiles = legacyBackupToProfiles(obj);
+      if (!profiles.length) return { ok: false, error: 'La copia antigua no contiene datos reconocibles.' };
+      const media = {}; for (const p of profiles) Object.assign(media, p.media || {});
+      return { ok: true, data: { createdAt: obj.createdAt, profiles: profiles.map(p => ({ meta: p.meta, data: p.data })), media }, legacy: true };
+    }
+    return v;
+  },
+  async importBackup(parsed, mode = 'add') {
+    if (!parsed?.ok) throw new Error('Copia no válida');
+    await this.snapshot('antes de importar una copia');
+    await this.flush();
+    if (mode === 'replace') {
+      const keys = await db.keys();
+      const dels = keys.filter(k => typeof k === 'string' && (k.startsWith('p:') || k.startsWith('img:') || k.startsWith('aud:')));
+      await db.batch({}, dels);
+      this.meta.profiles = [];
+    }
+    const added = [];
+    for (const p of parsed.data.profiles) {
+      if (this.meta.profiles.length >= LIMITS.profiles) break;
+      const media = await mediaFor(p, parsed.data.media);
+      const m = await this._writeNewProfile({ ...p.meta, id: mode === 'replace' ? p.meta.id : uid(), name: p.meta.name }, p.data, media);
+      added.push(m);
+    }
+    if (!this.meta.profiles.length) throw new Error('No se importó ningún perfil');
+    if (mode === 'replace' || !this.meta.profiles.some(p => p.id === this.meta.active)) this.meta.active = this.meta.profiles[0].id;
+    await this.saveMeta(); mediaCache.clear(); await this._loadActive(); this.emit();
+    return added;
+  },
+  async snapshot(reason = '') {
+    const backup = await this.exportBackup();
+    backup.reason = reason;
+    const key = SNAP_PREFIX + new Date().toISOString();
+    await db.set(key, backup);
+    const snaps = (await db.keys()).filter(k => typeof k === 'string' && k.startsWith(SNAP_PREFIX)).sort();
+    if (snaps.length > MAX_SNAPS) await db.batch({}, snaps.slice(0, snaps.length - MAX_SNAPS));
+    this.meta.lastSnapshot = new Date().toISOString(); await this.saveMeta();
+    return key;
+  },
+  async listSnapshots() {
+    const keys = (await db.keys()).filter(k => typeof k === 'string' && k.startsWith(SNAP_PREFIX)).sort().reverse();
+    const out = [];
+    for (const k of keys) { const s = await db.get(k); out.push({ key: k, createdAt: s?.createdAt, reason: s?.reason || '', profiles: (s?.profiles || []).map(p => p.meta?.name).filter(Boolean) }); }
+    return out;
+  },
+  async restoreSnapshot(key) {
+    const s = await db.get(key);
+    const v = validateBackup(s, 0);
+    if (!v.ok) throw new Error(v.error);
+    return this.importBackup(v, 'replace');
+  },
+  async storageEstimate() {
+    try { const e = await navigator.storage?.estimate?.(); return e || null; } catch { return null; }
+  },
+  async resetAll() {
+    await this.snapshot('antes de restablecer la aplicación');
+    const keys = (await db.keys()).filter(k => typeof k === 'string' && !k.startsWith(SNAP_PREFIX));
+    await db.batch({}, keys);
+    this.meta = null; this.data = null; mediaCache.clear();
+    await this.init(); this.meta.legacyMigrated = true; await this.saveMeta(); this.emit();
+  }
+};
+
+async function mediaFor(p, media) {
+  const refs = new Set(JSON.stringify({ d: p.data, m: p.meta.photo }).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
+  const out = {}; for (const r of refs) if (media[r]) out[r] = media[r];
+  return out;
+}
+// Reescribe las referencias "img:<perfilAntiguo>.x" a "img:<perfilNuevo>.x" para mantener la separación.
+function rekeyMedia(newId, data, media, meta) {
+  const map = {}, outMedia = {};
+  for (const [k, v] of Object.entries(media || {})) {
+    if (!refOk(k)) continue;
+    const kind = k.slice(0, 3);
+    const nk = kind + ':' + newId + '.' + k.slice(4).replace(/^[^.]*\./, '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) + Math.random().toString(36).slice(2, 6);
+    map[k] = nk; outMedia[nk] = v;
+  }
+  let json = JSON.stringify(data ?? {});
+  json = json.replace(/(img|aud):[A-Za-z0-9_.:-]+/g, m => map[m] || '');
+  if (meta && meta.photo) meta.photo = map[meta.photo] || '';
+  return { data: JSON.parse(json), media: outMedia };
+}
+
+window.addEventListener('pagehide', () => { store.flush(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.flush(); });
