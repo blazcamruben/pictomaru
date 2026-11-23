@@ -1,0 +1,8 @@
+{
+  "appId": "es.pictomaru.app",
+  "appName": "PICTOMARU",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
