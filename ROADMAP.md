@@ -59,3 +59,9 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - Sin cuentas públicas ni chat abierto por defecto.
 - No almacenar datos personales sensibles en el repositorio.
 - Validar con usuarios reales antes de declarar una función lista para producción.
+
+## Actualización: copias y tareas paso a paso
+- [x] Exportación/importación local de datos seleccionados (JSON, validación básica)
+- [x] Cuatro tareas guiadas con voz
+- [ ] Probar restauración, límites de almacenamiento, compatibilidad Android y accesibilidad real
+- [ ] Ampliar el esquema de copia a todos los módulos y añadir pruebas automatizadas
