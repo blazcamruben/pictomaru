@@ -29,8 +29,9 @@ adb exec-out screencap -p > "$OUT/01-inicio.png"
 T=$(ui); log "== Textos en inicio: ${T:0:600}"
 for w in "Comunicar" "Agenda" "Emociones" "Juegos"; do echo "$T" | grep -q "$w" && log "OK: se ve «$w»" || { log "FALLO: no se ve «$w»"; fail=1; }; done
 if tap_text "Comunicar"; then sleep 4; adb exec-out screencap -p > "$OUT/02-comunicar.png"; T=$(ui)
-  echo "$T" | grep -q "Hablar" && log "OK: pantalla Comunicar abierta" || { log "FALLO: Comunicar no se abrió"; fail=1; }
-  if tap_text "Quiero"; then sleep 3; T=$(ui); echo "$T" | grep -q "Quitar Quiero" && log "OK: pictograma añadido a la frase" || { log "FALLO: el pictograma no se añadió"; fail=1; }; fi
+  log "== Textos en Comunicar: ${T:0:400}"
+  echo "$T" | grep -q "Decir la frase" && log "OK: pantalla Comunicar abierta" || { log "FALLO: Comunicar no se abrió"; fail=1; }
+  if tap_text "Sí"; then sleep 3; T=$(ui); log "== Tras tocar «Sí»: ${T:0:300}"; echo "$T" | grep -q "Quitar Sí" && log "OK: pictograma añadido a la frase" || { log "FALLO: el pictograma no se añadió"; fail=1; }; fi
   tap_text "Decir la frase" && sleep 3 && log "OK: botón Hablar pulsado (comprobar voz manualmente)"
   adb exec-out screencap -p > "$OUT/03-frase.png"
 fi
