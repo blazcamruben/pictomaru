@@ -101,3 +101,22 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [x] Selector accesible entre dos opciones con lectura de elección
 - [x] Temporizador visual de 1 a 15 minutos con pausa y aviso por voz
 - [ ] Probar temporizador en segundo plano y tras bloqueo de pantalla Android (no se garantizan avisos en segundo plano)
+
+
+## Avance de perfiles y publicación de contenido (23 noviembre 2026)
+- [x] Pantalla local para crear, seleccionar y eliminar perfiles (sin cuentas ni autenticación).
+- [x] Preferencias de columnas y velocidad de voz independientes por perfil en el comunicador.
+- [ ] Separar por perfil pictogramas personalizados, favoritos, agenda, historias, actividades y copias de seguridad; realizar migración sin pérdida de datos.
+- [x] Preparar publicador local de JSON con SHA-256 para paquetes de contenido.
+- [x] Preparar ejemplo de Google Apps Script para leer JSON desde Drive.
+- [ ] Configurar y autorizar Drive/Apps Script, resolver transporte compatible con Capacitor, probar y activar actualizaciones reales.
+- [ ] Ejecutar pruebas automáticas y Android físico, corregir incidencias y generar APK firmada.
+- [ ] Implementar roles y permisos reales solo después de definir backend y controles de privacidad.
+
+## Fase Comunicación ampliada (23 noviembre 2026)
+- [x] Comunicador con sugerencias locales de frases frecuentes, sin IA externa ni envío de datos.
+- [x] Termómetro emocional: intensidad 1–5 y selección de necesidad de apoyo; registro local.
+- [x] Acceso directo a ayuda rápida con voz y opción de compartir manualmente; no avisa a emergencias.
+- [x] Accesibilidad avanzada: alto contraste, tamaño grande, reducción de animaciones, pulsación prolongada y barrido manual por teclado en tablero principal.
+- [ ] Probar barrido con pulsadores reales, teclado físico y TalkBack; comprobar pulsación prolongada en diferentes dispositivos.
+- [ ] Validar funciones y comprensión con personas usuarias y profesionales; no presentar como evaluación clínica.
