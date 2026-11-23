@@ -97,3 +97,7 @@ Estado: prototipo en desarrollo. No es una aplicación clínica ni un servicio d
 - [x] Modo sencillo de comunicación con ocho botones grandes y voz
 - [x] Actividad voluntaria de calma sin animaciones obligatorias, con control de parada
 - [ ] Validar comprensión y accesibilidad de ambas funciones con usuarios reales
+
+- [x] Selector accesible entre dos opciones con lectura de elección
+- [x] Temporizador visual de 1 a 15 minutos con pausa y aviso por voz
+- [ ] Probar temporizador en segundo plano y tras bloqueo de pantalla Android (no se garantizan avisos en segundo plano)
