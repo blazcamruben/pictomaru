@@ -1,21 +1,16 @@
 name: Android APK de pruebas
 on:
   workflow_dispatch:
+  pull_request:
   push:
-    branches: [main, codex/pre-apk-completion]
-    paths:
-      - '**.html'
-      - '**.js'
-      - '**.css'
-      - 'manifest.webmanifest'
-      - 'package.json'
-      - 'capacitor.config.json'
-      - 'scripts/**'
-      - '.github/workflows/android-debug.yml'
+    branches: [main, 'claude/**']
+concurrency:
+  group: apk-debug-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,24 +19,30 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
+          java-version: '21'
+      # El runner ubuntu-latest ya incluye Android SDK (ANDROID_HOME).
+      # android-actions/setup-android fallaba al pedir el paquete obsoleto "tools".
+      - name: Comprobar Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" | tail -3
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
-      - name: Comprobar recursos y sintaxis JavaScript
+      - name: Comprobaciones estáticas
         run: npm run android:check
-      - name: Preparar archivos y proyecto Android
-        run: |
-          npm run android:prepare
-          npx cap add android
-          npx cap sync android
+      - name: Pruebas unitarias
+        run: npm test --if-present
+      - name: Preparar proyecto Android
+        run: npm run android:prepare && npx cap add android && node scripts/patch-android.mjs && npx cap sync android
       - name: Compilar APK de depuración
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - name: Publicar APK como artefacto de Actions
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Renombrar APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk pictomaru-debug-${{ github.run_number }}.apk
+      - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: pictomaru-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: pictomaru-debug-*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
