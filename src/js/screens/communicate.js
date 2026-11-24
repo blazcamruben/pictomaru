@@ -4,7 +4,7 @@ import { auth } from '../core/auth.js';
 import { speech } from '../core/speech.js';
 import { pictoButton, pictoImage, attachActivation } from '../core/picto.js';
 import { pictoEditor } from '../core/editor.js';
-import { shareText, vibrate } from '../core/native.js';
+import { shareText, vibrate, saveFile } from '../core/native.js';
 import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
 import { requestRole } from '../main.js';
 
@@ -30,7 +30,73 @@ export function render(root) {
   const board = h('div', { class: 'board', role: 'tabpanel', id: 'board' });
   const tools = h('div', { class: 'row no-print', style: { margin: '14px 0' } });
 
-  root.append(h('h1', { class: 'visually-hidden page-title', tabindex: '-1', text: 'Comunicar' }), bar, s.simple ? null : suggest, s.simple ? null : favRow, cats, board, tools);
+  // Barra rápida: buscar pictograma, escribir con teclado y respuesta Sí/No.
+  let query = '';
+  const search = h('input', { type: 'search', class: 'text', placeholder: '🔎 Buscar pictograma', 'aria-label': 'Buscar pictograma en todas las categorías', maxlength: 40,
+    oninput: e => { query = e.target.value.trim().toLowerCase(); drawBoard(); } });
+  const kbPanel = h('div', { class: 'card stack', hidden: true });
+  const quick = h('div', { class: 'row quickbar' }, s.simple ? null : h('div', { style: { flex: '1 1 220px' } }, search),
+    s.keyboard ? h('button', { type: 'button', class: 'btn', 'aria-expanded': 'false', text: '⌨️ Escribir', onclick: e => { kbPanel.hidden = !kbPanel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!kbPanel.hidden)); if (!kbPanel.hidden) kbPanel.querySelector('textarea').focus(); } }) : null,
+    h('button', { type: 'button', class: 'btn', text: '👍 Sí / 👎 No', onclick: yesNo }));
+  buildKeyboard();
+  root.append(h('h1', { class: 'visually-hidden page-title', tabindex: '-1', text: 'Comunicar' }),
+    bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, board, tools);
+
+  function buildKeyboard() {
+    const ta = h('textarea', { rows: 2, maxlength: 300, 'aria-label': 'Escribe lo que quieres decir', placeholder: 'Escribe aquí lo que quieres decir…', style: { fontSize: '1.3rem' } });
+    const pred = h('div', { class: 'suggest', 'aria-label': 'Palabras sugeridas' });
+    // Vocabulario para predecir: textos del tablero, favoritas y lo escrito antes.
+    const vocab = () => {
+      const words = new Map();
+      const add = (t, w = 1) => { for (const x of String(t).toLowerCase().match(/[a-záéíóúüñ¿?¡!]+/gi) || []) if (x.length > 1) words.set(x, (words.get(x) || 0) + w); };
+      for (const c of d.board) for (const i of c.items) add(i.text || i.label);
+      for (const f of d.favorites) add(f.text, 2);
+      for (const [k, v] of Object.entries(d.usage)) add(k, v);
+      return words;
+    };
+    const update = () => {
+      const m = ta.value.match(/([a-záéíóúüñ]+)$/i), prefix = m ? m[1].toLowerCase() : '';
+      pred.replaceChildren();
+      if (!prefix) return;
+      const list = [...vocab().entries()].filter(([w]) => w.startsWith(prefix) && w !== prefix).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      for (const [w] of list) pred.append(h('button', { type: 'button', class: 'chip', text: w, onclick: () => { ta.value = ta.value.slice(0, ta.value.length - prefix.length) + w + ' '; ta.focus(); update(); } }));
+    };
+    ta.addEventListener('input', update);
+    const sayTyped = () => { const t = ta.value.trim(); if (!t) return; speech.speak(t, s); d.usage[t] = Math.min(9999, (d.usage[t] || 0) + 1); store.log('teclado', t); store.save(); };
+    kbPanel.append(ta, pred, h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn primary', text: '🔊 Decir lo escrito', onclick: sayTyped }),
+      h('button', { type: 'button', class: 'btn', text: '➕ Añadir a la frase', onclick: () => { const t = ta.value.trim(); if (!t) return; sentence.push({ label: t.slice(0, 40), text: t, emoji: '✍️' }); ta.value = ''; update(); drawSentence(); } }),
+      h('button', { type: 'button', class: 'btn', text: '⭐ Guardar como favorita', onclick: () => { const t = ta.value.trim(); if (!t) return; if (!d.favorites.some(f => f.text === t)) { d.favorites.unshift({ id: uid(), text: t }); store.save(); drawFavorites(); toast('Guardada en favoritas ⭐'); } } }),
+      h('button', { type: 'button', class: 'btn ghost', text: 'Borrar', onclick: () => { ta.value = ''; update(); ta.focus(); } })));
+  }
+  // Tablero imprimible (HTML autocontenido con las imágenes) para cuando no hay dispositivo o batería.
+  async function printable() {
+    toast('Preparando el tablero…');
+    const toData = async it => {
+      if (it.img) return store.getMedia(it.img);
+      const b = bundledFor(it.kw); if (!b) return null;
+      try { const blob = await (await fetch(b)).blob(); return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); } catch { return null; }
+    };
+    const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    let body = '';
+    for (const c of d.board.filter(c => !c.hidden)) {
+      body += '<section><h2>' + esc(c.emoji + ' ' + c.name) + '</h2><div class="g">';
+      for (const it of c.items.filter(i => !i.hidden)) {
+        const src = await toData(it);
+        const imgOk = src && /^data:image\/(png|jpeg|webp|gif);base64,/.test(src);
+        body += '<div class="p">' + (imgOk ? '<img src="' + src + '" alt="">' : '<span class="e">' + esc(it.emoji || '■') + '</span>') + '<b>' + esc(it.label) + '</b></div>';
+      }
+      body += '</div></section>';
+    }
+    const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tablero de ' + esc(store.profile.name) + '</title><style>body{font-family:system-ui,sans-serif;margin:12mm}h1{font-size:18pt}h2{font-size:14pt;margin:8mm 0 3mm}section{break-inside:avoid}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.p{border:2px solid #333;border-radius:3mm;padding:2mm;text-align:center;break-inside:avoid}.p img{width:100%;height:32mm;object-fit:contain}.e{display:block;font-size:30pt;height:32mm;line-height:32mm}.p b{display:block;font-size:12pt}footer{margin-top:8mm;font-size:8pt;color:#555}</style></head><body><h1>Tablero de comunicación de ' + esc(store.profile.name) + '</h1>' + body +
+      '<footer>Pictogramas: Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón. Generado con PICTOMARU.</footer></body></html>';
+    try { await saveFile('tablero-' + store.profile.name.replace(/[^\w-]+/g, '_') + '.html', html, 'text/html'); } catch (e) { if (!/cancel/i.test(e?.message)) toast('No se pudo guardar el tablero.', 'error'); }
+  }
+  function yesNo() {
+    const big = (label, emoji, color) => h('button', { type: 'button', class: 'picto', style: { minHeight: 'min(40vh, 320px)', borderColor: color, borderWidth: '6px' }, 'aria-label': label,
+      onclick: () => { speech.speak(label, s); store.log('frase', label); } }, h('span', { class: 'pimg' }, h('span', { class: 'pemoji', text: emoji })), h('span', { class: 'plabel', style: { fontSize: '2rem' }, text: label }));
+    modal('Respuesta rápida', h('div', { class: 'choice-grid' }, big('Sí', '👍', 'var(--green)'), big('No', '👎', 'var(--red)'), big('No lo sé', '🤷', 'var(--muted)')), [{ label: 'Cerrar', value: null }]);
+  }
 
   const textOf = it => it.text || it.label;
   function drawSentence() {
@@ -92,7 +158,7 @@ export function render(root) {
     d.board.forEach((c, i) => {
       if (c.hidden && !editing) return;
       const b = h('button', { type: 'button', role: 'tab', class: 'cat', 'aria-selected': String(c.id === currentCat), 'aria-controls': 'board', id: 'tab-' + c.id,
-        onclick: () => { currentCat = c.id; drawCats(); drawBoard(); } }, h('span', { class: 'pemoji', 'aria-hidden': 'true', text: c.emoji }), h('span', { text: c.name + (c.hidden ? ' (oculta)' : '') }));
+        onclick: () => { currentCat = c.id; query = ''; search.value = ''; drawCats(); drawBoard(); } }, h('span', { class: 'pemoji', 'aria-hidden': 'true', text: c.emoji }), h('span', { text: c.name + (c.hidden ? ' (oculta)' : '') }));
       b.addEventListener('keydown', e => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const tabs = [...cats.querySelectorAll('[role=tab]')]; const j = tabs.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1);
@@ -109,6 +175,15 @@ export function render(root) {
     board.classList.toggle('edit', editing);
     board.setAttribute('aria-labelledby', 'tab-' + currentCat);
     board.style.setProperty('--cols', s.simple ? Math.min(s.columns, 3) : s.columns);
+    if (query && !editing) {
+      const seen = new Set();
+      const found = d.board.filter(c => !c.hidden).flatMap(c => c.items.filter(i => !i.hidden && (i.label + ' ' + i.text).toLowerCase().includes(query))).filter(i => !seen.has(i.id) && seen.add(i.id));
+      board.removeAttribute('aria-labelledby'); board.setAttribute('aria-label', found.length + ' resultados para ' + query);
+      if (!found.length) board.append(h('p', { class: 'empty', style: { gridColumn: '1/-1' }, text: 'Ningún pictograma contiene «' + query + '».' }));
+      for (const it of found.slice(0, 60)) board.append(pictoButton(it, () => choose(it)));
+      return;
+    }
+    board.removeAttribute('aria-label');
     if (!cat) { board.append(h('p', { class: 'empty', text: 'No hay categorías. Entra en modo edición para crear una.' })); return; }
     const items = cat.items.filter(i => editing || !i.hidden);
     if (!items.length && !editing) board.append(h('p', { class: 'empty', style: { gridColumn: '1/-1' }, text: 'Esta categoría está vacía.' }));
@@ -124,7 +199,8 @@ export function render(root) {
     if (!editing) {
       tools.append(
         h('button', { type: 'button', class: 'btn', text: s.simple ? '🔲 Ver tablero completo' : '🔳 Modo sencillo', onclick: () => { s.simple = !s.simple; store.save(); root.replaceChildren(); render(root); } }),
-        h('button', { type: 'button', class: 'btn', text: '✏️ Editar tablero', onclick: async () => { if (await requestRole('edit-content')) { editing = true; redraw(); } } }));
+        h('button', { type: 'button', class: 'btn', text: '✏️ Editar tablero', onclick: async () => { if (await requestRole('edit-content')) { editing = true; redraw(); } } }),
+        h('button', { type: 'button', class: 'btn', text: '🖨️ Tablero en papel', onclick: printable }));
       return;
     }
     const cat = d.board.find(c => c.id === currentCat);

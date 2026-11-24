@@ -26,6 +26,10 @@ adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 20
 adb exec-out screencap -p > "$OUT/01-inicio.png"
+# Primer arranque: aparece el asistente de bienvenida; se comprueba y se salta.
+W=""; for n in 1 2 3 4; do W=$(ui); echo "$W" | grep -q "Bienvenido" && break; sleep 8; done
+echo "$W" | grep -q "Bienvenido a PICTOMARU" && log "OK: asistente de primer uso visible" || { log "FALLO: no aparece el asistente"; fail=1; }
+tap_text "Saltar asistente" && sleep 4
 T=""; for n in 1 2 3 4; do T=$(ui); echo "$T" | grep -q "Juegos" && break; sleep 10; done   # el árbol de accesibilidad del WebView tarda en poblarse
 log "== Textos en inicio: ${T:0:600}"
 for w in "Comunicar" "Agenda" "Emociones" "Juegos"; do echo "$T" | grep -q "$w" && log "OK: se ve «$w»" || { log "FALLO: no se ve «$w»"; fail=1; }; done

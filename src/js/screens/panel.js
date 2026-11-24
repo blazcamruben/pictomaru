@@ -7,7 +7,7 @@ import { requestRole } from '../main.js';
 
 const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
 const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
-  estrategia: 'Estrategias de calma', historia: 'Historias leídas', practica: 'Situaciones practicadas', ayuda: 'Peticiones de ayuda', eleccion: 'Elecciones', temporizador: 'Temporizadores' };
+  estrategia: 'Estrategias de calma', historia: 'Historias leídas', practica: 'Situaciones practicadas', ayuda: 'Peticiones de ayuda', eleccion: 'Elecciones', temporizador: 'Temporizadores', teclado: 'Frases escritas con teclado', 'primero-despues': 'Primero/después completados', ficha: 'Fichas ganadas', recompensa: 'Recompensas conseguidas' };
 const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
 let tab = 'objetivos';
 
@@ -88,6 +88,13 @@ export function render(root) {
     const since = Date.now() - 30 * 864e5;
     const recent = d.activity.filter(a => Date.parse(a.at) >= since);
     const counts = {}; for (const a of recent) counts[a.type] = (counts[a.type] || 0) + 1;
+    const usage = Object.entries(d.usage).sort((a, b) => b[1] - a[1]);
+    const boardTexts = d.board.flatMap(c => c.items.filter(i => !i.hidden).map(i => i.text || i.label));
+    const unused = boardTexts.filter(t => !d.usage[t]).length;
+    body.append(h('div', { class: 'card' }, h('h2', { text: 'Vocabulario' }),
+      h('p', { class: 'muted', text: usage.length + ' expresiones distintas usadas · ' + unused + ' de ' + boardTexts.length + ' pictogramas del tablero aún no se han usado' }),
+      usage.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', { text: 'Más usado' }), h('th', { text: 'Veces' }))),
+        h('tbody', {}, usage.slice(0, 20).map(([t, n]) => h('tr', {}, h('td', { text: t }), h('td', { text: String(n) }))))) : h('p', { class: 'empty', text: 'Aún no hay uso registrado.' })));
     body.append(h('div', { class: 'card' }, h('h2', { text: 'Últimos 30 días' }), h('table', { class: 'data' }, h('tbody', {},
       Object.keys(TYPES).map(t => h('tr', {}, h('td', { text: TYPES[t] }), h('td', { text: String(counts[t] || 0) })))))),
       h('div', { class: 'card' }, h('h2', { text: 'Registro reciente' }), d.activity.length ? h('table', { class: 'data' }, h('tbody', {}, d.activity.slice(0, 80).map(a => h('tr', {},

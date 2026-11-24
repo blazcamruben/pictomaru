@@ -22,8 +22,10 @@ const emoji = v => str(v, 16);
 export function isImageDataURL(v) { return typeof v === 'string' && v.length <= LIMITS.imageBytes * 1.4 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(v); }
 export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 4e6 && /^data:audio\/(webm|ogg|mp4|mpeg|wav|aac|x-m4a)(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+/]+=*$/.test(v); }
 
+// Módulos que se pueden ocultar por perfil.
+export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true };
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -34,7 +36,9 @@ export function normSettings(s = {}) {
     reduceMotion: bool(s.reduceMotion), holdMs: [0, 300, 600, 1000, 1500].includes(Number(s.holdMs)) ? Number(s.holdMs) : 0,
     scan: bool(s.scan), scanMs: num(s.scanMs, 600, 5000, d.scanMs), showLabels: bool(s.showLabels, true), upper: bool(s.upper),
     theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto', clearAfterSpeak: bool(s.clearAfterSpeak), voice: str(s.voice, 200),
-    home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple)
+    home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple),
+    hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
+    locked: bool(s.locked), keyboard: bool(s.keyboard, true)
   };
 }
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
@@ -86,10 +90,26 @@ export function normProfileData(p = {}) {
     activity: arr(p.activity, LIMITS.activity).map(a => ({ at: iso(a?.at), type: str(a?.type, 30), detail: str(a?.detail, 200), ok: typeof a?.ok === 'boolean' ? a.ok : undefined })).filter(a => a.type),
     moods: arr(p.moods, LIMITS.moods).map(m => ({ at: iso(m?.at), emotion: str(m?.emotion, 30), level: Math.round(num(m?.level, 1, 5, 3)), need: str(m?.need, 120), note: str(m?.note, 500) })),
     stories: Array.isArray(p.stories) ? p.stories.slice(0, LIMITS.stories).map(normStory) : defaultStories(),
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0) },
+    card: normCard(p.card),
+    tokens: normTokens(p.tokens),
+    firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
+}
+// Pictograma reducido (para Primero/Después y recompensas).
+function normMini(m) { return { label: str(m?.label, 60) || '—', emoji: emoji(m?.emoji) || '⭐', kw: str(m?.kw, 60), img: ref(m?.img) }; }
+// Ficha para personas que ayudan (se muestra en «Pedir ayuda» si se activa).
+function normCard(c) {
+  c = c && typeof c === 'object' ? c : {};
+  return { name: str(c.name, 80), contactName: str(c.contactName, 80), phone: str(c.phone, 30).replace(/[^0-9+ ()-]/g, ''),
+    phone2: str(c.phone2, 30).replace(/[^0-9+ ()-]/g, ''), notes: str(c.notes, 600), show: bool(c.show) };
+}
+function normTokens(t) {
+  t = t && typeof t === 'object' ? t : {};
+  return { goal: Math.round(num(t.goal, 3, 10, 5)), count: Math.round(num(t.count, 0, 10, 0)), reward: t.reward ? normMini(t.reward) : null,
+    earned: Math.round(num(t.earned, 0, 99999, 0)) };
 }
 export const AGE_GROUPS = ['infantil', 'adolescente', 'adulto', 'mayor'];
 export function normProfileMeta(m) {

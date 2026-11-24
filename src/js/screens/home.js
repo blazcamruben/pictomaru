@@ -24,7 +24,14 @@ export function render(root) {
     h('span', { style: { width: '72px', height: '72px', display: 'block' } }, pictoImage(next)),
     h('div', {}, h('small', { class: 'muted', text: 'Ahora o a continuación' }), h('div', {}, h('strong', { style: { fontSize: '1.3rem' }, text: next.title })), h('span', { class: 'agenda-time', text: next.time || 'Sin hora' }))));
 
-  root.append(h('div', { class: 'tiles' },
+  // Recordatorio de copia de seguridad para la familia.
+  const lastExport = store.meta.lastExport ? Date.parse(store.meta.lastExport) : 0;
+  if (auth.can('backup') && Date.now() - lastExport > 30 * 864e5) root.append(h('div', { class: 'lock-banner' },
+    h('span', { text: lastExport ? '💾 Hace más de 30 días que no exportas una copia de seguridad.' : '💾 Todavía no has exportado ninguna copia de seguridad.' }),
+    h('a', { class: 'btn small', href: '#/settings', text: 'Hacer copia' })));
+  const hidden = auth.role === 'usuario' ? new Set(store.settings.hiddenModules) : new Set();
+  const show = t => (hidden.has(t.getAttribute('href').slice(2)) ? null : t);
+  root.append(h('div', { class: 'tiles' }, [
     tile('communicate', '💬', 'Comunicar', 'Pictogramas y voz', 'var(--brand)', 'hero'),
     tile('help', '🆘', 'Pedir ayuda', 'Mensajes urgentes', 'var(--red)'),
     tile('agenda', '📅', 'Agenda', 'Mi día y mi semana', 'var(--blue)'),
@@ -34,8 +41,9 @@ export function render(root) {
     tile('timer', '⏳', 'Temporizador', 'Tiempo visual', 'var(--blue)'),
     tile('stories', '📖', 'Historias sociales', 'Saber qué va a pasar', 'var(--green)'),
     tile('practice', '🛒', 'Practicar', 'Situaciones reales', 'var(--orange)'),
-    tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)')
-  ));
+    tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)'),
+    tile('motivation', '🏅', 'Motivación', 'Primero/después y fichas', 'var(--yellow)')
+  ].map(show)));
   root.append(h('h2', { class: 'section-title', text: 'Familia y profesionales' }),
     h('div', { class: 'tiles' },
       tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),

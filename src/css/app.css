@@ -16,6 +16,7 @@
 :root.reduce-motion *, :root.reduce-motion *::before, :root.reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; } }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; min-height: 100%; }
 body { padding-bottom: env(safe-area-inset-bottom); background: var(--bg); }
 img { max-width: 100%; }
@@ -157,7 +158,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px clamp(12px, 3vw, 28px) 4
 .mini .pimg { width: 28px; height: 28px; flex: none; }
 .player { display: grid; gap: 16px; justify-items: center; text-align: center; }
 .player .pimg { width: min(60vw, 300px); height: min(60vw, 300px); }
-.player .step-text { font-size: 1.6rem; font-weight: 800; }
+.step-text { font-size: 1.6rem; font-weight: 800; }
 .progress { width: 100%; height: 14px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
 .progress > span { display: block; height: 100%; background: var(--green); transition: width .3s; }
 .steps-strip { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -230,3 +231,10 @@ table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1p
   body, main { background: #fff; color: #000; padding: 0; }
   .card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
 }
+
+/* Modo bloqueado */
+.locked .brand { opacity: .55; cursor: default; }
+.locked .profile-chip { pointer-events: none; }
+.locked .role-btn { background: #fff3cd; border-color: var(--yellow); }
+.lock-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: var(--radius-sm); background: #fff3cd; color: #5a4200; margin-bottom: 12px; font-weight: 650; }
+:root.dark .lock-banner { background: #3b300f; color: #fff3cc; }

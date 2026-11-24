@@ -8,7 +8,8 @@ import { vibrate } from '../core/native.js';
 const GAMES = {
   memory: { title: 'Memoria', emoji: '🃏', desc: 'Encuentra las parejas' },
   match: { title: 'Asociación', emoji: '🔗', desc: 'Escucha y elige el pictograma' },
-  sequence: { title: 'Secuencias', emoji: '🔢', desc: 'Ordena los pasos de una rutina' }
+  sequence: { title: 'Secuencias', emoji: '🔢', desc: 'Ordena los pasos de una rutina' },
+  categories: { title: 'Categorías', emoji: '🗂️', desc: '¿A qué grupo pertenece?' }
 };
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -59,7 +60,7 @@ function play(root, game) {
     area.replaceChildren();
     const items = pool();
     if (items.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas en el tablero para jugar.' })); return; }
-    ({ memory, match, sequence })[game](items, g[game]);
+    ({ memory, match, sequence, categories })[game](items, g[game]);
   }
   function memory(items, lvl) {
     const pairs = [3, 4, 6, 8, 10][lvl - 1];
@@ -127,6 +128,36 @@ function play(root, game) {
       } }, pictoImage(st), h('span', { class: 'plabel', text: st.text }))));
     }
     area.append(h('p', { class: 'step-text', text: r.emoji + ' ' + r.name + ': ¿en qué orden van?' }), slots, h('div', { style: { height: '14px' } }), h('p', { class: 'muted', text: 'Toca el paso que va a continuación:' }), pieces, fb);
+    draw();
+  }
+  function categories(_, lvl) {
+    const nCats = [2, 2, 3, 3, 4][lvl - 1], rounds = 6, showLabel = lvl < 4;
+    const cats = shuffle(store.data.board.filter(c => !c.hidden && c.items.filter(i => !i.hidden).length >= 3)).slice(0, nCats);
+    if (cats.length < 2) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 2 categorías con 3 pictogramas.' })); return; }
+    const labels = new Map();   // un mismo texto puede estar en varias categorías: cualquiera de ellas vale
+    for (const c of cats) for (const i of c.items) { if (!labels.has(i.label)) labels.set(i.label, new Set()); labels.get(i.label).add(c.id); }
+    const pool2 = shuffle(cats.flatMap(c => c.items.filter(i => !i.hidden).map(i => ({ it: i, cat: c.id })))).slice(0, rounds);
+    let r = 0, errors = 0;
+    const box = h('div');
+    area.append(box);
+    function draw() {
+      box.replaceChildren();
+      if (r >= pool2.length) {
+        const ok = errors <= 1; result('categories', ok);
+        box.append(h('p', { class: 'feedback ok', text: ok ? '¡Muy bien clasificado! ⭐' : '¡Terminado! Seguimos practicando.' })); speech.speak('¡Terminado!', s); again(); return;
+      }
+      const { it } = pool2[r];
+      const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+      box.append(h('p', { class: 'muted', text: (r + 1) + ' de ' + pool2.length }),
+        h('div', { class: 'card player' }, h('div', { style: { width: '180px', height: '180px' } }, pictoImage(it)), showLabel ? h('p', { class: 'step-text', text: it.label }) : null,
+          h('button', { type: 'button', class: 'btn', text: '🔊', 'aria-label': 'Escuchar', onclick: () => speech.speak(it.label, s) })),
+        h('p', { class: 'step-text', style: { textAlign: 'center' }, text: '¿En qué grupo va?' }),
+        h('div', { class: 'choice-grid' }, cats.map(c => h('button', { type: 'button', class: 'btn big', text: c.emoji + ' ' + c.name, onclick: e => {
+          if (labels.get(it.label)?.has(c.id)) { vibrate(); speech.speak('¡Sí! ' + it.label + ' va en ' + c.name, s); r++; setTimeout(draw, 900); fb.textContent = '¡Correcto!'; fb.className = 'feedback ok'; }
+          else { errors++; e.currentTarget.disabled = true; fb.textContent = 'Prueba otro grupo.'; fb.className = 'feedback no'; speech.speak('Prueba otra vez', s); }
+        } }))), fb);
+      speech.speak(it.label, s);
+    }
     draw();
   }
   function again() { area.append(h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { type: 'button', class: 'btn big primary', text: '↺ Jugar otra vez', onclick: start }))); }
