@@ -32,7 +32,12 @@ dismiss_anr() { local U; U=$(ui); if echo "$U" | grep -q "isn't responding"; the
 W=""; for n in 1 2 3 4 5 6; do dismiss_anr; W=$(ui); echo "$W" | grep -q "Bienvenido" && break; sleep 8; done
 echo "$W" | grep -q "Bienvenido a PICTOMARU" && log "OK: asistente de primer uso visible" || { log "FALLO: no aparece el asistente"; fail=1; }
 tap_text "Saltar asistente" && sleep 4
-T=""; for n in 1 2 3 4; do dismiss_anr; T=$(ui); echo "$T" | grep -q "Juegos" && break; sleep 10; done   # el árbol de accesibilidad del WebView tarda en poblarse
+T=""; for n in 1 2 3 4 5 6; do
+  dismiss_anr; T=$(ui); echo "$T" | grep -q "Juegos" && break
+  # Si sigue en el asistente (el toque no llegó), se reintenta saltarlo; si no, botón atrás lleva al inicio.
+  if echo "$T" | grep -q "Saltar asistente"; then tap_text "Saltar asistente" || adb shell input keyevent KEYCODE_BACK; fi
+  sleep 8
+done   # el árbol de accesibilidad del WebView tarda en poblarse
 log "== Textos en inicio: ${T:0:600}"
 for w in "Comunicar" "Agenda" "Emociones" "Juegos"; do echo "$T" | grep -q "$w" && log "OK: se ve «$w»" || { log "FALLO: no se ve «$w»"; fail=1; }; done
 if tap_text "Comunicar"; then sleep 4; adb exec-out screencap -p > "$OUT/02-comunicar.png"; T=$(ui)
