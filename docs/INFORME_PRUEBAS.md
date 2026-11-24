@@ -90,7 +90,9 @@ Emulador Android 12 (API 31, x86_64, Google APIs) en GitHub Actions. Script `tes
 | Permiso de notificaciones y programación de un recordatorio | ✅ |
 | Guardar en IndexedDB y volver a leerlo | ✅ |
 | Recorrer 12 pantallas sin errores | ✅ |
-| (1.1) Asistente de primer uso, cifrado WebCrypto y teclado con predicción dentro del WebView | ver última ejecución del job `emulador` |
+| (1.1) Asistente de primer uso visible y saltable | ✅ |
+| (1.1) Copia cifrada con WebCrypto AES-GCM dentro del WebView | ✅ |
+| (1.1) Teclado con predicción («quie» → «quiero») | ✅ |
 | Sin cierres (FATAL EXCEPTION) ni errores JavaScript | ✅ |
 
 Limitación de esta prueba: el emulador no tiene audio, así que **no se ha escuchado** la voz; se ha comprobado que el motor de voz español existe y que la llamada termina correctamente. Tampoco cubre micrófono, cámara, notificaciones con la app cerrada ni TalkBack.
