@@ -17,10 +17,11 @@ export function render(root) {
     go(store.settings.home);
   };
   const nav = (canNext = true, nextLabel = 'Siguiente ▶', onNext) => h('div', { class: 'row', style: { justifyContent: 'space-between', marginTop: '10px' } },
-    step > 0 ? h('button', { type: 'button', class: 'btn', text: '◀ Atrás', onclick: () => { step--; draw(); } }) : h('button', { type: 'button', class: 'btn ghost', text: 'Saltar asistente', onclick: finish }),
+    step > 0 ? h('button', { type: 'button', class: 'btn', text: '◀ Atrás', onclick: () => { step--; draw(); } }) : h('span'),
     h('button', { type: 'button', class: 'btn primary big', text: nextLabel, disabled: !canNext, onclick: async () => { if (onNext && (await onNext()) === false) return; step++; draw(); } }));
   function header(title, sub) {
-    return [h('p', { class: 'muted', text: 'Paso ' + (step + 1) + ' de 4' }), h('h1', { class: 'page-title', tabindex: '-1', text: title }), sub ? h('p', { text: sub }) : null];
+    return [h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('p', { class: 'muted', style: { margin: 0 }, text: 'Paso ' + (step + 1) + ' de 4' }),
+      h('button', { type: 'button', class: 'btn small ghost', text: 'Saltar asistente', onclick: finish })), h('h1', { class: 'page-title', tabindex: '-1', text: title }), sub ? h('p', { text: sub }) : null];
   }
   function draw() {
     box.replaceChildren();
@@ -29,8 +30,7 @@ export function render(root) {
       const age = select(Object.entries(AGE_PRESETS).map(([k, v]) => [k, v.label]), st.ageGroup, { onchange: e => (st.ageGroup = e.target.value) });
       const av = h('div', { class: 'emoji-pick', role: 'group', 'aria-label': 'Avatar' }, AVATARS.map(a => h('button', { type: 'button', text: a, 'aria-label': 'Avatar ' + a, 'aria-pressed': String(st.avatar === a),
         onclick: e => { st.avatar = a; av.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } })));
-      box.append(h('img', { src: 'icon.svg', alt: '', width: 88, height: 88, style: { justifySelf: 'center' } }),
-        ...header('Bienvenido a PICTOMARU', 'Vamos a preparar la app en un minuto. ¿Quién la va a usar?'),
+      box.append(...header('Bienvenido a PICTOMARU', 'Vamos a preparar la app en un minuto. ¿Quién la va a usar?'),
         field('Nombre de la persona usuaria', name), h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Avatar' }), av),
         field('Edad', age, 'Ajusta el tamaño de botones y texto y la velocidad de la voz.'),
         nav(true, 'Siguiente ▶', async () => {
