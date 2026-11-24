@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 23/11/2026 · Versión 1.0.0 · Rama `claude/pictomaru-v1`
+Fecha: 24/11/2026 · Versión 1.1.0 · Rama `claude/pictomaru-v1.1`
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -9,8 +9,8 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 | Tipo de prueba | Dónde | Resultado |
 |---|---|---|
 | Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
-| Pruebas unitarias (validación, normalización, copias, migración) | Local y GitHub Actions | ✅ 9/9 |
-| Pruebas de extremo a extremo en Chrome (24 flujos) | Local y GitHub Actions | ✅ 24/24 |
+| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 13/13 |
+| Pruebas de extremo a extremo en Chrome (33 flujos) | Local y GitHub Actions | ✅ 33/33 |
 | Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
 | Inspección de la APK (paquete, versión, permisos) | GitHub Actions (`aapt2`) | ✅ ver §3 |
 | APK real en emulador Android 12: instalar, abrir, voz nativa, comunicador, archivos, notificaciones, IndexedDB | GitHub Actions | ✅ ver §4 |
@@ -46,6 +46,17 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 22 | PWA sin conexión: recarga y navegación offline | ✅ |
 | 23 | Migración de datos de la versión anterior (2 perfiles, mensajes, favoritas, rutinas) | ✅ |
 | 24 | Sin errores JavaScript en toda la sesión | ✅ |
+| 25 | Buscar pictogramas en todas las categorías | ✅ |
+| 26 | Teclado: panel oculto por defecto, predicción («quie» → «quiero») y voz | ✅ |
+| 27 | Respuesta rápida Sí / No | ✅ |
+| 28 | Economía de fichas (3 fichas → recompensa) y Primero/Después | ✅ |
+| 29 | Estadísticas de vocabulario en el panel | ✅ |
+| 30 | Ficha de ayuda con enlace de llamada `tel:` | ✅ |
+| 31 | Modo bloqueado (redirige a Comunicar, inicio deshabilitado, salida con PIN) y secciones ocultas | ✅ |
+| 32 | Juego de categorías | ✅ |
+| 33 | Asistente de primer uso (perfil, voz, PIN, secciones; no reaparece al recargar) | ✅ |
+
+La prueba de copias (19) cubre ahora también la **copia cifrada**: el archivo no contiene texto legible, una contraseña errónea se rechaza y la correcta permite importar.
 
 Capturas de ejemplo: `docs/capturas/` (generadas sin conexión a ARASAAC, por eso muestran emojis; la APK incluye las imágenes ARASAAC).
 
@@ -79,6 +90,9 @@ Emulador Android 12 (API 31, x86_64, Google APIs) en GitHub Actions. Script `tes
 | Permiso de notificaciones y programación de un recordatorio | ✅ |
 | Guardar en IndexedDB y volver a leerlo | ✅ |
 | Recorrer 12 pantallas sin errores | ✅ |
+| (1.1) Asistente de primer uso visible y saltable | ✅ |
+| (1.1) Copia cifrada con WebCrypto AES-GCM dentro del WebView | ✅ |
+| (1.1) Teclado con predicción («quie» → «quiero») | ✅ |
 | Sin cierres (FATAL EXCEPTION) ni errores JavaScript | ✅ |
 
 Limitación de esta prueba: el emulador no tiene audio, así que **no se ha escuchado** la voz; se ha comprobado que el motor de voz español existe y que la llamada termina correctamente. Tampoco cubre micrófono, cámara, notificaciones con la app cerrada ni TalkBack.
@@ -105,7 +119,7 @@ Hay que hacerla en al menos una tablet (p. ej. Xiaomi Pad 6 Pro) y un móvil:
 **Seguridad y privacidad (dicho con claridad)**
 - Los datos **no están cifrados** en el dispositivo. El PIN impide entrar desde la app en la configuración y el seguimiento, pero no protege frente a alguien con acceso técnico (root, depuración USB).
 - Los roles son locales al dispositivo: no hay cuentas ni identificación de cada profesional; los registros indican el rol, no la persona.
-- Las copias exportadas y los informes son archivos sin cifrar.
+- Las copias exportadas se cifran con contraseña por defecto (AES-256-GCM, PBKDF2 250 000 iteraciones); si se desactiva, o en los informes HTML/TXT/CSV, los archivos quedan sin cifrar. Si se olvida la contraseña, la copia no se puede recuperar.
 
 **Funcionalidad**
 - No hay mensajería entre personas ni sincronización entre dispositivos (el borrador de `supabase/` no está conectado). Para pasar datos de un dispositivo a otro: exportar e importar copia.

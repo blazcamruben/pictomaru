@@ -1,7 +1,7 @@
 import { h, pageHeader } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { speech } from '../core/speech.js';
-import { keepAwake, vibrate } from '../core/native.js';
+import { keepAwake, vibrate, notifyAt, cancelNotification } from '../core/native.js';
 
 export function render(root) {
   const s = store.settings;
@@ -41,9 +41,10 @@ export function render(root) {
     if (timer) { stop(); return; }
     if (left <= 0) left = total;
     endAt = Date.now() + left * 1000; timer = setInterval(tick, 250); keepAwake(true);
+    notifyAt(900, '⏳ Tiempo terminado', what.value.trim() || 'El temporizador ha terminado', new Date(endAt));
     startBtn.textContent = '⏸ Pausar'; status.textContent = '';
   }
-  function stop() { clearInterval(timer); timer = null; keepAwake(false); startBtn.textContent = '▶ Empezar'; }
+  function stop() { if (timer && left > 0.5) cancelNotification(900); clearInterval(timer); timer = null; keepAwake(false); startBtn.textContent = '▶ Empezar'; }
   const custom = h('input', { type: 'number', min: 1, max: 180, class: 'text', style: { maxWidth: '120px' }, 'aria-label': 'Minutos personalizados', placeholder: 'min' });
   root.append(pageHeader('Temporizador visual', 'El color cambia de verde a rojo a medida que pasa el tiempo'),
     h('div', { class: 'card player' },

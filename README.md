@@ -18,19 +18,22 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 
 | Módulo | Qué incluye |
 |---|---|
-| 💬 Comunicar | Tablero de pictogramas ARASAAC por categorías, frase con voz, sugerencias según el uso, frases favoritas, compartir, modo sencillo, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
+| 💬 Comunicar | Tablero de pictogramas ARASAAC por categorías, frase con voz, sugerencias según el uso, frases favoritas, **buscador**, **teclado para escribir con predicción**, **respuesta rápida Sí/No**, compartir, modo sencillo, **tablero imprimible en papel**, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
 | 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
-| 🧩 Juegos | Memoria, asociación y secuencias; 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
+| 🧩 Juegos | Memoria, asociación, secuencias y **categorías**; 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
 | 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |
 | 📖 Historias sociales | Lectura página a página con voz; creación con fotos o pictogramas |
 | 🛒 Practicar | Situaciones reales con opciones y refuerzo |
-| 🆘 Pedir ayuda | Mensajes grandes con voz para enseñar a otra persona y compartir (no avisa automáticamente; no sustituye al 112) |
+| 🆘 Pedir ayuda | Mensajes grandes con voz, **ficha para quien ayude** (nombre, contacto, botón de llamar, cómo ayudarme) y compartir (no avisa automáticamente; no sustituye al 112) |
 | ↔️ Elegir | Tablero de 2–4 opciones |
-| 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, evolución semanal, informes HTML/TXT/CSV |
-| 👥 Perfiles | Hasta 20 personas por dispositivo, preajustes por edad, datos totalmente separados |
-| ⚙️ Ajustes | Accesibilidad, voz, roles y PIN, copias de seguridad |
+| 🏅 Motivación | Tablero **Primero / Después** y **economía de fichas** con recompensa |
+| 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, **estadísticas de vocabulario**, evolución semanal, informes HTML/TXT/CSV |
+| 👥 Perfiles | Hasta 20 personas por dispositivo, preajustes por edad, datos totalmente separados, **secciones visibles por perfil** y **modo bloqueado** (solo Comunicar y Ayuda, salir con PIN) |
+| ⚙️ Ajustes | Accesibilidad, voz, roles y PIN, **copias de seguridad cifradas con contraseña** (AES-256) y aviso si no hay copia reciente |
+
+Al abrir la app por primera vez, un **asistente** guía la configuración (persona usuaria, voz, PIN y secciones).
 
 **Roles:** usuario (uso diario), familia (edita contenidos, perfiles y copias) y profesional (objetivos, evaluación e informes), con PIN guardado como hash PBKDF2 y bloqueo tras intentos fallidos.
 

@@ -1,5 +1,9 @@
 # Guía de uso
 
+## Primer uso
+
+La primera vez se abre un asistente de 4 pasos: nombre, avatar y edad de la persona usuaria; prueba de voz; PIN de familia (recomendado) y qué secciones verá. Se puede saltar y cambiar todo después.
+
 ## Pantalla de inicio
 
 Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a cada módulo. Arriba a la derecha:
@@ -14,6 +18,10 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 3. **🔊 Hablar** dice la frase completa. **⌫** borra la última palabra, **✕** toda la frase, **⭐** la guarda como favorita, **📤** la comparte.
 4. Las **sugerencias** aparecen según lo que más se usa y lo que suele ir después de la última palabra.
 5. **Modo sencillo** quita sugerencias y favoritas y agranda los botones.
+6. **🔎 Buscar pictograma**: encuentra un pictograma en cualquier categoría.
+7. **⌨️ Escribir**: para quien puede escribir. Sugiere palabras a medida que se escribe (según el tablero, las favoritas y lo ya dicho). Se puede decir, añadir a la frase o guardar como favorita.
+8. **👍 Sí / 👎 No**: respuesta rápida a pantalla completa (Sí, No, No lo sé).
+9. **🖨️ Tablero en papel**: genera un tablero imprimible con todas las categorías visibles e imágenes, para cuando no hay dispositivo o batería.
 
 ### Editar el tablero (familia o profesional)
 
@@ -42,6 +50,7 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 ## 🧩 Juegos
 
+- **Categorías**: decir a qué grupo pertenece cada pictograma (2 a 4 grupos).
 - **Memoria**: parejas de pictogramas (3 a 10 parejas según nivel).
 - **Asociación**: escucha una palabra y elige su pictograma (2 a 6 opciones; en niveles altos sin texto o solo con audio).
 - **Secuencias**: ordenar los pasos de una de las rutinas del perfil.
@@ -54,18 +63,23 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - **Calmarme**: respiración guiada, contar hasta 10, pedir un descanso y otras estrategias.
 - **Mi diario**: gráfico de los últimos 14 días y registros.
 
+## 🏅 Motivación
+
+- **Primero / Después**: el adulto elige dos pictogramas («Primero lavar manos, después jugar»). **Decir** lo anuncia y **«Primero» terminado** refuerza y anuncia lo siguiente.
+- **Economía de fichas**: se elige una recompensa y cuántas fichas hacen falta (3–10). El adulto da las fichas; al completarlas se celebra y se registra.
+
 ## 📖 Historias sociales · 🛒 Practicar · 🆘 Ayuda · ↔️ Elegir
 
 - **Historias**: se leen página a página con voz. Familia/profesional puede crear historias con fotos.
 - **Practicar**: situaciones (comprar el pan, perderse, conocer a alguien, pedir ayuda en clase) con opciones y refuerzo.
-- **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
+- **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. Si se activa la **ficha de ayuda** (Ajustes → Ficha de ayuda) aparecen el nombre, la persona de contacto con botón para llamar y cómo ayudar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
 - **Elegir**: prepara 2–4 opciones con pictogramas para que la persona elija.
 
 ## 📈 Seguimiento (familia / profesional)
 
 - **Objetivos**: título, área, criterio de logro, notas y estado. Cada intento se registra como *Conseguido*, *Con apoyo*, *En proceso* o *No conseguido*, con nota. Se muestra un índice de logro (con apoyo cuenta la mitad).
 - **Observaciones**: notas fechadas, opcionalmente vinculadas a un objetivo.
-- **Actividad**: lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
+- **Actividad**: vocabulario más usado y pictogramas aún sin usar, y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
 
@@ -81,10 +95,17 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 | Crear y evaluar objetivos | | ✓ (solo si no hay PIN profesional) | ✓ |
 | Ajustes de accesibilidad y voz | | ✓ | ✓ |
 
+## 🧩 Secciones y modo bloqueado (familia)
+
+Ajustes → Secciones y bloqueo:
+
+- Ocultar secciones que la persona no necesita (familia y profesionales siguen viéndolas).
+- **Modo bloqueado**: la persona usuaria solo puede usar Comunicar y Pedir ayuda. Para salir: 🔒 y PIN. Requiere tener un PIN. Para impedir además salir de la app, usar la fijación de pantalla de Android.
+
 ## 💾 Copias de seguridad (familia)
 
 Ajustes → Copias:
 
-- **Exportar** todos los perfiles o solo el actual (JSON con fotos y audios; sin los PIN). El archivo no está cifrado: guárdalo en un lugar privado.
+- **Exportar** todos los perfiles o solo el actual (JSON con fotos y audios; sin los PIN). Por defecto se **cifra con una contraseña** (AES-256-GCM): sin ella no se puede abrir, así que apúntala. Se puede desactivar el cifrado. Si pasan 30 días sin exportar, el inicio lo recuerda a la familia.
 - **Importar**: se valida el archivo (formato, tamaño máximo 60 MB, cada imagen y audio). Se puede **añadir como perfiles nuevos** o **reemplazar todo**. También acepta copias de la versión anterior.
 - **Copias internas automáticas**: una al día y antes de eliminar perfiles, importar o restablecer (se guardan las 4 últimas). Se restauran desde la misma pantalla. No sirven si se desinstala la app o se pierde el dispositivo: para eso, exporta.

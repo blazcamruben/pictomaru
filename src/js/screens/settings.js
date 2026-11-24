@@ -4,6 +4,8 @@ import { auth, ROLES } from '../core/auth.js';
 import { speech } from '../core/speech.js';
 import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
+import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
+import { MODULES } from '../core/validate.js';
 import { applySettings } from '../main.js';
 
 let tab = 'accesibilidad';
@@ -14,10 +16,10 @@ export function render(root) {
   const s = store.settings;
   const set = (k, v) => { s[k] = v; store.save(); applySettings(); };
   function draw() {
-    const list = [['accesibilidad', '♿ Accesibilidad'], ['voz', '🔊 Voz y tablero'], ['roles', '🔐 Roles y PIN'], ['copias', '💾 Copias'], ['acerca', 'ℹ️ Acerca de']];
+    const list = [['accesibilidad', '♿ Accesibilidad'], ['voz', '🔊 Voz y tablero'], ['secciones', '🧩 Secciones y bloqueo'], ['ficha', '🪪 Ficha de ayuda'], ['roles', '🔐 Roles y PIN'], ['copias', '💾 Copias'], ['acerca', 'ℹ️ Acerca de']];
     tabs.replaceChildren(...list.map(([v, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === v), text: l, onclick: () => { tab = v; draw(); } })));
     body.replaceChildren();
-    ({ accesibilidad, voz, roles, copias, acerca })[tab]();
+    ({ accesibilidad, voz, secciones, ficha, roles, copias, acerca })[tab]();
   }
   function accesibilidad() {
     const size = h('input', { type: 'range', min: 0.85, max: 1.6, step: 0.05, value: s.textScale, 'aria-label': 'Tamaño del texto', oninput: e => { set('textScale', Number(e.target.value)); out.textContent = Math.round(s.textScale * 100) + '%'; } });
@@ -49,6 +51,7 @@ export function render(root) {
       field('Velocidad', rate), field('Tono', pitch), field('Voz', voiceSel),
       toggle('Decir cada pictograma al tocarlo', s.speakOnTap, v => set('speakOnTap', v)),
       toggle('Borrar la frase después de decirla', s.clearAfterSpeak, v => set('clearAfterSpeak', v)),
+      toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
       h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak('Hola, soy la voz de PICTOMARU', s) }),
       speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada, instala o activa un motor de voz en español en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Tablero' }), field('Tamaño de la cuadrícula', cols),
@@ -86,11 +89,36 @@ export function render(root) {
     const usage = h('p', { class: 'muted' });
     store.storageEstimate().then(e => { if (e?.usage) usage.textContent = 'Espacio usado: ' + (e.usage / 1e6).toFixed(1) + ' MB' + (e.quota ? ' de ' + (e.quota / 1e6).toFixed(0) + ' MB disponibles' : ''); });
     const stamp = () => new Date().toISOString().slice(0, 10);
+    const encToggle = h('input', { type: 'checkbox' }); encToggle.checked = true;
+    async function doExport(ids, base) {
+      try {
+        let text = JSON.stringify(await store.exportBackup(ids || undefined)), name = base + '.json';
+        if (encToggle.checked) {
+          const a = h('input', { type: 'password', autocomplete: 'new-password', name: 'a' }), b = h('input', { type: 'password', autocomplete: 'new-password', name: 'b' });
+          const ok = await modal('Contraseña de la copia', h('div', { class: 'stack' }, h('p', { text: 'Mínimo 8 caracteres. Apúntala en un lugar seguro: si se olvida, la copia no se puede recuperar.' }),
+            field('Contraseña', a), field('Repite la contraseña', b)), [{ label: 'Cancelar', value: null }, { label: 'Cifrar y guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
+          if (!ok) return;
+          if (a.value !== b.value) return toast('Las contraseñas no coinciden.', 'warn');
+          const err = checkPassword(a.value); if (err) return toast(err, 'warn');
+          text = await encryptText(text, a.value); name = base + '.cifrada.json';
+        }
+        await saveFile(name, text);
+        store.meta.lastExport = new Date().toISOString(); await store.saveMeta();
+      } catch (e) { if (!/cancel/i.test(e?.message)) toast('No se pudo exportar: ' + e.message, 'error'); }
+    }
     file.onchange = async () => {
       const f = file.files[0]; file.value = '';
       if (!f) return;
-      if (f.size > 60e6) return toast('El archivo supera 60 MB.', 'error');
-      const parsed = store.parseBackup(await f.text());
+      if (f.size > 85e6) return toast('El archivo es demasiado grande.', 'error');
+      let text = await f.text();
+      let encObj = null; try { const o = JSON.parse(text); if (isEncrypted(o)) encObj = o; } catch { /* lo valida parseBackup */ }
+      if (encObj) {
+        const pw = h('input', { type: 'password', autocomplete: 'off', name: 'pw' });
+        const ok = await modal('Copia cifrada', field('Contraseña de la copia', pw), [{ label: 'Cancelar', value: null }, { label: 'Descifrar', submit: true, kind: 'primary', collect: () => 'ok' }]);
+        if (!ok) return;
+        try { text = await decryptText(encObj, pw.value); } catch (e) { return toast(e.message, 'error'); }
+      }
+      const parsed = store.parseBackup(text);
       if (!parsed.ok) return toast(parsed.error, 'error');
       const names = parsed.data.profiles.map(p => p.meta.name).join(', ');
       const mode = await modal('Importar copia', h('div', { class: 'stack' },
@@ -114,10 +142,11 @@ export function render(root) {
     body.append(
       h('div', { class: 'card stack' }, h('h2', { text: 'Exportar copia de seguridad' }),
         h('p', { text: 'Incluye perfiles, tableros, fotos, grabaciones, agenda, rutinas, diario y seguimiento. No incluye los PIN.' }),
-        h('p', { class: 'muted', text: 'El archivo no está cifrado y contiene datos personales: guárdalo en un lugar privado.' }),
+        h('label', { class: 'switch' }, encToggle, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Cifrar la copia con contraseña (recomendado)' })),
+        h('p', { class: 'muted', text: 'Cifrada: AES-256-GCM con la contraseña que elijas; sin ella nadie (ni tú) podrá abrirla. Sin cifrar: cualquiera que tenga el archivo puede leer los datos.' }),
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn primary', text: '💾 Exportar todos los perfiles', onclick: async () => { try { await saveFile('pictomaru-copia-' + stamp() + '.json', JSON.stringify(await store.exportBackup())); } catch (e) { if (!/cancel/i.test(e?.message)) toast('No se pudo exportar.', 'error'); } } }),
-          h('button', { type: 'button', class: 'btn', text: '👤 Solo ' + store.profile.name, onclick: async () => { try { await saveFile('pictomaru-' + store.profile.name.replace(/[^\w-]+/g, '_') + '-' + stamp() + '.json', JSON.stringify(await store.exportBackup([store.meta.active]))); } catch (e) { if (!/cancel/i.test(e?.message)) toast('No se pudo exportar.', 'error'); } } })),
+          h('button', { type: 'button', class: 'btn primary', text: '💾 Exportar todos los perfiles', onclick: () => doExport(null, 'pictomaru-copia-' + stamp()) }),
+          h('button', { type: 'button', class: 'btn', text: '👤 Solo ' + store.profile.name, onclick: () => doExport([store.meta.active], 'pictomaru-' + store.profile.name.replace(/[^\w-]+/g, '_') + '-' + stamp()) })),
         isNative() ? h('p', { class: 'muted', text: 'En Android se abrirá «Compartir»: elige Drive, Archivos o la app donde quieras guardarla.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Importar copia' }),
         h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 60 MB) y cada imagen y audio antes de guardar nada.' }),
@@ -131,6 +160,27 @@ export function render(root) {
             if (!(await confirmDialog('Restablecer PICTOMARU', 'Se borrarán todos los perfiles y datos (se guarda antes una copia interna).', 'Continuar', true))) return;
             if (!(await confirmDialog('¿Seguro?', 'Esta acción elimina toda la información de la app en este dispositivo.', 'Borrar todo', true))) return;
             auth.lock(); await store.resetAll(); toast('Aplicación restablecida.'); } }))));
+  }
+  function secciones() {
+    const names = { communicate: '💬 Comunicar', help: '🆘 Pedir ayuda', agenda: '📅 Agenda', routines: '🪜 Rutinas', emotions: '😊 Emociones', games: '🧩 Juegos',
+      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación' };
+    body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Secciones visibles para ' + store.profile.name }),
+      h('p', { class: 'muted', text: 'Oculta lo que no necesite para simplificar el inicio. Familia y profesionales siguen viendo todo.' }),
+      h('div', { class: 'grid-2' }, MODULES.map(id => toggle(names[id], !s.hiddenModules.includes(id), v => set('hiddenModules', v ? s.hiddenModules.filter(m => m !== id) : [...s.hiddenModules, id]))))),
+      h('div', { class: 'card stack' }, h('h2', { text: 'Modo bloqueado' }),
+        h('p', { text: 'La persona usuaria solo puede usar Comunicar y Pedir ayuda. Para salir hay que tocar 🔒 e introducir el PIN.' }),
+        auth.anyPin() ? toggle('Activar modo bloqueado en este perfil', s.locked, v => { set('locked', v); toast(v ? 'Se aplicará al salir del modo familia/profesional.' : 'Modo bloqueado desactivado.'); })
+          : h('p', { class: 'error', text: 'Configura antes un PIN (pestaña Roles y PIN); sin PIN cualquiera podría salir.' }),
+        h('p', { class: 'muted', text: 'Para impedir también salir de la app, usa la «Fijación de pantalla» de Android (Ajustes → Seguridad → Fijar aplicaciones).' })));
+  }
+  function ficha() {
+    const c = store.data.card;
+    const inp = (k, label, props = {}) => { const i = h(props.multi ? 'textarea' : 'input', { maxlength: props.max || 80, rows: 4, inputmode: props.tel ? 'tel' : null, onchange: e => { c[k] = e.target.value.trim(); store.save(); } }); i.value = c[k]; return field(label, i, props.hint); };
+    body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Ficha para quien me ayude' }),
+      h('p', { class: 'muted', text: 'Se muestra en «Pedir ayuda» para que otra persona sepa cómo ayudar o a quién llamar. Escribe solo lo necesario: será visible para cualquiera que vea la pantalla.' }),
+      toggle('Mostrar la ficha en «Pedir ayuda»', c.show, v => { c.show = v; store.save(); }),
+      inp('name', 'Me llamo'), inp('contactName', 'Persona de contacto'), inp('phone', 'Teléfono de contacto', { tel: true, max: 30 }), inp('phone2', 'Otro teléfono', { tel: true, max: 30 }),
+      inp('notes', 'Cómo ayudarme', { multi: true, max: 600, hint: 'Ej.: Me comunico con pictogramas. Háblame despacio. Tengo alergia a… (opcional).' })));
   }
   function acerca() {
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'PICTOMARU ' + APP_VERSION }), h('p', { text: 'Cada imagen, una voz. Comunicación aumentativa, rutinas, emociones y aprendizaje para todas las edades.' }),

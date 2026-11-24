@@ -46,7 +46,8 @@ export const notifications = {
     if (!this.available()) return { ok: false, reason: 'no-native' };
     const ln = plugin('LocalNotifications');
     const pending = await ln.getPending();
-    if (pending.notifications?.length) await ln.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    const old = (pending.notifications || []).filter(n => n.id >= 1000);   // ids < 1000: avisos puntuales (temporizador)
+    if (old.length) await ln.cancel({ notifications: old.map(n => ({ id: n.id })) });
     const list = [];
     let nid = 1000;
     for (const { name: profileName, items } of groups) for (const it of items) {
@@ -69,6 +70,15 @@ export const notifications = {
   }
 };
 
+// Aviso puntual (p. ej. fin del temporizador con la app en segundo plano).
+export async function notifyAt(id, title, body, at) {
+  if (!notifications.available()) return false;
+  try { if (!(await notifications.ensurePermission())) return false; await plugin('LocalNotifications').schedule({ notifications: [{ id, title, body, schedule: { at, allowWhileIdle: true } }] }); return true; } catch { return false; }
+}
+export async function cancelNotification(id) {
+  if (!notifications.available()) return;
+  try { await plugin('LocalNotifications').cancel({ notifications: [{ id }] }); } catch { /* nada */ }
+}
 export function vibrate(ms = 30) {
   try { if (isNative() && hasPlugin('Haptics')) plugin('Haptics').impact({ style: 'LIGHT' }); else navigator.vibrate?.(ms); } catch { /* opcional */ }
 }

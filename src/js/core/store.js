@@ -7,7 +7,7 @@ import { AGE_PRESETS } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -99,11 +99,11 @@ export const store = {
     await this.saveMeta();
     return m;
   },
-  async updateProfileMeta(id, patch) {
+  async updateProfileMeta(id, patch, { silent = false } = {}) {
     const i = this.meta.profiles.findIndex(p => p.id === id);
     if (i < 0) return;
     this.meta.profiles[i] = normProfileMeta({ ...this.meta.profiles[i], ...patch, id });
-    await this.saveMeta(); this.emit();
+    await this.saveMeta(); if (!silent) this.emit();
   },
   async deleteProfile(id) {
     if (this.meta.profiles.length <= 1) throw new Error('Debe existir al menos un perfil.');
@@ -198,6 +198,7 @@ export const store = {
     }
     if (!this.meta.profiles.length) throw new Error('No se importó ningún perfil');
     if (mode === 'replace' || !this.meta.profiles.some(p => p.id === this.meta.active)) this.meta.active = this.meta.profiles[0].id;
+    this.meta.onboarded = true; delete this.meta.firstRun;
     await this.saveMeta(); mediaCache.clear(); await this._loadActive(); this.emit();
     return added;
   },

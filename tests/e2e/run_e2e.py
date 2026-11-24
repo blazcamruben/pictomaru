@@ -28,7 +28,7 @@ def record(name, ok, detail=''):
     results.append({'prueba': name, 'ok': bool(ok), 'detalle': detail})
     print(('✔ ' if ok else '✘ ') + name + (' — ' + detail if detail else ''))
 
-async def new_page(browser, viewport=(1100, 820), init_script=None):
+async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome=True):
     ctx = await browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, accept_downloads=True, locale='es-ES')
     if init_script: await ctx.add_init_script(init_script)
     page = await ctx.new_page()
@@ -38,7 +38,11 @@ async def new_page(browser, viewport=(1100, 820), init_script=None):
     # Sin voz en el entorno de pruebas: se registra lo que se habría dicho.
     await ctx.add_init_script("window.__spoken=[];window.speechSynthesis&&(speechSynthesis.speak=u=>__spoken.push(u.text));")
     await page.goto(BASE)
-    await page.wait_for_selector('.tiles, .sentence-bar', timeout=10000)
+    await page.wait_for_selector('#main[data-screen]', timeout=10000)
+    await page.wait_for_timeout(300)
+    if skip_welcome and await page.get_by_role('button', name='Saltar asistente').count():
+        await page.get_by_role('button', name='Saltar asistente').click()
+        await page.wait_for_selector('.tiles, .sentence-bar', timeout=10000)
     return ctx, page
 
 async def go(page, route):
@@ -106,6 +110,37 @@ async def main():
             return any('Agua' in c for c in chips), 'sugerencias: ' + ', '.join(c.strip() for c in chips[:5])
         await step('Sugerencias inteligentes: predice la siguiente palabra usada antes', t_suggest())
 
+        async def t_search():
+            await page.get_by_label('Buscar pictograma en todas las categorías').fill('agua')
+            await page.wait_for_timeout(200)
+            res = await page.locator('#board .picto').all_inner_texts()
+            await page.get_by_label('Buscar pictograma en todas las categorías').fill('')
+            await page.get_by_role('tab', name='Básico').click()
+            return any('Agua' in r for r in res) and len(res) <= 4, 'resultados: ' + ', '.join(r.strip() for r in res)
+        await step('Comunicador: buscar pictogramas en todas las categorías', t_search())
+
+        async def t_keyboard():
+            hidden_before = not await page.get_by_label('Escribe lo que quieres decir').is_visible()
+            await page.get_by_role('button', name='⌨️ Escribir').click()
+            await page.get_by_label('Escribe lo que quieres decir').fill('Hoy quie')
+            await page.wait_for_timeout(200)
+            chips = await page.locator('[aria-label="Palabras sugeridas"] .chip').all_inner_texts()
+            await page.locator('[aria-label="Palabras sugeridas"] .chip', has_text='quiero').first.click()
+            await page.get_by_role('button', name='🔊 Decir lo escrito').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await page.get_by_role('button', name='⌨️ Escribir').click()
+            hidden_after = not await page.get_by_label('Escribe lo que quieres decir').is_visible()
+            return hidden_before and hidden_after and 'quiero' in chips and spoken == 'Hoy quiero', f'oculto al inicio={hidden_before}, predicción={chips[:4]}, voz="{spoken}", se cierra={hidden_after}'
+        await step('Comunicador: escribir con teclado y predicción de palabras', t_keyboard())
+
+        async def t_yesno():
+            await page.get_by_role('button', name='👍 Sí / 👎 No').click()
+            await page.locator('dialog .picto', has_text='Sí').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await page.locator('dialog').get_by_role('button', name='Cerrar').click()
+            return spoken == 'Sí', f'voz="{spoken}"'
+        await step('Comunicador: respuesta rápida Sí / No', t_yesno())
+
         async def t_edit_board():
             await page.get_by_role('button', name='✏️ Editar tablero').click()
             await unlock_family_no_pin(page)
@@ -120,9 +155,32 @@ async def main():
             return spoken == 'Quiero pizza', f'voz="{spoken}"'
         await step('Editor de tablero: añadir pictograma personalizado (modo familia)', t_edit_board())
 
+        async def t_motivation():
+            await go(page, 'motivation')
+            await page.get_by_role('tab', name='🪙 Economía de fichas').click()
+            await page.locator('details select').select_option('3')
+            await page.get_by_role('button', name='🎁 Elegir recompensa').click()
+            await page.locator('dialog input[type=search]').fill('galle')
+            await page.locator('dialog .picker button', has_text='Galleta').click()
+            await page.wait_for_timeout(300)
+            for i in range(3):
+                await page.get_by_role('button', name='⭐ Dar una ficha').click(); await page.wait_for_timeout(150)
+            fb = await page.locator('.feedback').inner_text()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await page.get_by_role('tab', name='1️⃣ Primero / Después').click()
+            await page.get_by_role('button', name='Elegir').first.click()
+            await page.locator('dialog .picker button', has_text='Lavar manos').click(); await page.wait_for_timeout(200)
+            await page.get_by_role('button', name='Elegir').first.click()
+            await page.locator('dialog .picker button', has_text='Jugar').first.click(); await page.wait_for_timeout(200)
+            await page.get_by_role('button', name='🔊 Decir').click()
+            spoken2 = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '11-primero-despues')
+            return 'Conseguido' in fb and 'Galleta' in spoken and spoken2 == 'Primero Lavar manos. Después Jugar', f'fichas="{fb}", voz="{spoken}", primero/después="{spoken2}"'
+        await step('Motivación: economía de fichas con recompensa y tablero Primero/Después', t_motivation())
+
         async def t_persist():
             await page.wait_for_timeout(400)
-            await page.reload(); await page.wait_for_selector('.sentence-bar, .tiles')
+            await page.reload(); await page.wait_for_selector('#main[data-screen]')
             await go(page, 'communicate')
             await page.get_by_role('tab', name='Básico').click()
             has = await page.locator('#board .picto', has_text='Pizza').count()
@@ -203,6 +261,49 @@ async def main():
             return ok, f'objetivo con 2 registros, informe y CSV ({len(csv.splitlines())} líneas)'
         await step('Panel profesional: objetivos, registros, observaciones, informe y CSV', t_goals())
 
+        async def t_vocab():
+            await page.get_by_role('tab', name='📊 Actividad').click()
+            txt = await page.locator('main .card', has_text='Vocabulario').inner_text()
+            return 'expresiones distintas' in txt and 'Quiero' in txt, txt.splitlines()[1][:120]
+        await step('Panel: estadísticas de vocabulario', t_vocab())
+
+        async def t_card():
+            await go(page, 'settings')
+            await page.get_by_role('tab', name='🪪 Ficha de ayuda').click()
+            await page.locator('label.switch', has_text='Mostrar la ficha').click()
+            await page.get_by_label('Me llamo').fill('Rubén'); await page.get_by_label('Me llamo').press('Tab')
+            await page.get_by_label('Teléfono de contacto').fill('600 123 456'); await page.get_by_label('Teléfono de contacto').press('Tab')
+            await page.wait_for_timeout(300)
+            await go(page, 'help')
+            card = await page.locator('section[aria-label="Ficha de ayuda"]').inner_text()
+            href = await page.locator('section[aria-label="Ficha de ayuda"] a').first.get_attribute('href')
+            return 'Rubén' in card and href == 'tel:600123456', f'ficha visible, enlace={href}'
+        await step('Pedir ayuda: ficha con datos de contacto y llamada', t_card())
+
+        async def t_lock():
+            await go(page, 'settings')
+            await page.get_by_role('tab', name='🧩 Secciones y bloqueo').click()
+            await page.locator('label.switch', has_text='Activar modo bloqueado').click()
+            await page.locator('#role-btn').click(); await page.wait_for_timeout(500)   # salir a usuario
+            s1 = await page.evaluate("document.querySelector('main').dataset.screen")
+            await go(page, 'agenda'); await page.wait_for_timeout(300)
+            s2 = await page.evaluate("document.querySelector('main').dataset.screen")
+            home_disabled = await page.locator('#home-btn').is_disabled()
+            await page.locator('#role-btn').click()
+            await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
+            await go(page, 'settings'); await page.get_by_role('tab', name='🧩 Secciones y bloqueo').click()
+            await page.locator('label.switch', has_text='Activar modo bloqueado').click()
+            await page.locator('label.switch', has_text='🛒 Practicar').click()   # ocultar un módulo
+            await page.locator('#role-btn').click(); await page.wait_for_timeout(400)
+            await go(page, 'home')
+            practicar = await page.locator('a.tile[href="#/practice"]').count()
+            await go(page, 'panel')
+            await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
+            await go(page, 'settings'); await page.get_by_role('tab', name='🧩 Secciones y bloqueo').click()
+            await page.locator('label.switch', has_text='🛒 Practicar').click()
+            return s1 == 'communicate' and s2 == 'communicate' and home_disabled and practicar == 0, f'bloqueado→{s1}, intento agenda→{s2}, inicio deshabilitado={home_disabled}, módulo oculto visible={practicar}'
+        await step('Modo bloqueado con PIN y secciones ocultas por perfil', t_lock())
+
         async def t_lockout():
             await page.locator('#role-btn').click()
             await go(page, 'settings')
@@ -267,6 +368,18 @@ async def main():
             return 'correcta' in fb, fb
         await step('Juegos: secuencias usando las rutinas del perfil', t_seq())
 
+        async def t_cats():
+            await go(page, 'games/categories')
+            for r in range(6):
+                for b in await page.locator('.choice-grid .btn').all():
+                    if await b.is_disabled(): continue
+                    await b.click(); await page.wait_for_timeout(150)
+                    if 'Correcto' in await page.locator('.feedback').last.inner_text(): break
+                await page.wait_for_timeout(1000)
+            fb = await page.locator('.feedback').first.inner_text()
+            return 'Terminado' in fb or 'clasificado' in fb, fb
+        await step('Juegos: clasificar en categorías', t_cats())
+
         async def t_emotions():
             await go(page, 'emotions')
             await page.get_by_role('button', name='Triste').click()
@@ -301,6 +414,20 @@ async def main():
                 await page.wait_for_timeout(61000)
                 await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
             await page.get_by_role('tab', name='💾 Copias').click()
+            # Copia cifrada: contraseña errónea rechazada, correcta aceptada
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='💾 Exportar todos los perfiles').click()
+                await page.locator('dialog input[name=a]').fill('clave-segura-1'); await page.locator('dialog input[name=b]').fill('clave-segura-1')
+                await page.locator('dialog button[type=submit]').click()
+            d = await dl.value; encpath = await d.path(); enc = open(encpath).read()
+            enc_ok = '"pictomaru-backup-cifrada"' in enc and 'Pedir ayuda' not in enc and 'Principal' not in enc
+            await page.set_input_files('#imp-file', encpath); await page.locator('dialog input[name=pw]').fill('otra-clave'); await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(1500); wrong = await page.locator('#toast').inner_text()
+            await page.set_input_files('#imp-file', encpath); await page.locator('dialog input[name=pw]').fill('clave-segura-1'); await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(1500); dec_ok = await page.get_by_role('button', name='Añadir como perfiles nuevos').count()
+            await page.locator('dialog').get_by_role('button', name='Cancelar').click()
+            # Copia sin cifrar
+            await page.locator('label.switch', has_text='Cifrar la copia').click()
             async with page.expect_download() as dl:
                 await page.get_by_role('button', name='💾 Exportar todos los perfiles').click()
             d = await dl.value; path = await d.path(); data = json.load(open(path))
@@ -321,12 +448,12 @@ async def main():
             await page.get_by_role('button', name='Reemplazar todo').click(); await page.get_by_role('button', name='Reemplazar').click()
             await page.wait_for_timeout(900)
             restored = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(t.result.profiles.map(p=>p.name))}})")
-            await go(page, 'panel')
+            await go(page, 'panel'); await page.get_by_role('tab', name='🎯 Objetivos').click()
             goal = await page.locator('main', has_text='Pedir ayuda con pictograma').count()
             snaps = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').getAllKeys();t.onsuccess=()=>r(t.result.filter(k=>String(k).startsWith('snap:')).length)}})")
-            ok = set(names) == {'Principal', 'Ana'} and not pins_leak and 'No es una copia' in toast and after_reset == ['Principal'] and set(restored) == {'Principal', 'Ana'} and goal == 1 and snaps >= 2
-            return ok, f'exportados={names}, PIN en copia={pins_leak}, inválida="{toast}", tras reset={after_reset}, restaurados={restored}, objetivo recuperado={goal}, copias internas={snaps}'
-        await step('Copias: exportar, rechazar archivo inválido, restablecer e importar', t_backup())
+            ok = enc_ok and 'incorrecta' in wrong and dec_ok == 1 and set(names) == {'Principal', 'Ana'} and not pins_leak and 'No es una copia' in toast and after_reset == ['Principal'] and set(restored) == {'Principal', 'Ana'} and goal == 1 and snaps >= 2
+            return ok, f'cifrada sin texto legible={enc_ok}, clave errónea="{wrong}", descifrado={dec_ok}, exportados={names}, PIN en copia={pins_leak}, inválida="{toast}", tras reset={after_reset}, restaurados={restored}, objetivo recuperado={goal}, copias internas={snaps}'
+        await step('Copias: cifrada con contraseña, sin cifrar, archivo inválido, restablecer e importar', t_backup())
 
         async def t_a11y():
             await go(page, 'communicate')
@@ -362,6 +489,31 @@ async def main():
             await ctx.set_offline(False)
             return ok >= 3, 'la app web recarga y navega sin conexión'
         await step('Sin conexión (PWA): recarga y navegación offline', t_offline())
+
+        async def t_welcome():
+            c4, p4 = await new_page(browser, skip_welcome=False)
+            CURRENT['page'] = p4
+            first = await p4.evaluate("document.querySelector('main').dataset.screen")
+            await p4.get_by_label('Nombre de la persona usuaria').fill('Lucía')
+            await p4.locator('main select').select_option('infantil')
+            await p4.get_by_role('button', name='Siguiente ▶').click(); await p4.wait_for_timeout(200)
+            await p4.get_by_role('button', name='🔊 Probar voz').click()
+            spoken = await p4.evaluate('__spoken.slice(-1)[0]')
+            await p4.get_by_role('button', name='Siguiente ▶').click(); await p4.wait_for_timeout(200)
+            await p4.get_by_label('PIN de familia').fill('1357'); await p4.get_by_label('Repite el PIN').fill('1357')
+            await p4.get_by_role('button', name='Siguiente ▶').click(); await p4.wait_for_timeout(800)
+            await p4.locator('label.switch', has_text='🧩 Juegos').click()
+            await p4.get_by_role('button', name='✓ Empezar').click(); await p4.wait_for_timeout(500)
+            chip = await p4.locator('#profile-chip').inner_text()
+            games = await p4.locator('a.tile[href="#/games"]').count()
+            cols = await p4.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--cols').trim()")
+            pins = await p4.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(!!t.result.pins.familia&&t.result.onboarded)}})")
+            await p4.reload(); await p4.wait_for_selector('#main[data-screen]'); await p4.wait_for_timeout(300)
+            after = await p4.evaluate("document.querySelector('main').dataset.screen")
+            await shot(p4, '12-inicio-tras-asistente')
+            await c4.close(); CURRENT['page'] = page
+            return first == 'welcome' and 'Lucía' in chip and games == 0 and cols == '3' and pins and after == 'home' and 'Lucía' in (spoken or ''), f'1ª pantalla={first}, perfil={chip.strip()}, juegos ocultos={games == 0}, columnas={cols}, PIN y asistente guardados={pins}, tras recargar={after}'
+        await step('Asistente de primer uso: perfil, voz, PIN y secciones', t_welcome())
 
         async def t_legacy():
             legacy = """if(!localStorage.getItem('__seeded')){localStorage.setItem('__seeded','1');

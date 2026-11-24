@@ -19,6 +19,8 @@ const SCREENS = {
   practice: { title: 'Practicar situaciones', load: () => import('./screens/practice.js') },
   help: { title: 'Pedir ayuda', load: () => import('./screens/help.js') },
   choices: { title: 'Elegir', load: () => import('./screens/choices.js') },
+  motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
+  welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
   profiles: { title: 'Perfiles', load: () => import('./screens/profiles.js') },
   settings: { title: 'Ajustes', perm: 'settings', load: () => import('./screens/settings.js') }
@@ -54,12 +56,23 @@ function renderShell() {
   rb.textContent = role === 'usuario' ? '🔒' : ROLES[role].icon + ' ' + ROLES[role].label;
   rb.setAttribute('aria-label', role === 'usuario' ? 'Entrar en modo familia o profesional' : 'Modo ' + ROLES[role].label + ' activo. Pulsa para salir');
   rb.classList.toggle('active', role !== 'usuario');
+  const locked = isLocked();
+  document.documentElement.classList.toggle('locked', locked);
+  $('#home-btn').disabled = locked;
+  chip.disabled = locked;
+  if (locked) rb.setAttribute('aria-label', 'Modo bloqueado. Introduce el PIN para salir');
 }
+// Modo bloqueado: la persona usuaria solo puede usar Comunicar y Pedir ayuda; un adulto sale con PIN.
+const isLocked = () => !!store.settings?.locked && auth.role === 'usuario';
+const LOCKED_ALLOWED = ['communicate', 'help'];
 
 async function route() {
   const token = ++renderToken;
   const { name, params } = parseHash();
   const def = SCREENS[name];
+  if (isLocked() && !LOCKED_ALLOWED.includes(name)) { go('communicate'); return; }
+  // Módulos ocultos para este perfil: solo los ve familia/profesional.
+  if (auth.role === 'usuario' && !isLocked() && store.settings.hiddenModules.includes(name)) { go('home'); return; }
   const perm = def.perm || def.sub?.[params[0]];
   if (perm && !auth.can(perm)) {
     const ok = await requestRole(perm);
@@ -72,7 +85,7 @@ async function route() {
   if (token !== renderToken) return;
   main.replaceChildren();
   main.dataset.screen = name;
-  $('#back-btn').hidden = name === 'home';
+  $('#back-btn').hidden = name === 'home' || name === 'welcome' || (isLocked() && name === 'communicate');
   $('#screen-title').textContent = def.title;
   document.title = def.title + ' · PICTOMARU';
   cleanup = mod.render(main, params) || null;
@@ -165,6 +178,7 @@ async function boot() {
     // Si se sale del modo familia/profesional (manual o por inactividad) en una pantalla protegida, volver al inicio.
     const { name, params } = parseHash(), def = SCREENS[name], perm = def.perm || def.sub?.[params[0]];
     if (perm && !auth.can(perm) && !pendingRole) go('home');
+    else if (isLocked() && !LOCKED_ALLOWED.includes(name)) go('communicate');
   });
   setInterval(() => auth.role, 30000); // comprueba la inactividad aunque no se toque la pantalla
   document.addEventListener('pictomaru:toast', e => toast(e.detail.msg, e.detail.kind));
@@ -180,7 +194,7 @@ async function boot() {
   await route();
   startInAppReminders();
   if (isNative()) syncReminders(true);
-  if (store.meta.firstRun) { delete store.meta.firstRun; store.saveMeta(); toast('¡Bienvenido! Crea perfiles en Perfiles y configura un PIN en Ajustes.'); }
+  if (store.meta.firstRun && !store.meta.onboarded) go('welcome');
   if (store.meta.migratedCount) { toast('Se han recuperado los datos de la versión anterior (' + store.meta.migratedCount + ' perfil/es).'); delete store.meta.migratedCount; store.saveMeta(); }
   if (!isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
   document.documentElement.classList.add('ready');
