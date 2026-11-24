@@ -177,6 +177,36 @@ async def main():
             return spoken == 'más' and words == 0 and hl == 1, f'voz="{spoken}", palabras añadidas={words}, resaltado={hl}'
         await step('Modo modelado: el adulto señala sin cambiar la frase', t_modeling())
 
+        async def t_scenes():
+            await page.get_by_role('button', name='🖼️ Escenas').click(); await page.wait_for_timeout(1500)
+            zones = await page.locator('.scene .spot').count()
+            bar = await page.locator('.corebar .picto').count()
+            await page.locator('.corebar .picto', has_text='Yo').click()
+            await page.locator('.corebar .picto', has_text='Querer').click()
+            await page.locator('.scene .spot', has_text='Leche').click()
+            await page.get_by_role('button', name='Decir la frase').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '14-escena-visual')
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.get_by_role('button', name='🖼️ Escenas').click()
+            return zones == 6 and bar == 6 and spoken == 'yo quiero Leche', f'zonas={zones}, barra núcleo en escena={bar}, frase="{spoken}"'
+        await step('Escenas visuales: zonas táctiles combinadas con la barra núcleo', t_scenes())
+
+        async def t_drill():
+            await go(page, 'practice')
+            n = await page.locator('a', has_text='▶ Practicar').count()
+            await page.locator('li', has_text='Yo quiero más').get_by_role('link', name='▶ Practicar').click(); await page.wait_for_timeout(500)
+            await page.get_by_role('tab', name='Núcleo').click()
+            await page.locator('#board .picto', has_text='Querer').first.click(); await page.wait_for_timeout(200)   # error: se esperaba «Yo»
+            hint = await page.evaluate('__spoken.slice(-1)[0]'); marked = await page.locator('.picto.expected').count()
+            for w in ['Yo', 'Querer', 'Más']:
+                await page.locator('#board .picto', has_text=w).first.click(); await page.wait_for_timeout(150)
+            banner = await page.locator('.drill-banner').inner_text()
+            await shot(page, '15-practica-frase')
+            await page.locator('.drill-banner').get_by_role('button', name='Salir').click(); await page.wait_for_timeout(300)
+            return n >= 5 and hint == 'Busca: yo' and marked == 1 and 'conseguida' in banner, f'frases={n}, pista="{hint}", resaltado esperado={marked}, resultado="{banner.splitlines()[0]}"'
+        await step('Práctica de frases con el tablero real (pista y resaltado del siguiente)', t_drill())
+
         async def t_edit_board():
             await page.get_by_role('tab', name='Básico').click()
             await page.get_by_role('button', name='✏️ Editar tablero').click()

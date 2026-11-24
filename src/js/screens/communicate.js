@@ -8,17 +8,23 @@ import { todayKey } from '../core/ui.js';
 import { pictoEditor } from '../core/editor.js';
 import { shareText, vibrate, saveFile } from '../core/native.js';
 import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
-import { requestRole } from '../main.js';
+import { requestRole, go } from '../main.js';
+import { sceneView, newScene, ensureDemoScene } from '../core/scenes.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
 let currentCat = null;
 let modeling = false;         // modo modelado: el adulto señala pictogramas sin tocar la frase
 // Métricas de la frase en curso (para el seguimiento): toques, cambios de categoría e inicio.
 let cur = { taps: 0, navs: 0, core: 0, start: 0 };
+let view = 'board';           // 'board' (tablero) o 'scenes' (escenas visuales)
+let currentScene = null;
 
-export function render(root) {
+export function render(root, params = []) {
   const d = store.data, s = store.settings;
-  let editing = false;
+  let editing = false, sceneEditing = false;
+  // Práctica de frases con el tablero real: #/communicate/practicar/<id>
+  let drill = params[0] === 'practicar' ? d.drills.find(x => x.id === params[1]) : null, drillIdx = 0;
+  if (drill) { sentence = []; view = 'board'; }
   if (!d.board.some(c => c.id === currentCat)) currentCat = d.board.find(c => !c.hidden)?.id || d.board[0]?.id;
 
   const sentenceBox = h('div', { class: 'sentence', 'aria-live': 'polite', 'aria-label': 'Frase' });
@@ -34,6 +40,8 @@ export function render(root) {
   const cats = h('div', { class: 'cats', role: 'tablist', 'aria-label': 'Categorías' });
   const board = h('div', { class: 'board', role: 'tabpanel', id: 'board' });
   const corebar = h('div', { class: 'corebar', role: 'group', 'aria-label': 'Palabras núcleo fijas' });
+  const scenesBox = h('div', { hidden: true });
+  const drillBanner = h('div', { class: 'drill-banner', role: 'status', hidden: !drill });
   const modelBanner = h('div', { class: 'model-banner', hidden: !modeling },
     h('span', { text: '🧑‍🏫 Modo modelado: lo que toques se dirá y se resaltará, pero no cambia la frase.' }),
     h('button', { type: 'button', class: 'btn small', text: 'Salir del modo modelado', onclick: () => { modeling = false; modelBanner.hidden = true; drawTools(); } }));
@@ -46,10 +54,11 @@ export function render(root) {
   const kbPanel = h('div', { class: 'card stack', hidden: true });
   const quick = h('div', { class: 'row quickbar' }, s.simple ? null : h('div', { style: { flex: '1 1 220px' } }, search),
     s.keyboard ? h('button', { type: 'button', class: 'btn', 'aria-expanded': 'false', text: '⌨️ Escribir', onclick: e => { kbPanel.hidden = !kbPanel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!kbPanel.hidden)); if (!kbPanel.hidden) kbPanel.querySelector('textarea').focus(); } }) : null,
+    h('button', { type: 'button', class: 'btn', 'aria-pressed': String(view === 'scenes'), text: '🖼️ Escenas', onclick: e => { view = view === 'scenes' ? 'board' : 'scenes'; e.currentTarget.setAttribute('aria-pressed', String(view === 'scenes')); redraw(); } }),
     h('button', { type: 'button', class: 'btn', text: '👍 Sí / 👎 No', onclick: yesNo }));
   buildKeyboard();
   root.append(h('h1', { class: 'visually-hidden page-title', tabindex: '-1', text: 'Comunicar' }),
-    modelBanner, bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, corebar, board, tools);
+    modelBanner, drillBanner, bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, corebar, scenesBox, board, tools);
 
   function buildKeyboard() {
     const ta = h('textarea', { rows: 2, maxlength: 300, 'aria-label': 'Escribe lo que quieres decir', placeholder: 'Escribe aquí lo que quieres decir…', style: { fontSize: '1.3rem' } });
@@ -133,14 +142,52 @@ export function render(root) {
       metric({ model: 1 });
       return;
     }
+    if (drill) {
+      const expected = drill.ids[drillIdx], itId = it.ref || it.id;
+      if (itId !== expected) {
+        vibrate(300);
+        const exp = findItem(expected);
+        speech.speak('Busca: ' + (exp ? textOf(exp) : ''), s);
+        drawDrill(true);
+        return;
+      }
+      drillIdx++;
+    }
     if (!cur.start) cur.start = Date.now();
     cur.taps++; if (isCore(it)) cur.core++;
-    sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio, pos: it.pos });
+    sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio, pos: it.pos, ref: it.ref || it.id });
     if (sentence.length > 30) sentence.shift();
     if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a));
     else if (s.speakOnTap) speech.speak(textOf(it), s);
     learn(it);
     drawSentence();
+    if (drill) {
+      if (drillIdx >= drill.ids.length) {
+        store.log('practica', 'Frase: ' + drill.title, true); store.data.games.stars++; store.save();
+        setTimeout(() => speech.speak('¡Muy bien! ' + sentenceText(), s), 500);
+        drillBanner.replaceChildren(h('span', { text: '🎉 ¡Frase conseguida! ⭐' }),
+          h('button', { type: 'button', class: 'btn small', text: '↺ Otra vez', onclick: () => { sentence = []; drillIdx = 0; drawSentence(); drawDrill(); } }),
+          h('a', { class: 'btn small', href: '#/practice', text: 'Más frases' }),
+          h('button', { type: 'button', class: 'btn small ghost', text: 'Salir', onclick: () => { drill = null; drillBanner.hidden = true; go('communicate'); } }));
+      } else drawDrill();
+    }
+  }
+  function findItem(id) { for (const c of d.board) for (const i of c.items) if (i.id === id) return i; return null; }
+  // Muestra la frase objetivo y resalta dónde está el siguiente pictograma (si está en la página visible).
+  function drawDrill(hint = false) {
+    if (!drill) return;
+    drillBanner.hidden = false;
+    const steps = drill.ids.map(findItem);
+    drillBanner.replaceChildren(h('span', { text: '🎯 Practica: «' + drill.title + '»' }),
+      h('div', { class: 'drill-steps' }, steps.map((it, i) => it ? h('span', { class: 'sword' + (i < drillIdx ? ' done' : i === drillIdx ? ' next' : '') }, pictoImage(it), h('span', { text: it.label })) : null)),
+      h('button', { type: 'button', class: 'btn small ghost', text: 'Salir', onclick: () => { drill = null; drillBanner.hidden = true; go('communicate'); } }));
+    root.querySelectorAll('.picto.expected').forEach(e => e.classList.remove('expected'));
+    if (hint) {
+      const exp = drill.ids[drillIdx];
+      const el = root.querySelector('.picto[data-id="' + CSS.escape(exp) + '"]');
+      if (el) { el.classList.add('expected'); el.scrollIntoView({ block: 'nearest' }); }
+      else { const cat = d.board.find(c => c.items.some(i => i.id === exp)); if (cat) toast('Está en la categoría «' + cat.name + '»'); }
+    }
   }
   function learn(it) {
     const key = textOf(it);
@@ -166,7 +213,7 @@ export function render(root) {
     corebar.replaceChildren();
     const cc = coreCat();
     const pinned = cc ? cc.items.filter(i => i.pinned && !i.hidden) : [];
-    corebar.hidden = !s.coreBar || s.simple || !pinned.length || editing || (cc && currentCat === cc.id) || !!query;
+    corebar.hidden = !s.coreBar || s.simple || !pinned.length || editing || (cc && currentCat === cc.id && view === 'board') || !!query;
     if (corebar.hidden) return;
     corebar.style.setProperty('--corecols', Math.min(8, pinned.length));
     for (const it of pinned.slice(0, 8)) corebar.append(visibleLevel(it) ? pictoButton(it, e => choose(it, e?.target)) : pictoGhost());
@@ -255,6 +302,13 @@ export function render(root) {
         h('button', { type: 'button', class: 'btn', text: s.simple ? '🔲 Ver tablero completo' : '🔳 Modo sencillo', onclick: () => { s.simple = !s.simple; store.save(); root.replaceChildren(); render(root); } }),
         h('button', { type: 'button', class: 'btn', text: '✏️ Editar tablero', onclick: async () => { if (await requestRole('edit-content')) { editing = true; redraw(); } } }),
         h('button', { type: 'button', class: 'btn', text: '🖨️ Tablero en papel', onclick: printable }),
+        h('button', { type: 'button', class: 'btn', text: '🎯 Practicar esta frase', onclick: async () => {
+          const ids = sentence.map(w => w.ref).filter(Boolean);
+          if (ids.length < 1 || ids.length !== sentence.length) return toast('Forma primero una frase con pictogramas del tablero.');
+          if (!(await requestRole('edit-content'))) return;
+          if (d.drills.length >= 50) return toast('Máximo de 50 frases de práctica.');
+          const dr = { id: uid(), title: sentenceText(), ids }; d.drills.push(dr); store.save(); toast('Frase añadida a Practicar.'); go('communicate/practicar/' + dr.id);
+        } }),
         h('button', { type: 'button', class: 'btn', 'aria-pressed': String(modeling), text: modeling ? '🧑‍🏫 Modelando…' : '🧑‍🏫 Modelar',
           onclick: () => { modeling = !modeling; modelBanner.hidden = !modeling; drawTools(); if (modeling) toast('Modo modelado: toca pictogramas mientras hablas.'); } }));
       return;
@@ -267,7 +321,25 @@ export function render(root) {
       cat ? h('button', { type: 'button', class: 'btn', text: 'Mover ▶', 'aria-label': 'Mover categoría a la derecha', onclick: () => moveCat(1) }) : null,
       h('button', { type: 'button', class: 'btn', text: '⬇️ Descargar pictogramas', onclick: downloadMissing }));
   }
-  function redraw() { drawCats(); drawBoard(); drawTools(); drawFavorites(); drawSuggestions(); }
+  function redraw() { drawCats(); drawBoard(); drawScenes(); drawTools(); drawFavorites(); drawSuggestions(); }
+  async function drawScenes() {
+    const on = view === 'scenes';
+    scenesBox.hidden = !on; board.hidden = on; cats.hidden = on;
+    drawCoreBar();
+    if (!on) return;
+    await ensureDemoScene();
+    if (!d.scenes.some(x => x.id === currentScene)) currentScene = d.scenes[0]?.id || null;
+    const sc = d.scenes.find(x => x.id === currentScene);
+    scenesBox.replaceChildren(
+      h('div', { class: 'cats', role: 'tablist', 'aria-label': 'Escenas' }, d.scenes.map(x => h('button', { type: 'button', role: 'tab', class: 'cat', 'aria-selected': String(x.id === currentScene), text: '🖼️ ' + x.name, onclick: () => { currentScene = x.id; drawScenes(); } }))),
+      sc ? sceneView(sc, { editing: sceneEditing, onChange: drawScenes, onChoose: (item, el) => { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 500); choose(item, null); } })
+        : h('p', { class: 'empty', text: 'Todavía no hay escenas. Crea una con una foto.' }),
+      sceneEditing ? h('p', { class: 'muted', text: 'Arrastra sobre la foto para dibujar una zona y elige qué dirá. Toca una zona para eliminarla.' }) : null,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', text: '➕ Nueva escena (foto)', onclick: async () => { if (!(await requestRole('edit-content'))) return; const n = await newScene(); if (n) { currentScene = n.id; sceneEditing = true; drawScenes(); } } }),
+        sc ? h('button', { type: 'button', class: 'btn' + (sceneEditing ? ' primary' : ''), text: sceneEditing ? '✓ Terminar zonas' : '✏️ Editar zonas', onclick: async () => { if (!sceneEditing && !(await requestRole('edit-content'))) return; sceneEditing = !sceneEditing; drawScenes(); } }) : null,
+        sc && sceneEditing ? h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar escena', onclick: async () => { if (await confirmDialog('Eliminar escena', '¿Eliminar «' + sc.name + '»?', 'Eliminar', true)) { d.scenes = d.scenes.filter(x => x !== sc); store.save(); sceneEditing = false; drawScenes(); } } }) : null));
+  }
 
   async function speakSentence() {
     if (!sentence.length) return speech.speak('Selecciona un pictograma', s);
@@ -348,6 +420,6 @@ export function render(root) {
     store.save(); drawBoard();
     toast(ok ? ok + ' pictogramas descargados.' : 'No se pudo descargar. Comprueba la conexión.', ok ? 'info' : 'warn');
   }
-  redraw(); drawSentence();
+  redraw(); drawSentence(); drawDrill();
   void auth;
 }

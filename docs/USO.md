@@ -19,6 +19,8 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **Colores por tipo de palabra** (Fitzgerald): amarillo personas, verde acciones, naranja cosas y lugares, azul descripciones, rojo negación, rosa social, morado preguntas.
 - **Nivel de lenguaje** (Ajustes → Voz y tablero): en nivel 1 solo se ven las primeras palabras; las demás dejan su hueco vacío. Al subir de nivel aparecen en esos huecos, sin mover nada.
 - **Conjugación**: tras «yo», «tú», «él», «nosotros»… el primer verbo se conjuga solo (yo + querer → «yo quiero»; yo + no + gustar → «no me gusta»).
+- **🖼️ Escenas**: fotos con zonas táctiles (la cocina, el baño, la clase…). Cada zona dice un pictograma. Familia/profesional crea escenas con «Nueva escena (foto)» y dibuja zonas arrastrando con el dedo.
+- **🎯 Practicar esta frase**: convierte la frase formada en un ejercicio. En Practicar → «Frases con mi tablero» se repite tocando los pictogramas en su sitio habitual; si se toca otro, la app dice «Busca: …» y marca dónde está.
 - **🧑‍🏫 Modelar**: para el adulto que enseña. Lo que toca se dice y se resalta, sin cambiar la frase de la persona usuaria.
 
 

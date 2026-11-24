@@ -8,6 +8,9 @@
 - Sugerencias que priorizan el vocabulario núcleo.
 - Modo modelado para el adulto.
 - Métricas de comunicación en Seguimiento y en el informe.
+- Escenas visuales con zonas táctiles (foto propia + escena de ejemplo).
+- Práctica de frases con el tablero real, con pista y resaltado del siguiente pictograma.
+- Segunda revisión de Grok: núcleo ampliado a 48 palabras, adverbios en marrón, conjugación más prudente.
 
 ## 1.1.0 (24/11/2026)
 - Asistente de primer uso (persona usuaria, voz, PIN de familia, secciones).

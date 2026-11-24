@@ -26,7 +26,7 @@ export function pictoButton(item, onActivate, { extraClass = '', label } = {}) {
   const text = label ?? item.label;
   const fz = s.fitzgerald && item.pos ? ' pos-' + item.pos : '';
   const extra = item.text && item.text.toLowerCase().replace(/[¿?]/g, '') !== item.label.toLowerCase() ? ': ' + item.text : '';
-  const b = h('button', { type: 'button', class: 'picto ' + extraClass + fz, 'aria-label': text + extra },
+  const b = h('button', { type: 'button', class: 'picto ' + extraClass + fz, 'aria-label': text + extra, 'data-id': item.id || null },
     pictoImage(item),
     s.showLabels ? h('span', { class: 'plabel', text: s.upper ? text.toUpperCase() : text }) : null,
     item.audio ? h('span', { class: 'pbadge', 'aria-hidden': 'true', text: '🎙️' }) : null);

@@ -4,7 +4,7 @@
 //   yo + gustar + jugar     → «me gusta jugar»   (verbos como gustar llevan pronombre átono)
 //   yo + querer + comer     → «yo quiero comer»  (el segundo verbo queda en infinitivo)
 // Solo se transforma un verbo marcado como tal (pos === 'verbo') o conocido; si no, se deja igual.
-const PRON = { yo: 0, 'tú': 1, tu: 1, 'él': 2, ella: 2, usted: 2, nosotros: 3, nosotras: 3, vosotros: 4, vosotras: 4, ellos: 5, ellas: 5, ustedes: 5 };
+const PRON = { yo: 0, 'tú': 1, 'él': 2, ella: 2, usted: 2, nosotros: 3, nosotras: 3, vosotros: 4, vosotras: 4, ellos: 5, ellas: 5, ustedes: 5 };
 const CLITIC = ['me', 'te', 'le', 'nos', 'os', 'les'];
 const IRR = {
   ser: ['soy', 'eres', 'es', 'somos', 'sois', 'son'], estar: ['estoy', 'estás', 'está', 'estamos', 'estáis', 'están'],
@@ -43,6 +43,8 @@ export function inflect(words) {
   for (let i = 0; i < words.length; i++) {
     const p = PRON[String(words[i].text).toLowerCase().trim()];
     if (p === undefined) continue;
+    // Orden anómalo (dos pronombres seguidos): mejor dejar el infinitivo que generar un error visible.
+    if (i > 0 && PRON[String(words[i - 1].text).toLowerCase().trim()] !== undefined) continue;
     let j = i + 1, neg = false;
     if (words[j] && /^no$/i.test(words[j].text.trim())) { neg = true; j++; }
     const w = words[j]; if (!w) continue;

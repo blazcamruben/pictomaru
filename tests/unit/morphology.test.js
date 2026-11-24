@@ -26,3 +26,14 @@ test('frases de varias palabras y casos que no se tocan', () => {
   assert.equal(say('yo', ['mar', 'sustantivo']), 'yo mar');
   assert.equal(conjugate('hablar', 4), 'habláis');
 });
+test('casos señalados por Grok', () => {
+  assert.equal(say('tú', ['gustar', 'verbo'], 'eso'), 'te gusta eso');
+  assert.equal(say('él', ['doler', 'verbo']), 'le duele');
+  assert.equal(say('vosotros', ['querer', 'verbo'], ['jugar', 'verbo']), 'vosotros queréis jugar');
+  assert.equal(say('yo', 'tú', ['querer', 'verbo']), 'yo tú querer');
+  assert.equal(say('no', 'yo', ['querer', 'verbo']), 'no yo quiero');
+  assert.equal(say(['querer', 'verbo'], 'no'), 'querer no');
+  assert.equal(say('nosotros', 'no', ['ser', 'verbo']), 'nosotros no somos');
+  assert.equal(say('ella', ['decir', 'verbo'], 'hola'), 'ella dice hola');
+  assert.equal(say('tu', ['comer', 'verbo']), 'tu comer');
+});

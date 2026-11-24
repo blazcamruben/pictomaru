@@ -11,25 +11,43 @@ const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([lab
 // Los verbos van en infinitivo: la frase se conjuga sola tras un pronombre (yo + querer → «yo quiero»).
 export function defaultCore() {
   const W = (label, emoji, pos, level, pinned = false, kw, text) => ({ id: 'nucleo-' + slug(label), label, emoji, pos, level, pinned, kw: kw || label.toLowerCase(), text: text || label.toLowerCase() });
+  // Rejilla pensada para 6 columnas: cada fila agrupa funciones parecidas y las posiciones no cambian entre niveles.
   return { id: 'nucleo', name: 'Núcleo', emoji: '🎯', core: true, items: [
     W('Yo', '🙋', 'persona', 1, true), W('Querer', '🤲', 'verbo', 1, true, 'querer'), W('Más', '➕', 'adverbio', 1, true, 'más'), W('No', '🚫', 'negacion', 1, true, 'no'),
     W('Ayudar', '🆘', 'verbo', 1, true, 'ayudar'), W('Parar', '✋', 'verbo', 1, true, 'parar'),
     W('Tú', '👉', 'persona', 2), W('Ir', '🚶', 'verbo', 2, false, 'ir'), W('Gustar', '😍', 'verbo', 2, false, 'gustar'), W('Comer', '🍽️', 'verbo', 2, false, 'comer'),
     W('Beber', '🥤', 'verbo', 2, false, 'beber'), W('Jugar', '🎲', 'verbo', 2, false, 'jugar'),
-    W('Sí', '👍', 'social', 1, false, 'sí'), W('Otra vez', '🔁', 'adverbio', 2, false, 'otra vez'), W('Eso', '👇', 'determinante', 2, false, 'eso'), W('Bien', '👌', 'adjetivo', 2, false, 'bien'),
-    W('Mal', '👎', 'adjetivo', 2, false, 'mal'), W('Tener', '🫴', 'verbo', 3, false, 'tener'),
-    W('Hacer', '🛠️', 'verbo', 3, false, 'hacer'), W('Estar', '📍', 'verbo', 3, false, 'estar'), W('Ver', '👀', 'verbo', 3, false, 'ver'), W('Qué', '❓', 'pregunta', 3, false, 'qué', '¿qué?'),
-    W('Dónde', '🗺️', 'pregunta', 3, false, 'dónde', '¿dónde?'), W('Aquí', '📌', 'adverbio', 3, false, 'aquí'),
-    W('Él', '👦', 'persona', 4, false, 'él'), W('Ella', '👧', 'persona', 4, false, 'ella'), W('Nosotros', '👫', 'persona', 4, false, 'nosotros'), W('Poder', '💪', 'verbo', 4, false, 'poder'),
-    W('Necesitar', '❗', 'verbo', 4, false, 'necesitar'), W('Terminar', '🏁', 'verbo', 4, false, 'terminar'), W('Grande', '🐘', 'adjetivo', 5, false, 'grande'), W('Pequeño', '🐭', 'adjetivo', 5, false, 'pequeño'),
-    W('Cuándo', '⏰', 'pregunta', 5, false, 'cuándo', '¿cuándo?'), W('Quién', '🧑', 'pregunta', 5, false, 'quién', '¿quién?'), W('Y', '➕', 'conector', 5, false, 'y'), W('Con', '🤝', 'conector', 5, false, 'con')
+    W('Sí', '👍', 'social', 1, false, 'sí'), W('Hola', '👋', 'social', 2, false, 'hola'), W('Gracias', '💐', 'social', 2, false, 'gracias'), W('Otra vez', '🔁', 'adverbio', 2, false, 'otra vez'),
+    W('Eso', '👇', 'determinante', 2, false, 'eso'), W('Mío', '🫵', 'determinante', 3, false, 'mío'),
+    W('Bien', '👌', 'adjetivo', 2, false, 'bien'), W('Mal', '👎', 'adjetivo', 2, false, 'mal'), W('El', '🔤', 'determinante', 3, false, 'el'), W('La', '🔡', 'determinante', 3, false, 'la'),
+    W('A', '➡️', 'conector', 3, false, 'a'), W('De', '🔗', 'conector', 3, false, 'de'),
+    W('Tener', '🫴', 'verbo', 3, false, 'tener'), W('Hacer', '🛠️', 'verbo', 3, false, 'hacer'), W('Estar', '📍', 'verbo', 3, false, 'estar'), W('Ser', '🧍', 'verbo', 3, false, 'ser'),
+    W('Ver', '👀', 'verbo', 3, false, 'ver'), W('Decir', '💬', 'verbo', 4, false, 'decir'),
+    W('Qué', '❓', 'pregunta', 3, false, 'qué', '¿qué?'), W('Dónde', '🗺️', 'pregunta', 3, false, 'dónde', '¿dónde?'), W('Aquí', '📌', 'adverbio', 3, false, 'aquí'),
+    W('Poder', '💪', 'verbo', 4, false, 'poder'), W('Necesitar', '❗', 'verbo', 4, false, 'necesitar'), W('Terminar', '🏁', 'verbo', 4, false, 'terminar'),
+    W('Él', '👦', 'persona', 4, false, 'él'), W('Ella', '👧', 'persona', 4, false, 'ella'), W('Nosotros', '👫', 'persona', 4, false, 'nosotros'), W('Vosotros', '👥', 'persona', 5, false, 'vosotros'),
+    W('Ellos', '👨‍👩‍👧', 'persona', 5, false, 'ellos'), W('Y', '➕', 'conector', 5, false, 'y'),
+    W('Grande', '🐘', 'adjetivo', 5, false, 'grande'), W('Pequeño', '🐭', 'adjetivo', 5, false, 'pequeño'), W('Cuándo', '⏰', 'pregunta', 5, false, 'cuándo', '¿cuándo?'),
+    W('Quién', '🧑', 'pregunta', 5, false, 'quién', '¿quién?'), W('Con', '🤝', 'conector', 5, false, 'con'), W('Para', '🎯', 'conector', 5, false, 'para')
   ] };
+}
+// Frases para practicar con el tablero real (ids de pictogramas del núcleo, en orden).
+export function defaultDrills() {
+  const D = (id, title, ids) => ({ id, title, ids });
+  return [
+    D('dr-mas', 'Yo quiero más', ['nucleo-yo', 'nucleo-querer', 'nucleo-mas']),
+    D('dr-noquiero', 'Yo no quiero', ['nucleo-yo', 'nucleo-no', 'nucleo-querer']),
+    D('dr-ayuda', 'Tú ayudas', ['nucleo-tu', 'nucleo-ayudar']),
+    D('dr-ir', 'Yo voy', ['nucleo-yo', 'nucleo-ir']),
+    D('dr-gusta', 'Me gusta jugar', ['nucleo-yo', 'nucleo-gustar', 'nucleo-jugar']),
+    D('dr-hola', 'Hola, gracias', ['nucleo-hola', 'nucleo-gracias'])
+  ];
 }
 // Colores Fitzgerald (adaptación habitual en materiales en español / ARASAAC).
 export const POS = {
   persona: { label: 'Personas y pronombres', color: '#FFD84D' }, verbo: { label: 'Acciones (verbos)', color: '#62C462' },
   sustantivo: { label: 'Cosas y lugares', color: '#FF9F43' }, adjetivo: { label: 'Descripciones', color: '#4DA3FF' },
-  adverbio: { label: 'Cantidad, tiempo, lugar', color: '#B07CFF' }, pregunta: { label: 'Preguntas', color: '#C9A0FF' },
+  adverbio: { label: 'Cantidad, tiempo, lugar', color: '#C8A27A' }, pregunta: { label: 'Preguntas', color: '#C9A0FF' },
   negacion: { label: 'Negación', color: '#FF5C5C' }, social: { label: 'Social', color: '#FF8FC7' },
   determinante: { label: 'Determinantes', color: '#BDBDBD' }, conector: { label: 'Conectores', color: '#E0E0E0' }
 };

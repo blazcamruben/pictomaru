@@ -1,6 +1,6 @@
 // Normalización y validación de datos. Se aplica al cargar, al importar copias y al migrar
 // datos antiguos: cualquier valor inesperado se descarta o se recorta a límites seguros.
-import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, POS } from '../data/defaults.js';
+import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, POS } from '../data/defaults.js';
 
 export const LIMITS = { categories: 40, items: 120, favorites: 100, agenda: 150, routines: 60, steps: 30, goals: 100, logs: 400,
   observations: 500, activity: 3000, moods: 3000, stories: 60, profiles: 20, backupBytes: 60e6, imageBytes: 3e6 };
@@ -87,7 +87,9 @@ export function normProfileData(p = {}) {
     metrics[d] = Object.fromEntries(['sentences', 'words', 'taps', 'navs', 'core', 'ms', 'model'].map(k => [k, Math.round(num(m[k], 0, 1e9, 0))]));
   return {
     settings: normSettings(p.settings),
-    board, coreInit: true, metrics,
+    board, coreInit: true, metrics, demoSceneDone: bool(p.demoSceneDone),
+    scenes: arr(p.scenes, 20).filter(x => x && typeof x === 'object').map(normScene).filter(x => x.img),
+    drills: Array.isArray(p.drills) ? p.drills.slice(0, 50).map(d => ({ id: id(d?.id, gen), title: str(d?.title, 80) || 'Frase', ids: arr(d?.ids, 12).filter(idOk) })).filter(d => d.ids.length) : defaultDrills(),
     favorites: arr(p.favorites, LIMITS.favorites).map(f => ({ id: id(f?.id, gen), text: str(typeof f === 'string' ? f : f?.text, 300) })).filter(f => f.text),
     usage, bigrams,
     agenda: Array.isArray(p.agenda) ? p.agenda.slice(0, LIMITS.agenda).map(normAgendaItem) : defaultAgenda(),
@@ -105,6 +107,13 @@ export function normProfileData(p = {}) {
       streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
+}
+// Escena visual: foto + zonas táctiles (x, y, w, h en % de la imagen) que dicen un pictograma.
+function normScene(sc) {
+  const pct = v => Math.round(num(v, 0, 100, 0) * 10) / 10;
+  return { id: id(sc.id, gen), name: str(sc.name, 60) || 'Escena', img: ref(sc.img),
+    spots: arr(sc.spots, 24).filter(z => z && typeof z === 'object').map(z => ({ id: id(z.id, gen), x: pct(z.x), y: pct(z.y), w: Math.max(3, pct(z.w)), h: Math.max(3, pct(z.h)),
+      item: { ...normMini(z.item), text: str(z.item?.text, 200), pos: POS[z.item?.pos] ? z.item.pos : '', ref: idOk(z.item?.ref) ? z.item.ref : '' } })) };
 }
 // Pictograma reducido (para Primero/Después y recompensas).
 function normMini(m) { return { label: str(m?.label, 60) || '—', emoji: emoji(m?.emoji) || '⭐', kw: str(m?.kw, 60), img: ref(m?.img) }; }
