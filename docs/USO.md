@@ -1,0 +1,90 @@
+# Guía de uso
+
+## Pantalla de inicio
+
+Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a cada módulo. Arriba a la derecha:
+
+- **Perfil** (avatar y nombre): toca para cambiar de persona.
+- **🔒 Rol**: toca para entrar como familia o profesional (con PIN). Vuelve a tocar para salir. La sesión se cierra sola tras 10 minutos sin uso.
+
+## 💬 Comunicar
+
+1. Elige una **categoría** (Básico, Necesidades, Emociones, Personas, Acciones, Lugares, Comida, Conversar…).
+2. Toca pictogramas: se dicen en voz alta y se añaden a la **frase**.
+3. **🔊 Hablar** dice la frase completa. **⌫** borra la última palabra, **✕** toda la frase, **⭐** la guarda como favorita, **📤** la comparte.
+4. Las **sugerencias** aparecen según lo que más se usa y lo que suele ir después de la última palabra.
+5. **Modo sencillo** quita sugerencias y favoritas y agranda los botones.
+
+### Editar el tablero (familia o profesional)
+
+**✏️ Editar tablero** → toca un pictograma para cambiarlo, o **➕ Añadir**. En el editor:
+
+- **Buscar ARASAAC** (necesita Internet): el pictograma elegido se guarda en el perfil y luego funciona sin conexión.
+- **📷 Foto o galería**: fotos de personas, objetos o lugares propios (se reducen para ahorrar espacio).
+- **Emoji**: alternativa rápida.
+- **🎙️ Grabar mensaje**: hasta 20 s con la voz de alguien de confianza; se reproduce en lugar de la voz sintética.
+- Ordenar (◀ ▶), ocultar o eliminar pictogramas; crear, renombrar, ocultar, mover o eliminar categorías.
+- **⬇️ Descargar pictogramas**: descarga de ARASAAC las imágenes que falten para tenerlas sin conexión.
+
+## 📅 Agenda
+
+- **Hoy**: actividades ordenadas por hora, la actual o siguiente destacada. **✓ Hecho** marca la actividad (cuenta para el seguimiento).
+- **Semana**: los 7 días de un vistazo.
+- **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
+
+## 🪜 Rutinas
+
+**▶ Empezar** muestra un paso cada vez, lo dice en voz alta y, si tiene tiempo asignado, ofrece un temporizador. Al terminar se gana una estrella y queda registrado. **✏️ Editar** permite añadir, ordenar y modificar pasos.
+
+## ⏳ Temporizador
+
+Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y pulsa **Empezar**. El anillo pasa de verde a amarillo y rojo; al terminar avisa con voz y vibración.
+
+## 🧩 Juegos
+
+- **Memoria**: parejas de pictogramas (3 a 10 parejas según nivel).
+- **Asociación**: escucha una palabra y elige su pictograma (2 a 6 opciones; en niveles altos sin texto o solo con audio).
+- **Secuencias**: ordenar los pasos de una de las rutinas del perfil.
+
+El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
+
+## 😊 Emociones
+
+- **Cómo me siento**: emoción + termómetro (1 muy bien – 5 muy mal) + qué necesito. **Decirlo** lo pronuncia; **Guardar** lo anota en el diario. Si el nivel es 4 o 5 se abre **Calmarme**.
+- **Calmarme**: respiración guiada, contar hasta 10, pedir un descanso y otras estrategias.
+- **Mi diario**: gráfico de los últimos 14 días y registros.
+
+## 📖 Historias sociales · 🛒 Practicar · 🆘 Ayuda · ↔️ Elegir
+
+- **Historias**: se leen página a página con voz. Familia/profesional puede crear historias con fotos.
+- **Practicar**: situaciones (comprar el pan, perderse, conocer a alguien, pedir ayuda en clase) con opciones y refuerzo.
+- **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
+- **Elegir**: prepara 2–4 opciones con pictogramas para que la persona elija.
+
+## 📈 Seguimiento (familia / profesional)
+
+- **Objetivos**: título, área, criterio de logro, notas y estado. Cada intento se registra como *Conseguido*, *Con apoyo*, *En proceso* o *No conseguido*, con nota. Se muestra un índice de logro (con apoyo cuenta la mitad).
+- **Observaciones**: notas fechadas, opcionalmente vinculadas a un objetivo.
+- **Actividad**: lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
+- **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
+- **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
+
+## Permisos por rol
+
+| Acción | Usuario | Familia | Profesional |
+|---|:-:|:-:|:-:|
+| Comunicar, agenda, rutinas, juegos, emociones, ayuda | ✓ | ✓ | ✓ |
+| Editar tablero, agenda, rutinas e historias | | ✓ | ✓ |
+| Crear, editar y eliminar perfiles | | ✓ | |
+| Copias de seguridad y restablecer | | ✓ | |
+| Ver seguimiento, añadir observaciones, exportar informes | | ✓ | ✓ |
+| Crear y evaluar objetivos | | ✓ (solo si no hay PIN profesional) | ✓ |
+| Ajustes de accesibilidad y voz | | ✓ | ✓ |
+
+## 💾 Copias de seguridad (familia)
+
+Ajustes → Copias:
+
+- **Exportar** todos los perfiles o solo el actual (JSON con fotos y audios; sin los PIN). El archivo no está cifrado: guárdalo en un lugar privado.
+- **Importar**: se valida el archivo (formato, tamaño máximo 60 MB, cada imagen y audio). Se puede **añadir como perfiles nuevos** o **reemplazar todo**. También acepta copias de la versión anterior.
+- **Copias internas automáticas**: una al día y antes de eliminar perfiles, importar o restablecer (se guardan las 4 últimas). Se restauran desde la misma pantalla. No sirven si se desinstala la app o se pierde el dispositivo: para eso, exporta.

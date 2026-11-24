@@ -1,0 +1,87 @@
+// Puente con funciones nativas de Android (Capacitor). En navegador se usan alternativas web.
+const Cap = () => window.Capacitor;
+export const isNative = () => !!Cap()?.isNativePlatform?.();
+export function plugin(name) {
+  const c = Cap(); if (!c) return null;
+  if (!isNative()) return null;
+  try { return c.Plugins?.[name] || (c.registerPlugin ? c.registerPlugin(name) : null); } catch { return null; }
+}
+export function hasPlugin(name) {
+  const c = Cap(); return !!(c && isNative() && (c.isPluginAvailable ? c.isPluginAvailable(name) : c.Plugins?.[name]));
+}
+
+// Guardar/compartir un archivo. En Android se escribe en caché y se abre el menú «Compartir»
+// (permite guardarlo en Drive, Archivos, correo, etc.). En navegador se descarga.
+export async function saveFile(filename, text, mime = 'application/json') {
+  if (isNative() && hasPlugin('Filesystem') && hasPlugin('Share')) {
+    const fs = plugin('Filesystem'), share = plugin('Share');
+    const res = await fs.writeFile({ path: filename, data: text, directory: 'CACHE', encoding: 'utf8' });
+    await share.share({ title: filename, url: res.uri, dialogTitle: 'Guardar o enviar ' + filename });
+    return 'shared';
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'downloaded';
+}
+export async function shareText(text) {
+  if (isNative() && hasPlugin('Share')) { await plugin('Share').share({ text }); return true; }
+  if (navigator.share) { await navigator.share({ text }); return true; }
+  return false;
+}
+
+// Recordatorios: notificaciones locales en Android. En navegador solo avisos dentro de la app.
+export const notifications = {
+  available: () => isNative() && hasPlugin('LocalNotifications'),
+  async ensurePermission() {
+    if (!this.available()) return false;
+    const ln = plugin('LocalNotifications');
+    let p = await ln.checkPermissions();
+    if (p.display !== 'granted') p = await ln.requestPermissions();
+    return p.display === 'granted';
+  },
+  // Programa recordatorios semanales para las actividades de la agenda con aviso activado.
+  // groups: [{name, items}] — uno por perfil, para que cada persona reciba sus recordatorios.
+  async sync(groups) {
+    if (!this.available()) return { ok: false, reason: 'no-native' };
+    const ln = plugin('LocalNotifications');
+    const pending = await ln.getPending();
+    if (pending.notifications?.length) await ln.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    const list = [];
+    let nid = 1000;
+    for (const { name: profileName, items } of groups) for (const it of items) {
+      if (!it.reminder || !it.time) continue;
+      const [hour, minute] = it.time.split(':').map(Number);
+      const days = it.days.length ? it.days : [];
+      if (it.date && !days.length) {
+        const at = new Date(it.date + 'T' + it.time + ':00');
+        if (at > new Date()) list.push({ id: nid++, title: 'PICTOMARU · ' + profileName, body: it.emoji + ' ' + it.title, schedule: { at, allowWhileIdle: true } });
+        continue;
+      }
+      for (const d of days) list.push({ id: nid++, title: 'PICTOMARU · ' + profileName, body: it.emoji + ' ' + it.title,
+        schedule: { on: { weekday: d + 1, hour, minute }, allowWhileIdle: true } });
+      if (list.length > 60) break;
+    }
+    if (!list.length) return { ok: true, count: 0 };
+    if (!(await this.ensurePermission())) return { ok: false, reason: 'permission' };
+    await ln.schedule({ notifications: list });
+    return { ok: true, count: list.length };
+  }
+};
+
+export function vibrate(ms = 30) {
+  try { if (isNative() && hasPlugin('Haptics')) plugin('Haptics').impact({ style: 'LIGHT' }); else navigator.vibrate?.(ms); } catch { /* opcional */ }
+}
+export function keepAwake(on) {
+  // Mantiene la pantalla encendida durante temporizadores si el navegador lo permite.
+  try {
+    if (on && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(l => (keepAwake.lock = l)).catch(() => {});
+    else keepAwake.lock?.release?.();
+  } catch { /* opcional */ }
+}
+export function onBackButton(fn) {
+  if (isNative() && hasPlugin('App')) plugin('App').addListener('backButton', fn);
+}
+export function minimizeApp() {
+  try { if (isNative() && hasPlugin('App')) plugin('App').minimizeApp(); } catch { /* opcional */ }
+}

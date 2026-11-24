@@ -1,0 +1,46 @@
+import { h, todayKey } from '../core/ui.js';
+import { store } from '../core/store.js';
+import { auth } from '../core/auth.js';
+import { pictoImage } from '../core/picto.js';
+import { todayItems } from './agenda.js';
+
+const tile = (href, icon, title, sub, color, extra = '') =>
+  h('a', { class: 'tile ' + extra, href: '#/' + href, style: { '--c': color } },
+    h('span', { class: 'ti', 'aria-hidden': 'true', text: icon }), h('span', {}, h('strong', { text: title }), h('br'), h('small', { text: sub })));
+
+export function render(root) {
+  const p = store.profile, s = store.settings;
+  const hour = new Date().getHours();
+  const greet = hour < 13 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
+  root.append(h('div', { class: 'hello' }, h('span', { class: 'avatar big', 'aria-hidden': 'true', text: p.avatar }),
+    h('div', {}, h('h1', { class: 'page-title', tabindex: '-1', text: greet + ', ' + p.name }), h('p', { class: 'muted', text: new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) }))));
+
+  // Próxima actividad de la agenda.
+  const items = todayItems();
+  const done = new Set(store.data.agendaDone[todayKey()] || []);
+  const now = new Date().toTimeString().slice(0, 5);
+  const next = items.find(i => !done.has(i.id) && (!i.time || i.time >= now)) || items.find(i => !done.has(i.id));
+  if (next) root.append(h('a', { class: 'card next-up', href: '#/agenda', style: { textDecoration: 'none', color: 'inherit' } },
+    h('span', { style: { width: '72px', height: '72px', display: 'block' } }, pictoImage(next)),
+    h('div', {}, h('small', { class: 'muted', text: 'Ahora o a continuación' }), h('div', {}, h('strong', { style: { fontSize: '1.3rem' }, text: next.title })), h('span', { class: 'agenda-time', text: next.time || 'Sin hora' }))));
+
+  root.append(h('div', { class: 'tiles' },
+    tile('communicate', '💬', 'Comunicar', 'Pictogramas y voz', 'var(--brand)', 'hero'),
+    tile('help', '🆘', 'Pedir ayuda', 'Mensajes urgentes', 'var(--red)'),
+    tile('agenda', '📅', 'Agenda', 'Mi día y mi semana', 'var(--blue)'),
+    tile('routines', '🪜', 'Rutinas', 'Paso a paso', 'var(--green)'),
+    tile('emotions', '😊', 'Emociones', 'Cómo me siento', 'var(--orange)'),
+    tile('games', '🧩', 'Juegos', 'Memoria, parejas, orden', 'var(--purple)'),
+    tile('timer', '⏳', 'Temporizador', 'Tiempo visual', 'var(--blue)'),
+    tile('stories', '📖', 'Historias sociales', 'Saber qué va a pasar', 'var(--green)'),
+    tile('practice', '🛒', 'Practicar', 'Situaciones reales', 'var(--orange)'),
+    tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)')
+  ));
+  root.append(h('h2', { class: 'section-title', text: 'Familia y profesionales' }),
+    h('div', { class: 'tiles' },
+      tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
+      tile('profiles', '👥', 'Perfiles', store.meta.profiles.length + ' en este dispositivo', 'var(--blue)'),
+      tile('settings', '⚙️', 'Ajustes', 'Accesibilidad, voz, PIN y copias', 'var(--muted)')),
+    !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : null);
+  void s;
+}

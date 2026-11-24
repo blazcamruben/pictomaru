@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="PICTOMARU: comunicación aumentativa con pictogramas, rutinas, emociones y aprendizaje.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://static.arasaac.org; media-src 'self' data: blob:; connect-src 'self' https://api.arasaac.org https://static.arasaac.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/app.css">
+  <title>PICTOMARU</title>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="topbar">
+    <button id="back-btn" class="icon-btn" type="button" aria-label="Volver" hidden>←</button>
+    <button id="home-btn" class="brand" type="button" aria-label="Ir al inicio">
+      <img src="icon.svg" alt="" width="36" height="36"><span class="brand-name">PICTOMARU</span>
+    </button>
+    <span id="screen-title" class="screen-title" tabindex="-1"></span>
+    <div class="topbar-right">
+      <button id="role-btn" class="role-btn" type="button">🔒</button>
+      <button id="profile-chip" class="profile-chip" type="button"></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="loading" role="status">Cargando PICTOMARU…</div>
+  </main>
+  <button id="scan-bar" class="scan-bar" type="button" hidden data-noscan>Pulsa aquí o Espacio para elegir</button>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <footer class="appfoot"><span id="app-version"></span> · Pictogramas: ARASAAC (CC BY-NC-SA)</footer>
+  <noscript>PICTOMARU necesita JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,19 +1,61 @@
 # PICTOMARU
 
-Aplicación inclusiva de comunicación aumentativa y alternativa (CAA) para tablets Android.
+**Cada imagen, una voz.** Aplicación de comunicación aumentativa y alternativa (CAA) para Android y navegador, pensada para niños, adolescentes, adultos y personas mayores con distintas necesidades de comunicación, aprendizaje y autonomía.
 
-## Objetivos
-- Comunicación mediante pictogramas y síntesis de voz en español.
-- Agendas visuales, rutinas y actividades de autonomía.
-- Perfiles adaptables a cada persona, con diferentes tamaños de cuadrícula y necesidades de accesibilidad.
-- Funcionamiento sin conexión, con sincronización opcional futura.
-- Privacidad y control de acceso para familiares y profesionales.
+Todo funciona en el propio dispositivo, sin cuentas ni servidores. Los datos de cada persona se guardan por separado.
 
-## Estado
-Proyecto inicial. Aún no hay una APK compilada.
+## Descargar la APK
 
-## Recursos
-Se evaluará el uso de pictogramas de ARASAAC y componentes de código abierto, respetando sus licencias y atribuciones.
+| Qué | Dónde |
+|---|---|
+| APK de pruebas (depuración), última de `main` | [Releases → «apk-pruebas»](https://github.com/blazcamruben/pictomaru/releases/tag/apk-pruebas) |
+| APK de cualquier rama o PR | Actions → «Pruebas y APK de depuración» → artefacto `PICTOMARU-apk-debug` |
+| Versión de publicación (firmada si hay clave) | Actions → «Versión de publicación (release)», o al crear una etiqueta `v*` |
 
-## Principios
-Diseño respetuoso, accesible, no infantilizante y configurable para niños y adultos.
+La APK de depuración sirve para probar en tablets y móviles. **No es la versión para distribuir**: ver [docs/PUBLICACION.md](docs/PUBLICACION.md).
+
+## Módulos
+
+| Módulo | Qué incluye |
+|---|---|
+| 💬 Comunicar | Tablero de pictogramas ARASAAC por categorías, frase con voz, sugerencias según el uso, frases favoritas, compartir, modo sencillo, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
+| 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
+| 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor |
+| ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
+| 🧩 Juegos | Memoria, asociación y secuencias; 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
+| 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |
+| 📖 Historias sociales | Lectura página a página con voz; creación con fotos o pictogramas |
+| 🛒 Practicar | Situaciones reales con opciones y refuerzo |
+| 🆘 Pedir ayuda | Mensajes grandes con voz para enseñar a otra persona y compartir (no avisa automáticamente; no sustituye al 112) |
+| ↔️ Elegir | Tablero de 2–4 opciones |
+| 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, evolución semanal, informes HTML/TXT/CSV |
+| 👥 Perfiles | Hasta 20 personas por dispositivo, preajustes por edad, datos totalmente separados |
+| ⚙️ Ajustes | Accesibilidad, voz, roles y PIN, copias de seguridad |
+
+**Roles:** usuario (uso diario), familia (edita contenidos, perfiles y copias) y profesional (objetivos, evaluación e informes), con PIN guardado como hash PBKDF2 y bloqueo tras intentos fallidos.
+
+**Accesibilidad:** botones grandes, tamaño de texto ajustable, alto contraste, tema oscuro, menos animaciones, pulsación mantenida contra toques accidentales, barrido para pulsadores, nombres accesibles para TalkBack, diseño para tablet y móvil.
+
+## Documentación
+
+- [Instalación y compilación](docs/INSTALACION.md)
+- [Guía de uso](docs/USO.md)
+- [Informe de pruebas y limitaciones](docs/INFORME_PRUEBAS.md)
+- [Publicación y firma](docs/PUBLICACION.md)
+- [Cambios respecto a la versión anterior y migración de datos](docs/MIGRACION.md)
+- [Colaboración entre agentes](COLABORACION.md)
+
+## Desarrollo rápido
+
+```bash
+npm run serve          # abre http://localhost:8080 (app web desde src/)
+npm run check          # comprobaciones estáticas
+npm test               # pruebas unitarias
+npm run android:prepare && npm run test:e2e   # pruebas de extremo a extremo en Chrome
+```
+
+## Créditos y licencias
+
+Pictogramas: los símbolos pictográficos utilizados son propiedad del Gobierno de Aragón y han sido creados por Sergio Palao para [ARASAAC](https://arasaac.org), que los distribuye bajo licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Por esta licencia, PICTOMARU no puede usarse con fines comerciales mientras incluya pictogramas ARASAAC.
+
+PICTOMARU es una herramienta de apoyo; no es un producto sanitario ni sustituye la valoración profesional.

@@ -1,0 +1,394 @@
+"""Pruebas de extremo a extremo de PICTOMARU en Chrome sin interfaz (Playwright).
+
+Uso:  npm run android:prepare  (genera www/)
+      python3 tests/e2e/run_e2e.py [--chrome /ruta/chrome] [--out tests/e2e/resultados]
+Sirve www/ en localhost, ejecuta los flujos principales y escribe resultados.json y capturas.
+"""
+import asyncio, json, os, sys, threading, functools, http.server, socketserver, time, argparse, traceback
+from playwright.async_api import async_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+ap = argparse.ArgumentParser()
+ap.add_argument('--chrome', default=os.environ.get('CHROME_PATH', '/usr/bin/google-chrome'))
+ap.add_argument('--out', default=os.path.join(ROOT, 'tests', 'e2e', 'resultados'))
+ap.add_argument('--dir', default=os.path.join(ROOT, 'www'))
+args = ap.parse_args()
+os.makedirs(args.out, exist_ok=True)
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=args.dir))
+PORT = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = f'http://localhost:{PORT}/index.html'
+
+results = []
+CURRENT = {}
+def record(name, ok, detail=''):
+    results.append({'prueba': name, 'ok': bool(ok), 'detalle': detail})
+    print(('✔ ' if ok else '✘ ') + name + (' — ' + detail if detail else ''))
+
+async def new_page(browser, viewport=(1100, 820), init_script=None):
+    ctx = await browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, accept_downloads=True, locale='es-ES')
+    if init_script: await ctx.add_init_script(init_script)
+    page = await ctx.new_page()
+    page.errors = []
+    page.on('pageerror', lambda e: page.errors.append(str(e)))
+    page.on('console', lambda m: page.errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+    # Sin voz en el entorno de pruebas: se registra lo que se habría dicho.
+    await ctx.add_init_script("window.__spoken=[];window.speechSynthesis&&(speechSynthesis.speak=u=>__spoken.push(u.text));")
+    await page.goto(BASE)
+    await page.wait_for_selector('.tiles, .sentence-bar', timeout=10000)
+    return ctx, page
+
+async def go(page, route):
+    await page.evaluate(f"location.hash='#/{route}'")
+    await page.wait_for_timeout(350)
+
+async def unlock_family_no_pin(page):
+    btn = page.get_by_role('button', name='Entrar como familia')
+    if await btn.count(): await btn.click(); await page.wait_for_timeout(200)
+
+async def shot(page, name):
+    await page.screenshot(path=os.path.join(args.out, name + '.png'))
+
+async def step(name, coro):
+    try:
+        r = await coro
+        if r is None or r is True: record(name, True)
+        elif isinstance(r, tuple): record(name, r[0], r[1])
+        else: record(name, bool(r))
+    except Exception as e:
+        try: await CURRENT['page'].screenshot(path=os.path.join(args.out, 'fallo-' + str(len(results)) + '.png'))
+        except Exception: pass
+        record(name, False, (str(e).splitlines() or ['error'])[0][:300])
+        traceback.print_exc()
+
+async def main():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox'])
+        ctx, page = await new_page(browser)
+        CURRENT['page'] = page
+
+        async def t_boot():
+            await shot(page, '01-inicio')
+            n = await page.locator('.tiles a.tile').count()
+            prof = await page.locator('#profile-chip').inner_text()
+            return n >= 12 and 'Principal' in prof, f'{n} accesos, perfil {prof.strip()}'
+        await step('Arranque: crea perfil inicial y muestra el inicio', t_boot())
+
+        async def t_comm():
+            await go(page, 'communicate')
+            await page.get_by_role('button', name='Quiero', exact=False).first.click()
+            await page.get_by_role('tab', name='Comida').click()
+            await page.locator('#board .picto', has_text='Agua').first.click()
+            words = await page.locator('.sentence .sword').count()
+            await page.get_by_role('button', name='Decir la frase').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '02-comunicar-frase')
+            return words == 2 and spoken == 'Quiero Agua', f'palabras={words}, voz="{spoken}"'
+        await step('Comunicador: formar frase con pictogramas y decirla', t_comm())
+
+        async def t_fav():
+            await page.get_by_role('button', name='Guardar la frase como favorita').click()
+            await page.wait_for_timeout(200)
+            fav = await page.locator('.fav-row .btn').count()
+            await page.get_by_role('button', name='Borrar la última palabra').click()
+            words = await page.locator('.sentence .sword').count()
+            return fav == 1 and words == 1, f'favoritas={fav}, palabras tras borrar={words}'
+        await step('Comunicador: frase favorita y borrar última palabra', t_fav())
+
+        async def t_suggest():
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.get_by_role('tab', name='Básico').click()
+            await page.locator('#board .picto', has_text='Quiero').first.click()
+            chips = await page.locator('.suggest .chip').all_inner_texts()
+            return any('Agua' in c for c in chips), 'sugerencias: ' + ', '.join(c.strip() for c in chips[:5])
+        await step('Sugerencias inteligentes: predice la siguiente palabra usada antes', t_suggest())
+
+        async def t_edit_board():
+            await page.get_by_role('button', name='✏️ Editar tablero').click()
+            await unlock_family_no_pin(page)
+            await page.locator('#board .picto.add').click()
+            await page.locator('dialog input[name=label]').fill('Pizza')
+            await page.locator('dialog input[name=text]').fill('Quiero pizza')
+            await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(200)
+            await page.get_by_role('button', name='✓ Terminar edición').click()
+            await page.locator('#board .picto', has_text='Pizza').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            return spoken == 'Quiero pizza', f'voz="{spoken}"'
+        await step('Editor de tablero: añadir pictograma personalizado (modo familia)', t_edit_board())
+
+        async def t_persist():
+            await page.wait_for_timeout(400)
+            await page.reload(); await page.wait_for_selector('.sentence-bar, .tiles')
+            await go(page, 'communicate')
+            await page.get_by_role('tab', name='Básico').click()
+            has = await page.locator('#board .picto', has_text='Pizza').count()
+            fav = await page.locator('.fav-row .btn').count()
+            return has == 1 and fav == 1, f'pizza={has}, favoritas={fav}'
+        await step('Persistencia tras recargar (IndexedDB)', t_persist())
+
+        async def t_profiles():
+            await go(page, 'profiles')
+            await page.get_by_role('button', name='➕ Nuevo perfil').click()
+            await unlock_family_no_pin(page)
+            await page.locator('dialog input[name=n]').fill('Ana')
+            await page.locator('dialog select').select_option('infantil')
+            await page.locator('dialog button[type=submit]').click()
+            await page.get_by_role('button', name='Usar ahora').click()
+            await page.wait_for_timeout(400)
+            chip = await page.locator('#profile-chip').inner_text()
+            cols = await page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--cols').trim()")
+            await go(page, 'communicate')
+            fav = await page.locator('.fav-row .btn').count()
+            await page.get_by_role('tab', name='Básico').click()
+            pizza = await page.locator('#board .picto', has_text='Pizza').count()
+            return 'Ana' in chip and cols == '3' and fav == 0 and pizza == 0, f'perfil={chip.strip()}, columnas={cols}, favoritas={fav}, pizza={pizza}'
+        await step('Perfiles: crear perfil infantil y separación real de datos', t_profiles())
+
+        async def t_switch_back():
+            await page.locator('#profile-chip').click()
+            await page.locator('dialog .profile-card', has_text='Principal').click()
+            await page.wait_for_timeout(400)
+            await go(page, 'communicate')
+            fav = await page.locator('.fav-row .btn').count()
+            return fav == 1, f'favoritas de Principal={fav}'
+        await step('Perfiles: volver al perfil principal conserva sus datos', t_switch_back())
+
+        async def t_pin():
+            await go(page, 'settings')
+            await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='🔐 Roles y PIN').click()
+            await page.locator('.list-item', has_text='PIN de Familia').get_by_role('button', name='Crear').click()
+            pins = page.locator('dialog input[type=password]')
+            await pins.nth(0).fill('2468'); await pins.nth(1).fill('2468')
+            await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(500)
+            stored = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(JSON.stringify(t.result.pins))}})")
+            await page.locator('#role-btn').click()  # salir a modo usuario
+            await go(page, 'panel')
+            await page.locator('dialog input.pin-input').fill('1111'); await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(600)
+            err = await page.locator('dialog .error').inner_text()
+            await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(800)
+            on_panel = await page.locator('main[data-screen=panel]').count()
+            return '2468' not in stored and 'hash' in stored and 'incorrecto' in err and on_panel == 1, f'PIN guardado como hash={"hash" in stored and "2468" not in stored}, error="{err}", panel={on_panel}'
+        await step('Roles: PIN de familia (hash PBKDF2), rechazo de PIN incorrecto y acceso', t_pin())
+
+        async def t_goals():
+            await page.get_by_role('button', name='➕ Nuevo objetivo').click()
+            await page.locator('dialog input[name=t]').fill('Pedir ayuda con pictograma')
+            await page.locator('dialog input[name=c]').fill('4 de 5 ocasiones')
+            await page.locator('dialog button[type=submit]').click()
+            await page.get_by_role('button', name='Con apoyo').click()
+            await page.locator('dialog input[name=n]').fill('En el patio')
+            await page.locator('dialog button[type=submit]').click()
+            await page.get_by_role('button', name='Conseguido', exact=True).click()
+            await page.locator('dialog button[type=submit]').click()
+            await page.wait_for_timeout(200)
+            txt = await page.locator('main article.card').first.inner_text()
+            await page.get_by_role('tab', name='📝 Observaciones').click()
+            await page.get_by_label('Nueva observación').fill('Ha usado el comunicador en el comedor.')
+            await page.get_by_role('button', name='Guardar observación').click()
+            await page.get_by_role('tab', name='🖨️ Informe').click()
+            rep = await page.locator('#report-preview').inner_text()
+            await shot(page, '03-panel-informe')
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='📊 Registros (CSV)').click()
+            d = await dl.value; path = await d.path(); csv = open(path, encoding='utf-8-sig').read()
+            ok = '2 registros' in txt and 'Pedir ayuda con pictograma' in rep and 'comedor' in rep and 'Con apoyo' in csv
+            return ok, f'objetivo con 2 registros, informe y CSV ({len(csv.splitlines())} líneas)'
+        await step('Panel profesional: objetivos, registros, observaciones, informe y CSV', t_goals())
+
+        async def t_lockout():
+            await page.locator('#role-btn').click()
+            await go(page, 'settings')
+            for i in range(5):
+                await page.locator('dialog input.pin-input').fill('0000'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(450)
+            await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(300)
+            err = await page.locator('dialog .error').inner_text()
+            await page.locator('dialog').get_by_role('button', name='Cancelar').click()
+            return 'Demasiados intentos' in err, err
+        await step('Seguridad: bloqueo temporal tras 5 PIN incorrectos', t_lockout())
+
+        async def t_agenda():
+            await go(page, 'agenda')
+            await page.locator('.agenda-item').first.get_by_role('button', name='✓ Hecho').click()
+            await page.wait_for_timeout(300)
+            label = await page.locator('p.muted', has_text=' hechas').first.inner_text()
+            await page.get_by_role('tab', name='🗓️ Semana').click()
+            days = await page.locator('.week-day').count()
+            await shot(page, '04-agenda-semana')
+            return '1 de' in label and days == 7, f'{label}; días en vista semanal={days}'
+        await step('Agenda visual: marcar actividad hecha y vista semanal', t_agenda())
+
+        async def t_routine():
+            await go(page, 'routines/play/r-manos')
+            for i in range(7):
+                await page.locator('.player .btn.primary').click(); await page.wait_for_timeout(120)
+            done = await page.locator('.player', has_text='Rutina terminada').count()
+            await shot(page, '05-rutina-terminada')
+            logged = await page.evaluate("1")
+            return done == 1, 'rutina de 7 pasos completada'
+        await step('Rutinas: reproducir rutina paso a paso hasta el final', t_routine())
+
+        async def t_timer():
+            await go(page, 'timer')
+            await page.get_by_role('button', name='1 min').click()
+            t = await page.locator('.timer-ring .t').inner_text()
+            await page.get_by_role('button', name='▶ Empezar').click(); await page.wait_for_timeout(1300)
+            t2 = await page.locator('.timer-ring .t').inner_text()
+            return t == '1:00' and t2 in ('0:59', '0:58'), f'{t} → {t2}'
+        await step('Temporizador visual: cuenta atrás', t_timer())
+
+        async def t_games():
+            await go(page, 'games/match')
+            target = (await page.locator('.player .btn.big').inner_text()).replace('🔊', '').strip()
+            await page.locator('.choice-grid .picto', has_text=target).first.click()
+            fb = await page.locator('.feedback').inner_text()
+            await go(page, 'games/memory')
+            cards = await page.locator('.mcard').count()
+            await shot(page, '06-juego-memoria')
+            stars = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.get('p:'+m.result.active);g.onsuccess=()=>r(g.result.games.stars)}}})")
+            return 'Correcto' in fb and cards == 6 and stars >= 2, f'asociación="{fb}", cartas memoria nivel 1={cards}, estrellas={stars}'
+        await step('Juegos: asociación con refuerzo y memoria por niveles', t_games())
+
+        async def t_seq():
+            await go(page, 'games/sequence')
+            await page.wait_for_timeout(200)
+            slots = await page.locator('.seq-slot').all_inner_texts()
+            for s in slots:
+                name = s.split('. ', 1)[1].strip() if '. ' in s else s
+                await page.locator('.choice-grid .picto', has_text=name).first.click(); await page.wait_for_timeout(120)
+            fb = await page.locator('.feedback').inner_text()
+            return 'correcta' in fb, fb
+        await step('Juegos: secuencias usando las rutinas del perfil', t_seq())
+
+        async def t_emotions():
+            await go(page, 'emotions')
+            await page.get_by_role('button', name='Triste').click()
+            await page.get_by_role('radio', name='Mal', exact=True).click()
+            await page.get_by_role('button', name='Necesito un abrazo').click()
+            await page.get_by_role('button', name='💾 Guardar en mi diario').click()
+            await page.wait_for_timeout(300)
+            tab = await page.locator('[role=tab][aria-selected=true]').inner_text()
+            await page.get_by_role('tab', name='📔 Mi diario').click()
+            entry = await page.locator('.list-item').first.inner_text()
+            await shot(page, '07-diario-emocional')
+            return 'Calmarme' in tab and 'Triste' in entry, f'tras nivel alto abre "{tab.strip()}"; diario: {entry.splitlines()[1] if len(entry.splitlines())>1 else entry}'
+        await step('Emociones: termómetro, diario y propuesta de autorregulación', t_emotions())
+
+        async def t_story_help():
+            await go(page, 'stories/read/st-turno')
+            for i in range(4): await page.locator('.story-page .btn.primary').click(); await page.wait_for_timeout(100)
+            await go(page, 'help')
+            await page.get_by_role('button', name='Me he perdido', exact=False).click()
+            msg = await page.locator('.help-message').inner_text()
+            await go(page, 'practice/pan')
+            for i in range(4):
+                await page.locator('.player .btn.big').first.click(); await page.wait_for_timeout(1500)
+            fin = await page.locator('.player', has_text='Has practicado').count()
+            return 'perdido' in msg and fin == 1, f'mensaje="{msg}", práctica completada={fin}'
+        await step('Historias sociales, pedir ayuda y practicar situaciones', t_story_help())
+
+        async def t_backup():
+            await go(page, 'settings')
+            await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
+            if (await page.locator('dialog .error').count()) and (await page.locator('dialog .error').inner_text()).strip():
+                await page.wait_for_timeout(61000)
+                await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
+            await page.get_by_role('tab', name='💾 Copias').click()
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='💾 Exportar todos los perfiles').click()
+            d = await dl.value; path = await d.path(); data = json.load(open(path))
+            names = [p['meta']['name'] for p in data['profiles']]
+            pins_leak = 'pins' in json.dumps(data)
+            # Archivo no válido
+            bad = os.path.join(args.out, 'copia-invalida.json'); open(bad, 'w').write('{"format":"otra"}')
+            await page.set_input_files('#imp-file', bad); await page.wait_for_timeout(300)
+            toast = await page.locator('#toast').inner_text()
+            # Restablecer y restaurar desde el archivo exportado
+            await page.get_by_role('button', name='⚠️ Restablecer la aplicación').click()
+            await page.get_by_role('button', name='Continuar').click(); await page.get_by_role('button', name='Borrar todo').click()
+            await page.wait_for_timeout(800)
+            after_reset = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(t.result.profiles.map(p=>p.name))}})")
+            await go(page, 'settings'); await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='💾 Copias').click()
+            await page.set_input_files('#imp-file', path); await page.wait_for_timeout(400)
+            await page.get_by_role('button', name='Reemplazar todo').click(); await page.get_by_role('button', name='Reemplazar').click()
+            await page.wait_for_timeout(900)
+            restored = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(t.result.profiles.map(p=>p.name))}})")
+            await go(page, 'panel')
+            goal = await page.locator('main', has_text='Pedir ayuda con pictograma').count()
+            snaps = await page.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').getAllKeys();t.onsuccess=()=>r(t.result.filter(k=>String(k).startsWith('snap:')).length)}})")
+            ok = set(names) == {'Principal', 'Ana'} and not pins_leak and 'No es una copia' in toast and after_reset == ['Principal'] and set(restored) == {'Principal', 'Ana'} and goal == 1 and snaps >= 2
+            return ok, f'exportados={names}, PIN en copia={pins_leak}, inválida="{toast}", tras reset={after_reset}, restaurados={restored}, objetivo recuperado={goal}, copias internas={snaps}'
+        await step('Copias: exportar, rechazar archivo inválido, restablecer e importar', t_backup())
+
+        async def t_a11y():
+            await go(page, 'communicate')
+            unnamed = await page.evaluate("""[...document.querySelectorAll('button,a[href],input,select,textarea')].filter(e=>e.offsetParent!==null).filter(e=>{
+              const n=(e.getAttribute('aria-label')||e.textContent||'').trim()||e.labels?.[0]?.textContent?.trim()||e.getAttribute('placeholder');return !n}).map(e=>e.outerHTML.slice(0,80))""")
+            small = await page.evaluate("""[...document.querySelectorAll('main button')].filter(e=>e.offsetParent!==null).filter(e=>{const r=e.getBoundingClientRect();return r.height<40||r.width<40}).length""")
+            await go(page, 'settings'); await unlock_family_no_pin(page)
+            if await page.locator('dialog input.pin-input').count():
+                await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(600)
+            await page.get_by_role('tab', name='♿ Accesibilidad').click()
+            await page.locator('label.switch', has_text='Alto contraste').click()
+            contrast = await page.evaluate("document.documentElement.classList.contains('contrast')")
+            await go(page, 'communicate'); await shot(page, '08-alto-contraste')
+            return not unnamed and small == 0 and contrast, f'controles sin nombre={len(unnamed)} {unnamed[:2]}, botones <40px={small}, alto contraste={contrast}'
+        await step('Accesibilidad: nombres accesibles, tamaño táctil y alto contraste', t_a11y())
+
+        async def t_mobile():
+            c2, p2 = await new_page(browser, viewport=(390, 844))
+            await go(p2, 'communicate'); await shot(p2, '09-movil-comunicar')
+            overflow = await p2.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
+            await go(p2, 'home'); await shot(p2, '10-movil-inicio')
+            await c2.close()
+            return not overflow, f'desbordamiento horizontal={overflow}'
+        await step('Diseño adaptable: móvil 390 px sin desbordamiento', t_mobile())
+
+        async def t_offline():
+            await page.goto(BASE); await page.wait_for_timeout(1500)
+            await page.evaluate("navigator.serviceWorker.ready")
+            await page.reload(); await page.wait_for_timeout(800)
+            await ctx.set_offline(True)
+            await page.reload(); await page.wait_for_selector('.tiles, .sentence-bar', timeout=8000)
+            await go(page, 'games'); ok = await page.locator('.tile').count()
+            await ctx.set_offline(False)
+            return ok >= 3, 'la app web recarga y navega sin conexión'
+        await step('Sin conexión (PWA): recarga y navegación offline', t_offline())
+
+        async def t_legacy():
+            legacy = """if(!localStorage.getItem('__seeded')){localStorage.setItem('__seeded','1');
+              localStorage.setItem('pictomaru-favorites-v1',JSON.stringify(['Quiero salir']));
+              localStorage.setItem('pictomaru-custom-phrases-v1',JSON.stringify([{symbol:'🚲',label:'Bici',phrase:'Quiero montar en bici'}]));
+              localStorage.setItem('pictomaru-routines-v1',JSON.stringify([{name:'Ir al cole',steps:['Mochila','Abrigo'],minutes:5}]));
+              localStorage.setItem('pictomaru-profile-index-v1',JSON.stringify([{id:'leo1',name:'Leo'}]));
+              localStorage.setItem('pictomaru-profile-data:leo1:pictomaru-mood-v1',JSON.stringify({'2026-11-20':'Contento'}));}"""
+            c3, p3 = await new_page(browser, init_script=legacy)
+            await p3.wait_for_timeout(500)
+            names = await p3.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(t.result.profiles.map(p=>p.name))}})")
+            await go(p3, 'communicate')
+            bici = await p3.get_by_role('tab', name='Mis mensajes').count()
+            fav = await p3.locator('.fav-row .btn', has_text='Quiero salir').count()
+            await go(p3, 'routines'); rut = await p3.locator('main', has_text='Ir al cole').count()
+            await c3.close()
+            return names == ['Principal', 'Leo'] and bici == 1 and fav == 1 and rut == 1, f'perfiles migrados={names}, categoría Mis mensajes={bici}, favorita={fav}, rutina={rut}'
+        await step('Migración de datos de la versión anterior (localStorage)', t_legacy())
+
+        errs = [e for e in page.errors if 'ServiceWorker' not in e]
+        record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
+        await browser.close()
+    srv.shutdown()
+    passed = sum(r['ok'] for r in results)
+    summary = {'fecha': time.strftime('%Y-%m-%d %H:%M:%S'), 'navegador': 'Chrome sin interfaz (Playwright)', 'total': len(results), 'superadas': passed, 'resultados': results}
+    json.dump(summary, open(os.path.join(args.out, 'resultados.json'), 'w'), ensure_ascii=False, indent=2)
+    print(f'\n{passed}/{len(results)} pruebas superadas')
+    sys.exit(0 if passed == len(results) else 1)
+
+asyncio.run(main())
