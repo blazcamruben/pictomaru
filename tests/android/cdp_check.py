@@ -36,6 +36,7 @@ check('Guardar en IndexedDB y leerlo de nuevo',
 check('Navegar por todas las pantallas sin errores',
       f"(async()=>{{const errs=[]; window.addEventListener('error',e=>errs.push(e.message)); for (const s of ['agenda','routines','timer','games','games/memory','emotions','stories','practice','help','choices','profiles','home']) {{ location.hash='#/'+s; await {sleep(700)}; if(!document.querySelector('main').children.length) errs.push('vacía '+s) }} return errs}})()", lambda v: v == [])
 check('Copia cifrada (WebCrypto AES-GCM) en el WebView', "import('./js/core/crypto.js').then(async m=>{const e=await m.encryptText('{\"x\":1}','clave-de-prueba');return (await m.decryptText(JSON.parse(e),'clave-de-prueba'))==='{\"x\":1}'})")
+check('Asistente de primer uso se muestra', f"(async()=>{{location.hash='#/welcome'; await {sleep(1000)}; return document.querySelector('main h1')?.textContent}})()", lambda v: v == 'Bienvenido a PICTOMARU')
 check('Comunicador: teclado y predicción', f"(async()=>{{location.hash='#/communicate'; await {sleep(1200)}; document.querySelector('.quickbar .btn').click(); const t=document.querySelector('textarea'); t.value='quie'; t.dispatchEvent(new Event('input')); await {sleep(300)}; return [...document.querySelectorAll('[aria-label=\"Palabras sugeridas\"] .chip')].map(c=>c.textContent)}})()", lambda v: isinstance(v, list) and 'quiero' in v)
 ws.close()
 sys.exit(0 if ok_all else 1)
