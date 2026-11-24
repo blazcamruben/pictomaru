@@ -18,7 +18,7 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 
 | Módulo | Qué incluye |
 |---|---|
-| 💬 Comunicar | Tablero de pictogramas ARASAAC por categorías, frase con voz, sugerencias según el uso, frases favoritas, **buscador**, **teclado para escribir con predicción**, **respuesta rápida Sí/No**, compartir, modo sencillo, **tablero imprimible en papel**, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
+| 💬 Comunicar | **Vocabulario núcleo en posiciones fijas** (primera página y barra fija en todas las categorías), **colores Fitzgerald** por tipo de palabra, **lenguaje progresivo** por niveles sin mover posiciones, **conjugación básica** (yo + querer → «yo quiero»), **modo modelado** para el adulto; tablero de pictogramas ARASAAC por categorías, frase con voz, sugerencias según el uso, frases favoritas, **buscador**, **teclado para escribir con predicción**, **respuesta rápida Sí/No**, compartir, modo sencillo, **tablero imprimible en papel**, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
 | 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
@@ -45,6 +45,7 @@ Al abrir la app por primera vez, un **asistente** guía la configuración (perso
 - [Guía de uso](docs/USO.md)
 - [Informe de pruebas y limitaciones](docs/INFORME_PRUEBAS.md)
 - [Publicación y firma](docs/PUBLICACION.md)
+- [Revisión externa de Grok y estado de sus propuestas](docs/REVISION_GROK.md)
 - [Cambios respecto a la versión anterior y migración de datos](docs/MIGRACION.md)
 - [Colaboración entre agentes](COLABORACION.md)
 

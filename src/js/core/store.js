@@ -7,7 +7,7 @@ import { AGE_PRESETS } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();

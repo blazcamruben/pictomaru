@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.2.0 (24/11/2026) · a partir de la revisión de Grok (ver docs/REVISION_GROK.md)
+- Vocabulario núcleo (36 palabras) en posiciones fijas como primera página y barra núcleo fija en todas las categorías.
+- Colores Fitzgerald por tipo de palabra, con leyenda y opción de desactivar; tipo editable en cada pictograma.
+- Lenguaje progresivo: niveles 1-5 por pictograma y por perfil, conservando los huecos para no mover posiciones.
+- Conjugación básica del español tras pronombre (incluye negación y verbos tipo «gustar»).
+- Sugerencias que priorizan el vocabulario núcleo.
+- Modo modelado para el adulto.
+- Métricas de comunicación en Seguimiento y en el informe.
+
 ## 1.1.0 (24/11/2026)
 - Asistente de primer uso (persona usuaria, voz, PIN de familia, secciones).
 - Comunicar: buscador de pictogramas, teclado con predicción de palabras, respuesta rápida Sí/No, tablero imprimible en papel.

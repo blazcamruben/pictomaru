@@ -6,6 +6,7 @@ import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 import { MODULES } from '../core/validate.js';
+import { POS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
 
 let tab = 'accesibilidad';
@@ -56,7 +57,16 @@ export function render(root) {
       speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada, instala o activa un motor de voz en español en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Tablero' }), field('Tamaño de la cuadrícula', cols),
         field('Pantalla al abrir la app', select([['home', 'Inicio'], ['communicate', 'Comunicar directamente']], s.home, { onchange: e => set('home', e.target.value) })),
-        toggle('Modo sencillo (menos opciones en Comunicar)', s.simple, v => set('simple', v))));
+        toggle('Modo sencillo (menos opciones en Comunicar)', s.simple, v => set('simple', v))),
+      h('div', { class: 'card stack' }, h('h2', { text: 'Lenguaje y vocabulario núcleo' }),
+        h('p', { class: 'muted', text: 'Buenas prácticas de CAA: palabras núcleo siempre en el mismo sitio, colores por tipo de palabra y vocabulario que crece sin cambiar de posición.' }),
+        field('Nivel de lenguaje', select([[1, 'Nivel 1 · primeras palabras'], [2, 'Nivel 2'], [3, 'Nivel 3'], [4, 'Nivel 4'], [5, 'Nivel 5 · todo el vocabulario']], s.langLevel, { onchange: e => set('langLevel', Number(e.target.value)) }),
+          'Muestra solo las palabras hasta ese nivel. Al subir de nivel aparecen nuevas palabras en huecos que ya estaban reservados.'),
+        toggle('Conservar los huecos de las palabras ocultas (recomendado)', s.keepSlots, v => set('keepSlots', v)),
+        toggle('Barra núcleo fija en todas las categorías', s.coreBar, v => set('coreBar', v)),
+        toggle('Colores por tipo de palabra (Fitzgerald)', s.fitzgerald, v => set('fitzgerald', v)),
+        h('div', { class: 'fz-legend', 'aria-label': 'Leyenda de colores' }, Object.values(POS).map(p => h('span', {}, h('i', { style: { background: p.color } }), p.label))),
+        toggle('Conjugar verbos tras «yo», «tú»… (yo + querer → yo quiero)', s.conjugate, v => set('conjugate', v))));
   }
   function roles() {
     const box = h('div', { class: 'card stack' }, h('h2', { text: 'Roles' }),

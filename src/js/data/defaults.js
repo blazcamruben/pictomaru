@@ -1,10 +1,42 @@
 // Contenido inicial. "kw" es la palabra clave usada para obtener el pictograma ARASAAC
 // (descargado durante la compilación o al pulsar «Descargar pictogramas»). Emoji = alternativa sin imagen.
-const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label })) });
+// Tipo de palabra por defecto de cada categoría (para los colores Fitzgerald).
+const CAT_POS = { basico: 'social', necesidades: 'social', emociones: 'adjetivo', personas: 'persona', acciones: 'verbo', lugares: 'sustantivo', comida: 'sustantivo', social: 'social' };
+const BASIC_POS = { 'Sí': 'social', 'No': 'negacion', 'Quiero': 'verbo', 'No quiero': 'negacion', 'Más': 'adverbio', 'Yo': 'persona', 'Tú': 'persona', 'Me gusta': 'verbo', 'No me gusta': 'negacion' };
+const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label,
+  pos: (id === 'basico' && BASIC_POS[label]) || CAT_POS[id] || '' })) });
+
+// Vocabulario núcleo: palabras de alta frecuencia en posiciones FIJAS (planificación motora).
+// level = nivel de lenguaje a partir del cual se muestra (lenguaje progresivo); pinned = aparece en la barra núcleo de todas las páginas.
+// Los verbos van en infinitivo: la frase se conjuga sola tras un pronombre (yo + querer → «yo quiero»).
+export function defaultCore() {
+  const W = (label, emoji, pos, level, pinned = false, kw, text) => ({ id: 'nucleo-' + slug(label), label, emoji, pos, level, pinned, kw: kw || label.toLowerCase(), text: text || label.toLowerCase() });
+  return { id: 'nucleo', name: 'Núcleo', emoji: '🎯', core: true, items: [
+    W('Yo', '🙋', 'persona', 1, true), W('Querer', '🤲', 'verbo', 1, true, 'querer'), W('Más', '➕', 'adverbio', 1, true, 'más'), W('No', '🚫', 'negacion', 1, true, 'no'),
+    W('Ayudar', '🆘', 'verbo', 1, true, 'ayudar'), W('Parar', '✋', 'verbo', 1, true, 'parar'),
+    W('Tú', '👉', 'persona', 2), W('Ir', '🚶', 'verbo', 2, false, 'ir'), W('Gustar', '😍', 'verbo', 2, false, 'gustar'), W('Comer', '🍽️', 'verbo', 2, false, 'comer'),
+    W('Beber', '🥤', 'verbo', 2, false, 'beber'), W('Jugar', '🎲', 'verbo', 2, false, 'jugar'),
+    W('Sí', '👍', 'social', 1, false, 'sí'), W('Otra vez', '🔁', 'adverbio', 2, false, 'otra vez'), W('Eso', '👇', 'determinante', 2, false, 'eso'), W('Bien', '👌', 'adjetivo', 2, false, 'bien'),
+    W('Mal', '👎', 'adjetivo', 2, false, 'mal'), W('Tener', '🫴', 'verbo', 3, false, 'tener'),
+    W('Hacer', '🛠️', 'verbo', 3, false, 'hacer'), W('Estar', '📍', 'verbo', 3, false, 'estar'), W('Ver', '👀', 'verbo', 3, false, 'ver'), W('Qué', '❓', 'pregunta', 3, false, 'qué', '¿qué?'),
+    W('Dónde', '🗺️', 'pregunta', 3, false, 'dónde', '¿dónde?'), W('Aquí', '📌', 'adverbio', 3, false, 'aquí'),
+    W('Él', '👦', 'persona', 4, false, 'él'), W('Ella', '👧', 'persona', 4, false, 'ella'), W('Nosotros', '👫', 'persona', 4, false, 'nosotros'), W('Poder', '💪', 'verbo', 4, false, 'poder'),
+    W('Necesitar', '❗', 'verbo', 4, false, 'necesitar'), W('Terminar', '🏁', 'verbo', 4, false, 'terminar'), W('Grande', '🐘', 'adjetivo', 5, false, 'grande'), W('Pequeño', '🐭', 'adjetivo', 5, false, 'pequeño'),
+    W('Cuándo', '⏰', 'pregunta', 5, false, 'cuándo', '¿cuándo?'), W('Quién', '🧑', 'pregunta', 5, false, 'quién', '¿quién?'), W('Y', '➕', 'conector', 5, false, 'y'), W('Con', '🤝', 'conector', 5, false, 'con')
+  ] };
+}
+// Colores Fitzgerald (adaptación habitual en materiales en español / ARASAAC).
+export const POS = {
+  persona: { label: 'Personas y pronombres', color: '#FFD84D' }, verbo: { label: 'Acciones (verbos)', color: '#62C462' },
+  sustantivo: { label: 'Cosas y lugares', color: '#FF9F43' }, adjetivo: { label: 'Descripciones', color: '#4DA3FF' },
+  adverbio: { label: 'Cantidad, tiempo, lugar', color: '#B07CFF' }, pregunta: { label: 'Preguntas', color: '#C9A0FF' },
+  negacion: { label: 'Negación', color: '#FF5C5C' }, social: { label: 'Social', color: '#FF8FC7' },
+  determinante: { label: 'Determinantes', color: '#BDBDBD' }, conector: { label: 'Conectores', color: '#E0E0E0' }
+};
 export function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
 
 export function defaultBoard() {
-  return [
+  return [defaultCore(),
     c('basico', 'Básico', '⭐', [
       ['Sí', '👍', 'sí'], ['No', '👎', 'no'], ['Quiero', '🙋', 'querer'], ['No quiero', '🙅', 'no querer'],
       ['Más', '➕', 'más'], ['Terminado', '✅', 'terminar', 'He terminado'], ['Ayuda', '🆘', 'ayudar', 'Necesito ayuda'],

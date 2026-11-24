@@ -13,6 +13,15 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 
 ## 💬 Comunicar
 
+### Vocabulario núcleo, colores y niveles
+- La primera página, **Núcleo**, reúne las palabras más usadas en cualquier conversación (yo, querer, más, no, ayudar, parar, ir, gustar…). **Siempre están en el mismo sitio**, para que la mano aprenda dónde están.
+- La **barra núcleo** (yo, querer, más, no, ayudar, parar) aparece fija encima de cualquier categoría: «yo quiero» + «galleta» sin volver atrás.
+- **Colores por tipo de palabra** (Fitzgerald): amarillo personas, verde acciones, naranja cosas y lugares, azul descripciones, rojo negación, rosa social, morado preguntas.
+- **Nivel de lenguaje** (Ajustes → Voz y tablero): en nivel 1 solo se ven las primeras palabras; las demás dejan su hueco vacío. Al subir de nivel aparecen en esos huecos, sin mover nada.
+- **Conjugación**: tras «yo», «tú», «él», «nosotros»… el primer verbo se conjuga solo (yo + querer → «yo quiero»; yo + no + gustar → «no me gusta»).
+- **🧑‍🏫 Modelar**: para el adulto que enseña. Lo que toca se dice y se resalta, sin cambiar la frase de la persona usuaria.
+
+
 1. Elige una **categoría** (Básico, Necesidades, Emociones, Personas, Acciones, Lugares, Comida, Conversar…).
 2. Toca pictogramas: se dicen en voz alta y se añaden a la **frase**.
 3. **🔊 Hablar** dice la frase completa. **⌫** borra la última palabra, **✕** toda la frase, **⭐** la guarda como favorita, **📤** la comparte.

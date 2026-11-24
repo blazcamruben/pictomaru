@@ -2,7 +2,9 @@ import { h, toast, confirmDialog, promptDialog, modal, uid } from '../core/ui.js
 import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
 import { speech } from '../core/speech.js';
-import { pictoButton, pictoImage, attachActivation } from '../core/picto.js';
+import { pictoButton, pictoImage, attachActivation, pictoGhost } from '../core/picto.js';
+import { inflect, joinWords } from '../core/morphology.js';
+import { todayKey } from '../core/ui.js';
 import { pictoEditor } from '../core/editor.js';
 import { shareText, vibrate, saveFile } from '../core/native.js';
 import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
@@ -10,6 +12,9 @@ import { requestRole } from '../main.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
 let currentCat = null;
+let modeling = false;         // modo modelado: el adulto señala pictogramas sin tocar la frase
+// Métricas de la frase en curso (para el seguimiento): toques, cambios de categoría e inicio.
+let cur = { taps: 0, navs: 0, core: 0, start: 0 };
 
 export function render(root) {
   const d = store.data, s = store.settings;
@@ -21,13 +26,17 @@ export function render(root) {
   const bar = h('div', { class: 'sentence-bar' }, sentenceBox, h('div', { class: 'sentence-actions' },
     speakBtn,
     h('button', { type: 'button', class: 'btn', 'aria-label': 'Borrar la última palabra', text: '⌫', onclick: () => { sentence.pop(); drawSentence(); } }),
-    h('button', { type: 'button', class: 'btn', 'aria-label': 'Borrar toda la frase', text: '✕', onclick: () => { sentence = []; speech.stop(); drawSentence(); } }),
+    h('button', { type: 'button', class: 'btn', 'aria-label': 'Borrar toda la frase', text: '✕', onclick: () => { sentence = []; cur = { taps: 0, navs: 0, core: 0, start: 0 }; speech.stop(); drawSentence(); } }),
     h('button', { type: 'button', class: 'btn', 'aria-label': 'Guardar la frase como favorita', text: '⭐', onclick: saveFavorite }),
     h('button', { type: 'button', class: 'btn', 'aria-label': 'Compartir la frase', text: '📤', onclick: share })));
   const suggest = h('div', { class: 'suggest', 'aria-label': 'Sugerencias' });
   const favRow = h('div', { class: 'fav-row', 'aria-label': 'Frases favoritas' });
   const cats = h('div', { class: 'cats', role: 'tablist', 'aria-label': 'Categorías' });
   const board = h('div', { class: 'board', role: 'tabpanel', id: 'board' });
+  const corebar = h('div', { class: 'corebar', role: 'group', 'aria-label': 'Palabras núcleo fijas' });
+  const modelBanner = h('div', { class: 'model-banner', hidden: !modeling },
+    h('span', { text: '🧑‍🏫 Modo modelado: lo que toques se dirá y se resaltará, pero no cambia la frase.' }),
+    h('button', { type: 'button', class: 'btn small', text: 'Salir del modo modelado', onclick: () => { modeling = false; modelBanner.hidden = true; drawTools(); } }));
   const tools = h('div', { class: 'row no-print', style: { margin: '14px 0' } });
 
   // Barra rápida: buscar pictograma, escribir con teclado y respuesta Sí/No.
@@ -40,7 +49,7 @@ export function render(root) {
     h('button', { type: 'button', class: 'btn', text: '👍 Sí / 👎 No', onclick: yesNo }));
   buildKeyboard();
   root.append(h('h1', { class: 'visually-hidden page-title', tabindex: '-1', text: 'Comunicar' }),
-    bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, board, tools);
+    modelBanner, bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, corebar, board, tools);
 
   function buildKeyboard() {
     const ta = h('textarea', { rows: 2, maxlength: 300, 'aria-label': 'Escribe lo que quieres decir', placeholder: 'Escribe aquí lo que quieres decir…', style: { fontSize: '1.3rem' } });
@@ -99,19 +108,34 @@ export function render(root) {
   }
 
   const textOf = it => it.text || it.label;
+  // Textos de la frase con la conjugación básica aplicada (si está activada).
+  const forms = () => (s.conjugate ? inflect(sentence) : sentence.map(w => w.text));
+  const sentenceText = () => joinWords(forms());
   function drawSentence() {
     sentenceBox.replaceChildren();
     if (!sentence.length) sentenceBox.append(h('span', { class: 'placeholder', text: 'Toca los pictogramas para formar una frase' }));
+    const f = forms();
     sentence.forEach((it, i) => {
-      const w = h('button', { type: 'button', class: 'sword', 'aria-label': 'Quitar ' + it.label, title: 'Quitar', onclick: () => { sentence.splice(i, 1); drawSentence(); } }, pictoImage(it), h('span', { text: it.label }));
+      const shown = f[i] && f[i].toLowerCase() !== it.text.toLowerCase() ? f[i] : it.label;
+      const w = h('button', { type: 'button', class: 'sword' + (s.fitzgerald && it.pos ? ' pos-' + it.pos : ''), 'aria-label': 'Quitar ' + it.label, title: 'Quitar', onclick: () => { sentence.splice(i, 1); drawSentence(); } },
+        pictoImage(it), h('span', { text: f[i] === '' ? '·' : shown }));
       sentenceBox.append(w);
     });
     sentenceBox.scrollLeft = sentenceBox.scrollWidth;
     drawSuggestions();
   }
-  function choose(it) {
+  function choose(it, el) {
     vibrate();
-    sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio });
+    if (modeling) {
+      // Modelado: se dice y se resalta, sin añadir a la frase de la persona usuaria.
+      if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a)); else speech.speak(textOf(it), s);
+      const target = el?.closest?.('.picto'); if (target) { target.classList.remove('modeled'); void target.offsetWidth; target.classList.add('modeled'); }
+      metric({ model: 1 });
+      return;
+    }
+    if (!cur.start) cur.start = Date.now();
+    cur.taps++; if (isCore(it)) cur.core++;
+    sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio, pos: it.pos });
     if (sentence.length > 30) sentence.shift();
     if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a));
     else if (s.speakOnTap) speech.speak(textOf(it), s);
@@ -126,14 +150,35 @@ export function render(root) {
     const entries = Object.entries(d.usage); if (entries.length > 400) d.usage = Object.fromEntries(entries.sort((a, b) => b[1] - a[1]).slice(0, 300));
     store.save();
   }
-  function allItems() { return d.board.filter(c => !c.hidden).flatMap(c => c.items.filter(i => !i.hidden)); }
+  function allItems() { return d.board.filter(c => !c.hidden).flatMap(c => c.items.filter(i => !i.hidden && visibleLevel(i))); }
+  const coreCat = () => d.board.find(c => c.core && !c.hidden);
+  const coreIds = () => new Set(coreCat()?.items.map(i => i.id) || []);
+  function isCore(it) { return !!it && coreIds().has(it.id); }
+  const visibleLevel = it => (it.level || 1) <= s.langLevel;
+  function metric(add) {
+    const k = todayKey(); const m = d.metrics[k] ||= { sentences: 0, words: 0, taps: 0, navs: 0, core: 0, ms: 0, model: 0 };
+    for (const [a, v] of Object.entries(add)) m[a] = (m[a] || 0) + v;
+    const days = Object.keys(d.metrics).sort(); while (days.length > 90) delete d.metrics[days.shift()];
+    store.save();
+  }
+  // Barra con las palabras núcleo fijadas, siempre en la misma posición, en todas las categorías.
+  function drawCoreBar() {
+    corebar.replaceChildren();
+    const cc = coreCat();
+    const pinned = cc ? cc.items.filter(i => i.pinned && !i.hidden) : [];
+    corebar.hidden = !s.coreBar || s.simple || !pinned.length || editing || (cc && currentCat === cc.id) || !!query;
+    if (corebar.hidden) return;
+    corebar.style.setProperty('--corecols', Math.min(8, pinned.length));
+    for (const it of pinned.slice(0, 8)) corebar.append(visibleLevel(it) ? pictoButton(it, e => choose(it, e?.target)) : pictoGhost());
+  }
   function drawSuggestions() {
     if (s.simple) return;
     const items = allItems(), byText = new Map(items.map(i => [textOf(i), i]));
     const last = sentence[sentence.length - 1]?.text;
     let ranked = [];
     if (last && d.bigrams[last]) ranked = Object.entries(d.bigrams[last]).sort((a, b) => b[1] - a[1]).map(([t]) => byText.get(t)).filter(Boolean);
-    const freq = Object.entries(d.usage).sort((a, b) => b[1] - a[1]).map(([t]) => byText.get(t)).filter(Boolean);
+    // Frecuencia personal con peso extra para el vocabulario núcleo (más reutilizable en cualquier frase).
+    const freq = Object.entries(d.usage).map(([t, n]) => [t, n * (isCore(byText.get(t)) ? 1.5 : 1)]).sort((a, b) => b[1] - a[1]).map(([t]) => byText.get(t)).filter(Boolean);
     const seen = new Set(); const out = [];
     for (const it of [...ranked, ...freq]) { if (!seen.has(it.id) && out.length < 8) { seen.add(it.id); out.push(it); } }
     suggest.replaceChildren();
@@ -158,7 +203,7 @@ export function render(root) {
     d.board.forEach((c, i) => {
       if (c.hidden && !editing) return;
       const b = h('button', { type: 'button', role: 'tab', class: 'cat', 'aria-selected': String(c.id === currentCat), 'aria-controls': 'board', id: 'tab-' + c.id,
-        onclick: () => { currentCat = c.id; query = ''; search.value = ''; drawCats(); drawBoard(); } }, h('span', { class: 'pemoji', 'aria-hidden': 'true', text: c.emoji }), h('span', { text: c.name + (c.hidden ? ' (oculta)' : '') }));
+        onclick: () => { if (currentCat !== c.id && cur.start) cur.navs++; currentCat = c.id; query = ''; search.value = ''; drawCats(); drawBoard(); } }, h('span', { class: 'pemoji', 'aria-hidden': 'true', text: c.emoji }), h('span', { text: c.name + (c.hidden ? ' (oculta)' : '') }));
       b.addEventListener('keydown', e => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const tabs = [...cats.querySelectorAll('[role=tab]')]; const j = tabs.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1);
@@ -174,13 +219,16 @@ export function render(root) {
     board.replaceChildren();
     board.classList.toggle('edit', editing);
     board.setAttribute('aria-labelledby', 'tab-' + currentCat);
-    board.style.setProperty('--cols', s.simple ? Math.min(s.columns, 3) : s.columns);
+    // El tablero núcleo es más denso (6+ columnas) para que quepan las palabras de alta frecuencia sin desplazarse.
+    board.classList.toggle('core', !!cat?.core && !query);
+    board.style.setProperty('--cols', s.simple ? Math.min(s.columns, 3) : cat?.core ? Math.max(6, s.columns) : s.columns);
     if (query && !editing) {
       const seen = new Set();
       const found = d.board.filter(c => !c.hidden).flatMap(c => c.items.filter(i => !i.hidden && (i.label + ' ' + i.text).toLowerCase().includes(query))).filter(i => !seen.has(i.id) && seen.add(i.id));
       board.removeAttribute('aria-labelledby'); board.setAttribute('aria-label', found.length + ' resultados para ' + query);
       if (!found.length) board.append(h('p', { class: 'empty', style: { gridColumn: '1/-1' }, text: 'Ningún pictograma contiene «' + query + '».' }));
-      for (const it of found.slice(0, 60)) board.append(pictoButton(it, () => choose(it)));
+      for (const it of found.filter(visibleLevel).slice(0, 60)) board.append(pictoButton(it, e => choose(it, e?.target)));
+      drawCoreBar();
       return;
     }
     board.removeAttribute('aria-label');
@@ -189,10 +237,16 @@ export function render(root) {
     if (!items.length && !editing) board.append(h('p', { class: 'empty', style: { gridColumn: '1/-1' }, text: 'Esta categoría está vacía.' }));
     for (const it of items) {
       if (editing) {
-        board.append(pictoButton(it, () => editItem(cat, it), { extraClass: it.hidden ? 'hidden-item' : '', label: '✏️ ' + it.label }));
-      } else board.append(pictoButton(it, () => choose(it)));
+        const b = pictoButton(it, () => editItem(cat, it), { extraClass: it.hidden ? 'hidden-item' : '', label: '✏️ ' + it.label });
+        b.append(h('span', { class: 'lvl', text: 'N' + (it.level || 1) + (it.pinned ? ' 📌' : ''), 'aria-hidden': 'true' }));
+        board.append(b);
+      } else if (!visibleLevel(it)) {
+        // Lenguaje progresivo: el pictograma aún no se muestra, pero su hueco se conserva para no mover los demás.
+        if (s.keepSlots) board.append(pictoGhost());
+      } else board.append(pictoButton(it, e => choose(it, e?.target)));
     }
     if (editing) board.append(h('button', { type: 'button', class: 'picto add', onclick: () => addItem(cat) }, h('span', { class: 'pemoji', text: '➕' }), h('span', { class: 'plabel', text: 'Añadir' })));
+    drawCoreBar();
   }
   function drawTools() {
     tools.replaceChildren();
@@ -200,7 +254,9 @@ export function render(root) {
       tools.append(
         h('button', { type: 'button', class: 'btn', text: s.simple ? '🔲 Ver tablero completo' : '🔳 Modo sencillo', onclick: () => { s.simple = !s.simple; store.save(); root.replaceChildren(); render(root); } }),
         h('button', { type: 'button', class: 'btn', text: '✏️ Editar tablero', onclick: async () => { if (await requestRole('edit-content')) { editing = true; redraw(); } } }),
-        h('button', { type: 'button', class: 'btn', text: '🖨️ Tablero en papel', onclick: printable }));
+        h('button', { type: 'button', class: 'btn', text: '🖨️ Tablero en papel', onclick: printable }),
+        h('button', { type: 'button', class: 'btn', 'aria-pressed': String(modeling), text: modeling ? '🧑‍🏫 Modelando…' : '🧑‍🏫 Modelar',
+          onclick: () => { modeling = !modeling; modelBanner.hidden = !modeling; drawTools(); if (modeling) toast('Modo modelado: toca pictogramas mientras hablas.'); } }));
       return;
     }
     const cat = d.board.find(c => c.id === currentCat);
@@ -215,7 +271,9 @@ export function render(root) {
 
   async function speakSentence() {
     if (!sentence.length) return speech.speak('Selecciona un pictograma', s);
-    const text = sentence.map(w => w.text).join(' ');
+    const text = sentenceText();
+    metric({ sentences: 1, words: sentence.length, taps: cur.taps, navs: cur.navs, core: cur.core, ms: cur.start ? Math.min(600000, Date.now() - cur.start) : 0 });
+    cur = { taps: 0, navs: 0, core: 0, start: 0 };
     // Si hay un único mensaje grabado, se reproduce la grabación.
     if (sentence.length === 1 && sentence[0].audio) { const a = await store.getMedia(sentence[0].audio); if (a) speech.play(a); }
     else speech.speak(text, s);
@@ -223,22 +281,22 @@ export function render(root) {
     if (s.clearAfterSpeak) setTimeout(() => { sentence = []; drawSentence(); }, 400);
   }
   function saveFavorite() {
-    const text = sentence.map(w => w.text).join(' ').trim();
+    const text = sentenceText();
     if (!text) return toast('Primero forma una frase.');
     if (d.favorites.some(f => f.text === text)) return toast('Esa frase ya es favorita.');
     if (d.favorites.length >= 100) return toast('Máximo de 100 frases favoritas.');
     d.favorites.unshift({ id: uid(), text }); store.save(); drawFavorites(); toast('Frase guardada en favoritas ⭐');
   }
   async function share() {
-    const text = sentence.map(w => w.text).join(' ').trim();
+    const text = sentenceText();
     if (!text) return toast('Primero forma una frase.');
     try { if (!(await shareText(text))) { await navigator.clipboard?.writeText(text); toast('Frase copiada.'); } } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo compartir.'); }
   }
   async function addItem(cat) {
     if (cat.items.length >= 120) return toast('Máximo de 120 pictogramas por categoría.');
-    const r = await pictoEditor({}, { title: 'Nuevo pictograma' });
+    const r = await pictoEditor({ pos: cat.core ? 'verbo' : (cat.items.find(i => i.pos)?.pos || ''), level: 1 }, { title: 'Nuevo pictograma', withGrammar: true, withPin: !!cat.core });
     if (!r) return;
-    cat.items.push({ id: uid(), label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, hidden: false });
+    cat.items.push({ id: uid(), label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, hidden: false, pos: r.pos, level: r.level, pinned: r.pinned });
     store.save(); drawBoard(); toast('Pictograma añadido.');
   }
   async function editItem(cat, it) {
@@ -249,9 +307,9 @@ export function render(root) {
       h('button', { type: 'button', class: 'btn', text: it.hidden ? '👁️ Mostrar' : '🙈 Ocultar', onclick: () => { it.hidden = !it.hidden; store.save(); close(); } }),
       h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar', onclick: async () => { close(); if (await confirmDialog('Eliminar pictograma', '¿Eliminar «' + it.label + '»?', 'Eliminar', true)) { cat.items.splice(cat.items.indexOf(it), 1); store.save(); drawBoard(); } } }));
     const close = () => { document.querySelector('dialog.modal .modal-actions .btn')?.click(); setTimeout(drawBoard, 50); };
-    const r = await pictoEditor(it, { title: 'Editar pictograma', extra });
+    const r = await pictoEditor(it, { title: 'Editar pictograma', extra, withGrammar: true, withPin: !!cat.core });
     if (!r) return;
-    Object.assign(it, { label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio });
+    Object.assign(it, { label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, pos: r.pos, level: r.level, pinned: r.pinned });
     store.save(); drawBoard();
   }
   async function addCategory() {
