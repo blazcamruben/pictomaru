@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 27/11/2026 · Versión 1.8.0
+Fecha: 27/11/2026 · Versión 1.9.0
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -9,10 +9,10 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 | Tipo de prueba | Dónde | Resultado |
 |---|---|---|
 | Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
-| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 26/26 (incluye conjugación, generador PDF, aulas, cuaderno y plantillas de clase) |
-| Pruebas de extremo a extremo en Chrome (49 flujos) | Local y GitHub Actions | ✅ 49/49 |
+| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 27/27 (incluye conjugación, generador PDF, aulas, cuaderno, plantillas de clase, asistencia y banco de objetivos) |
+| Pruebas de extremo a extremo en Chrome (51 flujos) | Local y GitHub Actions | ✅ 51/51 |
 | Actualización real en emulador: versión publicada anterior → nueva | GitHub Actions (tras cada publicación) | ✅ 1.4.0 → 1.4.1: se instala encima y conserva los datos |
-| Auditoría de accesibilidad de 26 pantallas (nombres accesibles, alt, ids, diálogos, objetivos táctiles ≥ 44 px, título) | Local y GitHub Actions | ✅ 0 problemas |
+| Auditoría de accesibilidad de 27 pantallas (nombres accesibles, alt, ids, diálogos, objetivos táctiles ≥ 44 px, título) | Local y GitHub Actions | ✅ 0 problemas |
 | Rendimiento con perfil grande (2.774 pictogramas, 60 fotos) | Local | ✅ arranque 0,18 s · Comunicar 40 ms · cambio de categoría ≤ 90 ms · guardado 3 ms |
 | Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
 | Inspección de la APK (paquete, versión, permisos) | GitHub Actions (`aapt2`) | ✅ ver §3 |
@@ -69,6 +69,8 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 42 | Nivel 0: solo yo, querer, más, no, sí | ✅ |
 | 43 | Plantilla por edad: perfil infantil sin «Trabajo» | ✅ |
 | 45 | Protección de datos: valores cifrados en IndexedDB sin texto legible, pide contraseña al abrir, rechaza la errónea, abre con la correcta y descifra al quitarla | ✅ |
+| 51 | Objetivo para el aula desde el banco (3 alumnos), evaluación en rejilla con nota (solo se registran los marcados, firmados por el rol) e informe trimestral PDF con áreas y valoración (texto comprobado con pdftotext) | ✅ |
+| 50 | Asamblea: pasar lista, día con pista tras dos fallos, tiempo guardado, cambio de asistencia tocando al alumno, resumen con voz, turnos sin repetir, semáforo, normas editadas y asistencia en el CSV | ✅ |
 | 49 | Plantillas de rutinas de clase: ocultas a la persona usuaria; un adulto añade «Recreo» y luego «todas» (12 rutinas, sin duplicados) y la rutina se reproduce | ✅ |
 | 48 | Cuaderno casa‑colegio: 4 pictogramas del día (agenda, rutina, juego, emoción), «Contar mi día» con voz, nota firmada por Familia, imagen PNG con pictogramas y PDF; repartir una historia al aula dos veces deja una sola copia actualizada en el otro alumno; cuaderno de otro alumno desde el panel | ✅ |
 | 47 | Juegos justos: 12 rondas de «¿Dónde está…?» en nivel 5 sin dos dibujos iguales; la opción fallada se apaga y no cuenta dos veces; tras dos fallos se resalta la correcta y al tocarla se celebra; Categorías no ofrece núcleo, frases ni situaciones | ✅ |

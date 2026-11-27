@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.9.0 (27/11/2026)
+- **Asamblea del aula**: ¿qué día es hoy? (con pista tras dos intentos), ¿qué tiempo hace?, ¿quién ha venido? (marca la asistencia), menú del comedor, «Hoy hacemos» desde la agenda y resumen con voz.
+- **Pasar lista** desde el Panel de clase (ha venido, tarde, no ha venido). La asistencia aparece en cada tarjeta, en los informes PDF y en el CSV.
+- **Turnos justos** («¿a quién le toca?»: solo los presentes y todos salen antes de repetir), **semáforo de ruido** manual o con el micrófono (solo mide el volumen, no graba) y **normas de clase** con pictogramas editables.
+- **Banco de objetivos** (23 objetivos en 5 áreas con criterio de logro) al crear objetivos.
+- **Objetivo para el aula** (el mismo para todos los alumnos) y **evaluación en rejilla**: una fila por alumno, resultados y notas en una sola pantalla.
+- **Informe trimestral** en PDF por áreas: evolución de cada objetivo, asistencia, comunicación, emociones, observaciones, valoración y propuestas.
+
 ## 1.8.0 (27/11/2026)
 - **Plantillas de rutinas de clase** (9): llegar a clase, asamblea, trabajar en la mesa, ir al baño en el cole, recreo, comedor, cambiar de actividad, irme a casa y simulacro de evacuación, con pictogramas y tiempos. Las ven solo los adultos en «Rutinas»; se añaden de una en una o todas, sin duplicarse, y se reparten al aula desde el Panel de clase.
 

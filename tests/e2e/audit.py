@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 ap = argparse.ArgumentParser(); ap.add_argument('--url', default='http://localhost:8791/index.html'); ap.add_argument('--chrome', default='/usr/bin/google-chrome')
 args = ap.parse_args()
 SCREENS = ['home', 'communicate', 'agenda', 'routines', 'routines/play/r-manos', 'timer', 'games', 'games/memory', 'games/match', 'games/sequence', 'games/categories', 'games/emotions',
-           'emotions', 'stories', 'stories/read/st-medico', 'practice', 'practice/pan', 'help', 'choices', 'motivation', 'panel', 'class', 'diary', 'profiles', 'settings', 'welcome']
+           'emotions', 'stories', 'stories/read/st-medico', 'practice', 'practice/pan', 'help', 'choices', 'motivation', 'panel', 'class', 'diary', 'assembly/aula-auditoria', 'profiles', 'settings', 'welcome']
 AUDIT = """() => {
   const vis = e => e.offsetParent !== null && !e.closest('[aria-hidden=true]');
   const name = e => (e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || '').trim() || (e.labels && e.labels[0] && e.labels[0].textContent.trim()) || e.getAttribute('placeholder') || '';
@@ -30,7 +30,7 @@ async def main():
         await pg.add_init_script("speechSynthesis.speak=()=>{}")
         await pg.goto(args.url); await pg.wait_for_timeout(800)
         if await pg.get_by_role('button', name='Saltar asistente').count(): await pg.get_by_role('button', name='Saltar asistente').first.click()
-        await pg.evaluate("(async()=>{const {auth}=await import('./js/core/auth.js'); auth.enterWithoutPin()})()")
+        await pg.evaluate("(async()=>{const {auth}=await import('./js/core/auth.js'); auth.enterWithoutPin(); const {store}=await import('./js/core/store.js'); await store.saveClass({id:'aula-auditoria',name:'Aula de prueba',students:[store.meta.active]})})()")
         problems = {}
         for sc in SCREENS:
             await pg.evaluate(f"location.hash='#/{sc}'"); await pg.wait_for_timeout(500)
