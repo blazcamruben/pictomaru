@@ -24,7 +24,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 
 // Módulos que se pueden ocultar por perfil.
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
-export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation'];
+export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
   holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true };
 
@@ -44,22 +44,24 @@ export function normSettings(s = {}) {
     coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
   };
 }
+// Contenido repartido a un aula: guarda el id de origen para actualizarlo si se vuelve a repartir.
+const shared = v => (idOk(v) ? v : '');
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
   img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0 });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
   return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => ({
-    id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden), core: bool(c.core),
+    id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden), core: bool(c.core), shared: shared(c.shared),
     items: arr(c.items, LIMITS.items).filter(x => x && typeof x === 'object').map(normItem)
   }));
 }
 const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
-export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
+export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', shared: shared(r?.shared), steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
 export function normAgendaItem(a) {
   const days = arr(a?.days, 7).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
   return { id: id(a?.id, gen), title: str(a?.title, 80) || 'Actividad', emoji: emoji(a?.emoji) || '📌', kw: str(a?.kw, 60), img: ref(a?.img),
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(a?.time) ? a.time : '', days: [...new Set(days)].sort(),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), routine: idOk(a?.routine) ? a.routine : '' };
+    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared) };
 }
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
 export function normGoal(g) {
@@ -68,7 +70,7 @@ export function normGoal(g) {
     logs: arr(g?.logs, LIMITS.logs).map(l => ({ at: iso(l?.at), result: RESULTS.includes(l?.result) ? l.result : 'en-proceso', note: str(l?.note, 400), by: str(l?.by, 20) })) };
 }
 export function normStory(s) {
-  return { id: id(s?.id, gen), title: str(s?.title, 100) || 'Historia', emoji: emoji(s?.emoji) || '📖',
+  return { id: id(s?.id, gen), title: str(s?.title, 100) || 'Historia', emoji: emoji(s?.emoji) || '📖', shared: shared(s?.shared),
     steps: arr(s?.steps, LIMITS.steps).map(x => ({ text: str(typeof x === 'string' ? x : x?.text, 300), emoji: emoji(x?.emoji), img: ref(x?.img), audio: ref(x?.audio) })).filter(x => x.text) };
 }
 export function normProfileData(p = {}) {
@@ -87,6 +89,10 @@ export function normProfileData(p = {}) {
   if (!p.level0Init) for (const c of board) if (c.core) for (const it of c.items) if (LEVEL0.includes(it.id) && it.level === 1) it.level = 0;
   // Tableros por situaciones: se añaden una vez a perfiles anteriores a la 1.3.
   if (!p.sitInit && Array.isArray(p.board)) for (const sc of normBoard(defaultSituations())) if (!board.some(c => c.id === sc.id) && board.length < LIMITS.categories) board.push(sc);
+  // Cuaderno casa-colegio: nota del adulto y mensaje desde casa por día (últimos 120 días).
+  const diary = {};
+  if (p.diary && typeof p.diary === 'object') for (const [d, e] of Object.entries(p.diary).slice(-120)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && e && typeof e === 'object')
+    diary[d] = { note: str(e.note, 1000), by: str(e.by, 20), at: iso(e.at), home: str(e.home, 500) };
   const metrics = {};
   if (p.metrics && typeof p.metrics === 'object') for (const [d, m] of Object.entries(p.metrics).slice(-90)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && m && typeof m === 'object')
     metrics[d] = Object.fromEntries(['sentences', 'words', 'taps', 'navs', 'core', 'ms', 'model'].map(k => [k, Math.round(num(m[k], 0, 1e9, 0))]));
@@ -98,7 +104,7 @@ export function normProfileData(p = {}) {
     favorites: arr(p.favorites, LIMITS.favorites).map(f => ({ id: id(f?.id, gen), text: str(typeof f === 'string' ? f : f?.text, 300) })).filter(f => f.text),
     usage, bigrams,
     agenda: Array.isArray(p.agenda) ? p.agenda.slice(0, LIMITS.agenda).map(normAgendaItem) : defaultAgenda(),
-    agendaDone: done,
+    agendaDone: done, diary,
     routines: Array.isArray(p.routines) ? p.routines.slice(0, LIMITS.routines).map(normRoutine) : defaultRoutines(),
     goals: arr(p.goals, LIMITS.goals).map(normGoal),
     observations: arr(p.observations, LIMITS.observations).map(o => ({ id: id(o?.id, gen), at: iso(o?.at), text: str(o?.text, 2000), by: str(o?.by, 20), goal: idOk(o?.goal) ? o.goal : '' })).filter(o => o.text),

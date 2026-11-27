@@ -50,7 +50,8 @@ export function render(root) {
   const aulaBar = h('div', { class: 'card row', style: { alignItems: 'center' } },
     store.meta.classes.length ? h('div', { class: 'grow' }, tabs) : h('p', { class: 'grow muted', style: { margin: 0 }, text: canManage ? 'Aún no hay aulas. Crea una para agrupar a tus alumnos.' : 'Aún no hay aulas.' }),
     canManage ? h('button', { type: 'button', class: 'btn primary', text: '➕ Crear aula', onclick: () => editClass(null) }) : null,
-    canManage && cur() ? h('button', { type: 'button', class: 'btn', text: '✏️ Editar aula', onclick: () => editClass(cur()) }) : null);
+    canManage && cur() ? h('button', { type: 'button', class: 'btn', text: '✏️ Editar aula', onclick: () => editClass(cur()) }) : null,
+    cur() && auth.can('edit-content') ? h('button', { type: 'button', class: 'btn', text: '📤 Repartir al aula', onclick: () => shareToClass(cur()) }) : null);
   const grid = h('div', { class: 'tiles', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))' } });
   const per = select([[1, 'Hoy'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [90, 'Trimestre (90 días)']], days, { 'aria-label': 'Periodo', onchange: e => { days = Number(e.target.value); draw(); } });
   root.append(pageHeader(cur() ? cur().emoji + ' ' + cur().name : 'Panel de clase', students().length + ' alumnos · rol: ' + ROLES[auth.role].icon + ' ' + ROLES[auth.role].label,
@@ -79,6 +80,7 @@ export function render(root) {
         h('div', { class: 'row' },
           !current ? h('button', { type: 'button', class: 'btn small', text: 'Usar este perfil', onclick: async () => { await store.switchProfile(p.id); toast('Perfil: ' + p.name); } }) : null,
           auth.can('evaluate-goals') || auth.can('add-observation') ? h('button', { type: 'button', class: 'btn small primary', text: '✍️ Registro rápido', onclick: () => quickLog(p, d) }) : null,
+          h('a', { class: 'btn small', href: '#/diary/' + p.id, text: '📒 Cuaderno', 'aria-label': 'Cuaderno de ' + p.name }),
           h('button', { type: 'button', class: 'btn small', text: '📄 Informe PDF', 'aria-label': 'Informe PDF de ' + p.name, onclick: () => studentPdf(p, d) }))));
     }
     grid.replaceChildren(...cards);
@@ -146,6 +148,27 @@ export function render(root) {
     for (const s of rows) blocks.push(...studentBlocks(s));
     blocks.push({ text: 'Documento generado localmente. Contiene datos personales de varios alumnos: compártelo solo con el equipo docente y las familias autorizadas.', style: 'small' });
     await saveFile('informe-' + slug + '-' + stamp() + '.pdf', makePdf(blocks, { title: 'Informe ' + label, footer: 'PICTOMARU · ' + label }), 'application/pdf').catch(fail);
+  }
+  // Repartir una rutina, historia, actividad de agenda o categoría del perfil en uso a todos los alumnos del aula.
+  async function shareToClass(c) {
+    const src = store.data, KINDS = { routine: ['🪜 Rutina', src.routines, x => x.emoji + ' ' + x.name], story: ['📖 Historia social', src.stories, x => x.emoji + ' ' + x.title],
+      agenda: ['📅 Actividad de la agenda', src.agenda, x => x.emoji + ' ' + x.title + (x.time ? ' · ' + x.time : '')], category: ['🗂️ Categoría del tablero', src.board.filter(b => !b.core), x => x.emoji + ' ' + x.name + ' (' + x.items.length + ')'] };
+    const kindSel = select(Object.entries(KINDS).map(([k, [l]]) => [k, l]), 'routine', { 'aria-label': 'Qué repartir' });
+    const itemSel = h('select', { 'aria-label': 'Contenido' });
+    const fill = () => { const [, list, lab] = KINDS[kindSel.value]; itemSel.replaceChildren(...(list.length ? list.map(x => h('option', { value: x.id, text: lab(x) })) : [h('option', { value: '', text: 'No hay contenido de este tipo' })])); };
+    kindSel.onchange = fill; fill();
+    const targets = c.students.filter(s => s !== store.meta.active);
+    const ok = await modal('Repartir al aula ' + c.name, h('div', { class: 'stack' },
+      h('p', { class: 'muted', text: 'Se copia desde el perfil en uso (' + store.profile.name + ') a ' + targets.length + ' alumnos del aula, con sus fotos y audios. Si ya se repartió antes, se actualiza.' }),
+      field('Qué', kindSel), field('Contenido', itemSel)), [{ label: 'Cancelar', value: null }, { label: '📤 Repartir', submit: true, kind: 'primary', collect: () => 'ok' }]);
+    if (!ok || !itemSel.value) return;
+    if (!targets.length) return toast('No hay otros alumnos en esta aula.', 'warn');
+    const obj = KINDS[kindSel.value][1].find(x => x.id === itemSel.value);
+    try {
+      const r = await store.shareContent(targets, kindSel.value, obj);
+      toast('Repartido a ' + r.n + (r.n === 1 ? ' alumno' : ' alumnos') + (r.full ? ' (' + r.full + ' sin espacio)' : '') + '.');
+      draw();
+    } catch (e) { toast(e.message || 'No se pudo repartir.', 'error'); }
   }
   // Crear o editar un aula: nombre, icono, alumnos existentes y alta rápida de alumnos nuevos (uno por línea).
   async function editClass(c) {

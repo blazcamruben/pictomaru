@@ -25,6 +25,7 @@ const SCREENS = {
   motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
   welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
+  diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },
   class: { title: 'Panel de clase', perm: 'view-class', load: () => import('./screens/class.js') },
   profiles: { title: 'Perfiles', load: () => import('./screens/profiles.js') },
   settings: { title: 'Ajustes', perm: 'settings', load: () => import('./screens/settings.js') }

@@ -2,12 +2,12 @@
 // Cada perfil guarda sus datos bajo su propia clave ("p:<id>") y sus fotos/audios bajo "img:<id>.*" / "aud:<id>.*",
 // de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
 import { db } from './db.js';
-import { normProfileData, normProfileMeta, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
+import { normProfileData, normProfileMeta, normRoutine, normStory, normAgendaItem, normBoard, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
 import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.7.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -126,6 +126,32 @@ export const store = {
     const saved = list[list.length - 1];
     if (i >= 0) this.meta.classes[i] = saved; else this.meta.classes.push(saved);
     await this.saveMeta(); this.emit(); return saved;
+  },
+  // Reparte una rutina, historia, actividad de agenda o categoría del perfil activo a otros perfiles (un aula).
+  // Copia también sus fotos y audios con claves del perfil destino; si ya se repartió antes, la actualiza.
+  async shareContent(targetIds, kind, obj) {
+    const key = { routine: 'routines', story: 'stories', agenda: 'agenda', category: 'board' }[kind];
+    const norm = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0] }[kind];
+    const max = { routine: LIMITS.routines, story: LIMITS.stories, agenda: LIMITS.agenda, category: LIMITS.categories }[kind];
+    if (!key || kind === 'category' && obj.core) throw new Error('Este contenido no se puede repartir.');
+    await this.flush();
+    const media = await this._collectMedia(this.meta.active, obj), origin = obj.shared || obj.id;
+    let n = 0, full = 0;
+    for (const tid of targetIds) {
+      if (tid === this.meta.active || !this.meta.profiles.some(p => p.id === tid)) continue;
+      const { data, media: m2 } = rekeyMedia(tid, obj, media, null);
+      let ok = true;
+      await this.updateProfileData(tid, d => {
+        const list = d[key], i = list.findIndex(x => x.shared === origin || x.id === origin);
+        if (i < 0 && list.length >= max) { ok = false; return; }
+        const copy = norm({ ...data, id: i >= 0 ? list[i].id : uid(), shared: origin });
+        if (i >= 0) list[i] = copy; else list.push(copy);
+      });
+      if (!ok) { full++; continue; }
+      if (Object.keys(m2).length) await db.batch(m2);
+      n++;
+    }
+    return { n, full };
   },
   async deleteClass(id) { this.meta.classes = this.meta.classes.filter(c => c.id !== id); await this.saveMeta(); this.emit(); },
 

@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.7.0 (27/11/2026)
+- **Cuaderno casa‑colegio («Hoy he…»)**: cada día reúne con pictogramas lo que ha hecho la persona (agenda, rutinas, historias, juegos, frases y emociones). Botón «Contar mi día» con voz, **nota del colegio** (queda firmada con el rol) y **mensaje de casa**. Se comparte como **imagen con los pictogramas** o PDF, generados en el dispositivo. Se puede ver cualquier día anterior y abrir el cuaderno de cada alumno desde el panel de clase.
+- **Repartir al aula**: una rutina, historia social, actividad de la agenda o categoría del tablero se copia de una vez a todos los alumnos del aula, con sus fotos y audios. Si se vuelve a repartir, se actualiza en lugar de duplicarse.
+
 ## 1.6.1 (27/11/2026)
 - Juegos más justos: ya no se da por mala una respuesta «bien vista». En una misma ronda nunca salen dos opciones con el mismo dibujo (p. ej. «Agua» y «Beber agua», o «Ayuda» y «Ayudar»).
 - «¿Dónde está…?» y «Categorías» usan solo tableros concretos (comida, personas, lugares, acciones, emociones y los propios); se excluyen el núcleo, las frases y las situaciones. En Categorías no salen pictogramas que valgan para dos grupos.

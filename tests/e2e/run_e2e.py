@@ -800,6 +800,46 @@ async def main():
             return ok, f'sin PIN familia bloqueado={blocked}, aula={title.strip()} {aulas}, tarjetas aula={cards} todos={todos}, permisos={perms}, observación en perfil no activo={obs}, CSV solo del aula={"Marco" in csv and "Principal" not in csv}, PDF={pdf[:8]!r} {len(pdf)} B, Ajustes denegados={denied}, errores={errs6[:2]}'
         await step('Profesorado: rol Profesor crea un aula con alumnos, panel de clase, registro rápido e informes PDF/CSV', t_teacher())
 
+        async def t_diary():
+            c7, p7 = await new_page(browser)
+            CURRENT['page'] = p7
+            await p7.evaluate("""import('./js/core/store.js').then(async ({store})=>{const d=new Date();const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+              store.data.agendaDone[k]=[store.data.agenda[0].id]; store.log('rutina', store.data.routines[0].name, true); store.log('juego','Memoria nivel 1',true);
+              store.data.moods.unshift({at:new Date().toISOString(),emotion:'contento',level:1,need:'',note:''}); store.save(); await store.flush();
+              const leo=await store.createProfile({name:'Leo',avatar:'🙂',ageGroup:'infantil'}); await store.saveClass({id:'aula1',name:'Aula TEA',students:[leo.id, store.meta.active]});})""")
+            await go(p7, 'diary'); await p7.wait_for_selector('.choice-grid .picto')
+            n = await p7.locator('.choice-grid .picto').count()
+            await p7.get_by_role('button', name='🔊 Contar mi día').click(); await p7.wait_for_timeout(200)
+            said = await p7.evaluate('__spoken.slice(-1)[0]||""')
+            await p7.locator('.card', has_text='Nota del colegio').get_by_role('button', name='✏️ Escribir').click()
+            await unlock_family_no_pin(p7)
+            await p7.locator('dialog textarea').fill('Hoy ha pedido agua él solo'); await p7.locator('dialog button[type=submit]').click(); await p7.wait_for_timeout(500)
+            note = await p7.locator('.card', has_text='Nota del colegio').inner_text()
+            async with p7.expect_download() as dl:
+                await p7.get_by_role('button', name='🖼️ Compartir imagen').click()
+            png = open(await (await dl.value).path(), 'rb').read(); open(os.path.join(args.out, '15-cuaderno-imagen.png'), 'wb').write(png)
+            async with p7.expect_download() as dl2:
+                await p7.get_by_role('button', name='📄 PDF').click()
+            pdf = open(await (await dl2.value).path(), 'rb').read()
+            await shot(p7, '14-cuaderno')
+            await go(p7, 'class'); await p7.get_by_role('tab', name='🏫 Aula TEA').click(); await p7.wait_for_timeout(500)
+            async def share():
+                await p7.get_by_role('button', name='📤 Repartir al aula').click()
+                await p7.locator('dialog select').nth(0).select_option('story'); await p7.locator('dialog select').nth(1).select_option(index=0)
+                await p7.locator('dialog button[type=submit]').click(); await p7.wait_for_timeout(700)
+                return await p7.locator('.toast').last.inner_text()
+            t1 = await share(); t2 = await share()
+            leo = await p7.evaluate("""import('./js/core/store.js').then(async ({store})=>{const leo=store.meta.profiles.find(p=>p.name==='Leo');const d=await store.loadProfileData(leo.id);const src=store.data.stories[0];
+              return d.stories.filter(s=>s.shared===src.id).length+'|'+d.stories.length+'|'+(d.stories.find(s=>s.shared===src.id)?.title===src.title)})""")
+            await p7.locator('article[aria-label="Alumno Leo"]').get_by_role('link', name='Cuaderno de Leo').click(); await p7.wait_for_timeout(500)
+            leo_title = await p7.locator('main h1').first.inner_text()
+            errs7 = [e for e in p7.errors if 'ServiceWorker' not in e]
+            await c7.close(); CURRENT['page'] = page
+            cnt, total, same = leo.split('|')
+            ok = n >= 4 and 'he hecho' in said and 'contento' in said and 'pedido agua' in note and 'Familia' in note and png[:8] == b'\x89PNG\r\n\x1a\n' and len(png) > 20000 and pdf[:5] == b'%PDF-' and 'Repartido a 1 alumno.' in t1 and 'Repartido a 1 alumno.' in t2 and cnt == '1' and same == 'true' and 'Leo' in leo_title and not errs7
+            return ok, f'pictogramas={n}, voz="{said[:90]}", nota="{note[:60]}", PNG={len(png)} B, PDF={pdf[:5]!r}, reparto="{t1}"/"{t2}", copias en Leo={cnt} de {total} historias, título igual={same}, cuaderno de otro alumno="{leo_title}", errores={errs7[:2]}'
+        await step('Cuaderno casa-colegio (pictogramas, voz, nota, imagen y PDF) y repartir al aula sin duplicar', t_diary())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

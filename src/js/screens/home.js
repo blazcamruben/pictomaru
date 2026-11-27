@@ -46,7 +46,8 @@ export function render(root) {
     tile('stories', '📖', 'Historias sociales', 'Saber qué va a pasar', 'var(--green)'),
     tile('practice', '🛒', 'Practicar', 'Situaciones reales', 'var(--orange)'),
     tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)'),
-    tile('motivation', '🏅', 'Motivación', 'Primero/después y fichas', 'var(--yellow)')
+    tile('motivation', '🏅', 'Motivación', 'Primero/después y fichas', 'var(--yellow)'),
+    tile('diary', '📒', 'Hoy he…', 'Mi cuaderno para casa y el cole', 'var(--green)')
   ].map(show)));
   root.append(h('h2', { class: 'section-title', text: 'Familia y profesionales' }),
     h('div', { class: 'tiles' },
