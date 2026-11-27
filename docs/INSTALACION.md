@@ -49,6 +49,7 @@ Si `npx cap add android` ya se ejecutó, para cambios en la app basta con `npm r
 | Workflow | Cuándo | Resultado |
 |---|---|---|
 | `Pruebas y APK de depuración` (`android-debug.yml`) | Cada push a `main`, `claude/**`, `codex/**`, cada PR y manual | Job **pruebas** (comprobaciones, unitarias, E2E en Chrome) y job **apk** (APK de depuración como artefacto). En `main` actualiza la descarga directa `apk-pruebas`. |
+| `Prueba de actualización` (`android-update-test.yml`) | Tras cada versión publicada | En emulador: instala la versión anterior, guarda datos, instala la nueva encima y comprueba que se conservan. |
 | `Versión publicada` (`android-release.yml`) | Etiqueta `v*` (también manual) | Publica en GitHub Releases `PICTOMARU-<versión>-instalable.apk` (clave de pruebas, o clave privada si hay secretos) y el `.aab`. |
 
 ## 5. Estructura del proyecto

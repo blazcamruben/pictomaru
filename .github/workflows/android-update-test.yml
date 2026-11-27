@@ -1,0 +1,47 @@
+name: Prueba de actualización (emulador)
+# Tras publicar una versión: instala la versión publicada anterior en un emulador Android, guarda datos,
+# comprueba si la app detecta la nueva y la instala encima verificando que los datos se conservan.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Versión publicada (GitHub Releases)']
+    types: [completed]
+jobs:
+  actualizar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar las dos últimas versiones publicadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old new
+          TAGS=$(gh release list --exclude-pre-releases --limit 2 --json tagName -q '.[].tagName')
+          NEWT=$(echo "$TAGS" | sed -n 1p); OLDT=$(echo "$TAGS" | sed -n 2p)
+          echo "Anterior: $OLDT · Nueva: $NEWT" | tee -a $GITHUB_STEP_SUMMARY
+          [ -n "$OLDT" ] || { echo "Hace falta al menos dos versiones publicadas"; exit 1; }
+          gh release download "$OLDT" -p '*instalable.apk' -D old
+          gh release download "$NEWT" -p '*instalable.apk' -D new
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Actualizar en emulador (Android 12)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: bash tests/android/update.sh "$(ls old/*.apk)" "$(ls new/*.apk)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prueba-actualizacion
+          path: emulador/

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Prueba de actualización real en emulador: versión publicada anterior → versión nueva, conservando datos.
+# Uso: bash tests/android/update.sh <apk_anterior> <apk_nueva>
+set -u
+OLD=$1; NEW=$2; PKG=es.pictomaru.app; OUT=emulador; mkdir -p $OUT; fail=0
+log() { echo "$@" | tee -a "$OUT/actualizacion.txt"; }
+pip install --quiet websocket-client >/dev/null 2>&1
+devtools() { # espera a la app y redirige su socket de DevTools al puerto 9222
+  for i in $(seq 1 20); do S=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1); [ -n "$S" ] && break; sleep 3; done
+  adb forward --remove-all >/dev/null 2>&1; adb forward tcp:9222 localabstract:$S >/dev/null; sleep 6; }
+launch() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; devtools; }
+log "== 1. Instalar versión anterior: $(basename $OLD)"
+adb install -r -g "$OLD" | grep -q Success || { log "FALLO instalando la versión anterior"; exit 1; }
+launch
+SEED=$(python3 tests/android/cdp.py 9222 seed); log "Datos de prueba guardados: $SEED"
+CHECK=$(python3 tests/android/cdp.py 9222 check); log "Comprobación de actualizaciones en la versión anterior: $CHECK"
+adb shell am force-stop $PKG
+log "== 2. Instalar la versión nueva encima: $(basename $NEW)"
+R=$(adb install -r -g "$NEW" 2>&1); echo "$R" | grep -q Success && log "OK: la versión nueva se instala encima (misma firma)" || { log "FALLO: no se pudo actualizar: $R"; fail=1; }
+launch
+VER=$(python3 tests/android/cdp.py 9222 verify); log "Tras actualizar: $VER"
+echo "$VER" | grep -q '"favorita": true' && log "OK: los datos se conservan tras la actualización" || { log "FALLO: se han perdido datos"; fail=1; }
+echo "$VER" | grep -q '"nucleo": true' && log "OK: el perfil recibe el contenido nuevo (núcleo)" || { log "FALLO: falta el núcleo"; fail=1; }
+adb logcat -d | grep -E "FATAL EXCEPTION" && { log "FALLO: cierre de la app"; fail=1; } || log "OK: sin cierres"
+cat "$OUT/actualizacion.txt" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+exit $fail
