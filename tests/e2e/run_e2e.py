@@ -31,6 +31,8 @@ def record(name, ok, detail=''):
 async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome=True):
     ctx = await browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, accept_downloads=True, locale='es-ES')
     if init_script: await ctx.add_init_script(init_script)
+    # Sin red real en las pruebas: GitHub responde como un repositorio privado (404 con CORS, igual que la API real).
+    await ctx.route('https://api.github.com/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
     page = await ctx.new_page()
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))
@@ -260,6 +262,17 @@ async def main():
             return vis == 7 and ghosts > 20 and pos_before >= 0 and pos_before == pos_after, f'nivel 1: {vis} visibles y {ghosts} huecos; posición de «Sí» {pos_before} → {pos_after} tras subir a nivel 5'
         await step('Lenguaje progresivo: niveles sin mover posiciones', t_levels())
 
+        async def t_level0():
+            await go(page, 'settings'); await page.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await page.get_by_label('Nivel de lenguaje').select_option('0')
+            await go(page, 'communicate'); await page.get_by_role('tab', name='Núcleo').click()
+            words = [w.split('\n')[-1] for w in await page.locator('#board .picto:not(.ghost)').all_inner_texts()]
+            await go(page, 'settings'); await page.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await page.get_by_label('Nivel de lenguaje').select_option('5')
+            await go(page, 'communicate')
+            return sorted(words) == sorted(['Yo', 'Querer', 'Más', 'No', 'Sí']), f'nivel 0 muestra: {words}'
+        await step('Nivel 0: cinco palabras para empezar', t_level0())
+
         async def t_persist():
             await page.wait_for_timeout(400)
             await page.reload(); await page.wait_for_selector('#main[data-screen]')
@@ -287,6 +300,13 @@ async def main():
             pizza = await page.locator('#board .picto', has_text='Pizza').count()
             return 'Ana' in chip and cols == '3' and fav == 0 and pizza == 0, f'perfil={chip.strip()}, columnas={cols}, favoritas={fav}, pizza={pizza}'
         await step('Perfiles: crear perfil infantil y separación real de datos', t_profiles())
+
+        async def t_age():
+            # Perfil «Ana» (infantil, recién creado y activo): «Trabajo» oculto, «Colegio» visible.
+            await go(page, 'communicate'); await page.get_by_role('tab', name='Lugares').click()
+            names = [w.split('\n')[-1] for w in await page.locator('#board .picto').all_inner_texts()]
+            return 'Colegio' in names and 'Trabajo' not in names, f'lugares en perfil infantil: {names}'
+        await step('Plantillas por edad: contenido adaptado al crear el perfil', t_age())
 
         async def t_switch_back():
             await page.locator('#profile-chip').click()
@@ -373,6 +393,23 @@ async def main():
             await page.locator('label.switch', has_text='Subtítulos').click()
             return vis and 'ayuda' in cap.lower(), f'subtítulo visible={vis}: "{cap}"'
         await step('Accesibilidad auditiva: subtítulos de la voz', t_captions())
+
+        async def t_updates():
+            # Respuesta de GitHub simulada en la red de la prueba (la lógica de la app es la real).
+            await page.route('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
+                body=json.dumps({'tag_name': 'v9.9.9', 'html_url': 'https://github.com/blazcamruben/pictomaru/releases/tag/v9.9.9', 'body': 'x',
+                                 'assets': [{'name': 'PICTOMARU-9.9.9-instalable.apk', 'browser_download_url': 'https://github.com/blazcamruben/pictomaru/releases/download/v9.9.9/PICTOMARU-9.9.9-instalable.apk'}]})))
+            await go(page, 'settings'); await page.get_by_role('tab', name='ℹ️ Acerca de').click()
+            await page.get_by_role('button', name='🔄 Buscar actualizaciones').click(); await page.wait_for_timeout(500)
+            msg = await page.locator('[role=status]', has_text='versión').first.inner_text()
+            await page.unroute('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest')
+            await page.route('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
+            await page.get_by_role('button', name='🔄 Buscar actualizaciones').click(); await page.wait_for_timeout(500)
+            priv = await page.locator('[role=status]', has_text='públicas').count()
+            await page.unroute('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest')
+            await go(page, 'home'); banner = await page.locator('.lock-banner', has_text='versión nueva').count()
+            return '9.9.9' in msg and priv == 1, f'aviso="{msg[:60]}", repositorio privado detectado={priv == 1}'
+        await step('Actualizaciones: detecta versión nueva en GitHub Releases', t_updates())
 
         async def t_lock():
             await go(page, 'settings')

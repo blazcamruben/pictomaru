@@ -77,5 +77,12 @@ test('núcleo: se añade una vez a perfiles antiguos y no vuelve si se borra', (
   const core = normProfileData({}).board.find(c => c.core);
   assert.ok(core.items.length >= 30);
   assert.ok(core.items.filter(i => i.pinned).length >= 4);
-  assert.ok(core.items.every(i => i.pos && i.level >= 1 && i.level <= 5));
+  assert.ok(core.items.every(i => i.pos && i.level >= 0 && i.level <= 5));
+  assert.equal(core.items.filter(i => i.level === 0).length, 5);
+});
+test('nivel 0: perfiles anteriores pasan sus 5 primeras palabras a nivel 0', () => {
+  const old = normProfileData({ coreInit: true, board: [{ id: 'nucleo', core: true, name: 'Núcleo', items: [{ id: 'nucleo-yo', label: 'Yo', level: 1 }, { id: 'nucleo-ayudar', label: 'Ayudar', level: 1 }] }] });
+  assert.equal(old.board[0].items[0].level, 0); assert.equal(old.board[0].items[1].level, 1); assert.equal(old.level0Init, true);
+  assert.equal(normProfileData({ settings: { langLevel: 0 } }).settings.langLevel, 0);
+  assert.equal(normProfileData({ board: [{ name: 'x', items: [{ label: 'a', rate: 9 }] }] }).board.find(c => !c.core).items[0].rate, 1.5);
 });

@@ -26,10 +26,12 @@ export function pictoEditor(initial = {}, { title = 'Pictograma', withText = tru
     // Tipo de palabra (color Fitzgerald) y nivel de lenguaje progresivo.
     const posSel = h('select', { name: 'pos' }, h('option', { value: '', text: '— Sin tipo —' }), Object.entries(POS).map(([k, v]) => h('option', { value: k, text: v.label })));
     posSel.value = st.pos || '';
-    const lvlSel = h('select', { name: 'lvl' }, [1, 2, 3, 4, 5].map(n => h('option', { value: n, text: 'Nivel ' + n + (n === 1 ? ' (siempre visible)' : '') })));
+    const lvlSel = h('select', { name: 'lvl' }, [0, 1, 2, 3, 4, 5].map(n => h('option', { value: n, text: 'Nivel ' + n + (n === 0 ? ' (siempre visible)' : '') })));
     lvlSel.value = String(st.level || 1);
     const pin = h('input', { type: 'checkbox', name: 'pin' }); pin.checked = !!st.pinned;
-    const grammar = withGrammar ? h('div', { class: 'form-grid' },
+    const rateSel = h('select', { name: 'rate' }, [[0, 'Como el perfil'], [0.6, 'Muy despacio'], [0.8, 'Despacio'], [1.2, 'Rápido']].map(([v, l]) => h('option', { value: v, text: l })));
+    rateSel.value = String(st.rate || 0);
+    const grammar = withGrammar ? h('div', { class: 'form-grid' }, field('Velocidad de voz de este pictograma', rateSel),
       field('Tipo de palabra (color)', posSel), field('Visible desde', lvlSel, 'Lenguaje progresivo: se muestra cuando el perfil llega a este nivel, sin mover los demás.'),
       withPin ? h('label', { class: 'switch' }, pin, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Fijar en la barra núcleo' })) : null) : null;
 
@@ -111,7 +113,7 @@ export function pictoEditor(initial = {}, { title = 'Pictograma', withText = tru
     form.onsubmit = e => {
       e.preventDefault();
       if (!label.value.trim()) { label.focus(); return; }
-      done({ ...st, label: label.value.trim(), text: text.value.trim(), pos: posSel.value, level: Number(lvlSel.value) || 1, pinned: pin.checked, seconds: Math.round(Math.max(0, Math.min(120, Number(seconds.value) || 0)) * 60) });
+      done({ ...st, label: label.value.trim(), text: text.value.trim(), pos: posSel.value, level: Number.isFinite(Number(lvlSel.value)) ? Number(lvlSel.value) : 1, pinned: pin.checked, rate: Number(rateSel.value) || 0, seconds: Math.round(Math.max(0, Math.min(120, Number(seconds.value) || 0)) * 60) });
     };
     dlg.addEventListener('cancel', e => { e.preventDefault(); done(null); });
     dlg.append(form); document.body.append(dlg); dlg.showModal(); label.focus();

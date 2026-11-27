@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.4.0 (27/11/2026)
+- Nivel 0 de lenguaje: cinco palabras para empezar (yo, querer, más, no, sí), sin mover posiciones.
+- Plantillas por edad: al crear un perfil se ocultan pictogramas que no encajan (p. ej. «colegio» para una persona mayor).
+- Velocidad de voz por pictograma.
+- Actualizaciones: comprobación de versiones nuevas en GitHub Releases (manual y diaria), aviso en el inicio y descarga directa.
+- Auditoría automática de accesibilidad y rendimiento en todas las pantallas (añadida a GitHub Actions); botones de la barra de frase ampliados a 48 px.
+- Documentación: política de privacidad y preparación para Google Play.
+
 ## 1.3.0 (27/11/2026)
 - Tableros por situaciones cotidianas: en el médico, en clase o en el trabajo, en la tienda, en el parque y comiendo fuera (se añaden una vez a los perfiles existentes).
 - Nuevo juego «Emociones»: reconocer emociones por el pictograma (niveles 1-3) y deducirlas a partir de situaciones (niveles 4-5).

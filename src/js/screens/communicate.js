@@ -139,7 +139,7 @@ export function render(root, params = []) {
     vibrate();
     if (modeling) {
       // Modelado: se dice y se resalta, sin añadir a la frase de la persona usuaria.
-      if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a)); else speech.speak(textOf(it), s);
+      if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a)); else speech.speak(textOf(it), it.rate ? { ...s, rate: it.rate } : s);
       const target = el?.closest?.('.picto'); if (target) { target.classList.remove('modeled'); void target.offsetWidth; target.classList.add('modeled'); }
       metric({ model: 1 });
       return;
@@ -160,7 +160,7 @@ export function render(root, params = []) {
     sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio, pos: it.pos, ref: it.ref || it.id });
     if (sentence.length > 30) sentence.shift();
     if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a));
-    else if (s.speakOnTap) speech.speak(textOf(it), s);
+    else if (s.speakOnTap) speech.speak(textOf(it), it.rate ? { ...s, rate: it.rate } : s);
     learn(it);
     drawSentence();
     if (drill) {
@@ -203,7 +203,7 @@ export function render(root, params = []) {
   const coreCat = () => d.board.find(c => c.core && !c.hidden);
   const coreIds = () => new Set(coreCat()?.items.map(i => i.id) || []);
   function isCore(it) { return !!it && coreIds().has(it.id); }
-  const visibleLevel = it => (it.level || 1) <= s.langLevel;
+  const visibleLevel = it => (it.level ?? 1) <= s.langLevel;
   function metric(add) {
     const k = todayKey(); const m = d.metrics[k] ||= { sentences: 0, words: 0, taps: 0, navs: 0, core: 0, ms: 0, model: 0 };
     for (const [a, v] of Object.entries(add)) m[a] = (m[a] || 0) + v;
@@ -287,7 +287,7 @@ export function render(root, params = []) {
     for (const it of items) {
       if (editing) {
         const b = pictoButton(it, () => editItem(cat, it), { extraClass: it.hidden ? 'hidden-item' : '', label: '✏️ ' + it.label });
-        b.append(h('span', { class: 'lvl', text: 'N' + (it.level || 1) + (it.pinned ? ' 📌' : ''), 'aria-hidden': 'true' }));
+        b.append(h('span', { class: 'lvl', text: 'N' + (it.level ?? 1) + (it.pinned ? ' 📌' : ''), 'aria-hidden': 'true' }));
         board.append(b);
       } else if (!visibleLevel(it)) {
         // Lenguaje progresivo: el pictograma aún no se muestra, pero su hueco se conserva para no mover los demás.
@@ -370,7 +370,7 @@ export function render(root, params = []) {
     if (cat.items.length >= 120) return toast('Máximo de 120 pictogramas por categoría.');
     const r = await pictoEditor({ pos: cat.core ? 'verbo' : (cat.items.find(i => i.pos)?.pos || ''), level: 1 }, { title: 'Nuevo pictograma', withGrammar: true, withPin: !!cat.core });
     if (!r) return;
-    cat.items.push({ id: uid(), label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, hidden: false, pos: r.pos, level: r.level, pinned: r.pinned });
+    cat.items.push({ id: uid(), label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, hidden: false, pos: r.pos, level: r.level, pinned: r.pinned, rate: r.rate });
     store.save(); drawBoard(); toast('Pictograma añadido.');
   }
   async function editItem(cat, it) {
@@ -383,7 +383,7 @@ export function render(root, params = []) {
     const close = () => { document.querySelector('dialog.modal .modal-actions .btn')?.click(); setTimeout(drawBoard, 50); };
     const r = await pictoEditor(it, { title: 'Editar pictograma', extra, withGrammar: true, withPin: !!cat.core });
     if (!r) return;
-    Object.assign(it, { label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, pos: r.pos, level: r.level, pinned: r.pinned });
+    Object.assign(it, { label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, pos: r.pos, level: r.level, pinned: r.pinned, rate: r.rate });
     store.save(); drawBoard();
   }
   async function addCategory() {

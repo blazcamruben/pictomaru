@@ -114,6 +114,10 @@ Ajustes → Secciones y bloqueo:
 - Ocultar secciones que la persona no necesita (familia y profesionales siguen viéndolas).
 - **Modo bloqueado**: la persona usuaria solo puede usar Comunicar y Pedir ayuda. Para salir: 🔒 y PIN. Requiere tener un PIN. Para impedir además salir de la app, usar la fijación de pantalla de Android.
 
+## 🔄 Actualizaciones
+
+Ajustes → Acerca de → **Buscar actualizaciones**. Si hay una versión nueva en GitHub Releases, aparece el botón **Descargar e instalar**; Android pide confirmar y los datos se conservan. La app también comprueba una vez al día (desactivable) y avisa en el inicio a familia/profesional. Solo funciona si las versiones del repositorio son públicas.
+
 ## 💾 Copias de seguridad (familia)
 
 Ajustes → Copias:

@@ -46,6 +46,7 @@ Al abrir la app por primera vez, un **asistente** guía la configuración (perso
 - [Informe de pruebas y limitaciones](docs/INFORME_PRUEBAS.md)
 - [Publicación y firma](docs/PUBLICACION.md)
 - [Revisión externa de Grok y estado de sus propuestas](docs/REVISION_GROK.md)
+- [Política de privacidad](docs/PRIVACIDAD.md) · [Preparación para Google Play](docs/GOOGLE_PLAY.md)
 - [Cambios respecto a la versión anterior y migración de datos](docs/MIGRACION.md)
 - [Colaboración entre agentes](COLABORACION.md)
 

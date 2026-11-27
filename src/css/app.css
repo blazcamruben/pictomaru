@@ -111,7 +111,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px clamp(12px, 3vw, 28px) 4
 .sword { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 78px; min-height: 78px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: .78rem; font-weight: 700; text-align: center; }
 .sword .pimg { width: 46px; height: 46px; }
 .sentence-actions { display: grid; grid-template-columns: repeat(2, minmax(64px, auto)); gap: 8px; }
-.sentence-actions .btn { min-height: 40px; padding: 6px 10px; }
+.sentence-actions .btn { min-height: 48px; padding: 6px 10px; }
 .sentence-actions .speak { grid-row: span 2; background: var(--green); border-color: var(--green); color: #fff; font-size: 1.1rem; min-width: 96px; }
 :root.contrast .sentence-actions .speak { background: #000; }
 @media (max-width: 640px) { .sentence-bar { flex-direction: column; top: 66px; padding: 8px; gap: 8px; } .sentence { min-height: 68px; } .sword { width: 64px; min-height: 64px; } .sword .pimg { width: 36px; height: 36px; } .sentence-actions { grid-template-columns: 2fr repeat(4, 1fr); } .sentence-actions .speak { grid-row: auto; min-width: 0; font-size: 1rem; } .sentence-actions .btn { min-height: 48px; } }
