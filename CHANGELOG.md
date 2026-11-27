@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.6.1 (27/11/2026)
+- Juegos más justos: ya no se da por mala una respuesta «bien vista». En una misma ronda nunca salen dos opciones con el mismo dibujo (p. ej. «Agua» y «Beber agua», o «Ayuda» y «Ayudar»).
+- «¿Dónde está…?» y «Categorías» usan solo tableros concretos (comida, personas, lugares, acciones, emociones y los propios); se excluyen el núcleo, las frases y las situaciones. En Categorías no salen pictogramas que valgan para dos grupos.
+- Emociones por situaciones: las otras emociones razonables (p. ej. nervioso o miedo ante una vacuna) ya no aparecen como respuesta incorrecta.
+- Secuencias: dos pasos con el mismo texto se aceptan en cualquier orden.
+- Aprendizaje sin error: la opción fallada se apaga y no se puede volver a pulsar; tras dos intentos se resalta la correcta («Es este…») para terminar siempre con éxito. Mensajes variados y en positivo; cada ronda cuenta una sola vez para el ajuste de nivel.
+
 ## 1.6.0 (27/11/2026)
 - **Aulas**: el profesor crea su aula (nombre e icono), elige los alumnos de la tablet y da de alta alumnos nuevos escribiendo un nombre por línea. Las aulas se guardan en las copias de seguridad.
 - **Panel de clase** para el profesorado, filtrado por aula: todos los alumnos de la tablet de un vistazo (frases, núcleo, agenda de hoy, rutinas, juegos, última emoción y objetivos), cambio rápido de alumno y **registro rápido** de objetivos u observaciones de cualquier alumno sin cambiar el perfil activo.

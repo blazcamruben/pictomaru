@@ -287,3 +287,9 @@ table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1p
 
 .caption { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 45; max-width: min(94vw, 900px); padding: 14px 22px; border-radius: 16px; background: #000c; color: #fff; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 800; text-align: center; pointer-events: none; }
 .modal fieldset { border: 0; padding: 0; margin: 0; } .modal legend { font-weight: 700; margin-bottom: 4px; }
+/* Juegos: respuesta correcta, opción descartada y pista tras dos intentos (aprendizaje sin error). */
+.picto.right { border-color: var(--green) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 35%, transparent); }
+.choice-grid .picto.wrong, .choice-grid .picto:disabled { opacity: .35; }
+.hint { outline: 5px solid var(--green); outline-offset: 3px; animation: hint-pulse 1s ease-in-out infinite alternate; }
+@keyframes hint-pulse { from { outline-color: var(--green); } to { outline-color: color-mix(in srgb, var(--green) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .hint { animation: none; } }

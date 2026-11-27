@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 27/11/2026 · Versión 1.6.0
+Fecha: 27/11/2026 · Versión 1.6.1
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -10,7 +10,7 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 |---|---|---|
 | Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
 | Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 23/23 (incluye conjugación, generador PDF y aulas) |
-| Pruebas de extremo a extremo en Chrome (46 flujos) | Local y GitHub Actions | ✅ 46/46 |
+| Pruebas de extremo a extremo en Chrome (47 flujos) | Local y GitHub Actions | ✅ 47/47 |
 | Actualización real en emulador: versión publicada anterior → nueva | GitHub Actions (tras cada publicación) | ✅ 1.4.0 → 1.4.1: se instala encima y conserva los datos |
 | Auditoría de accesibilidad de 25 pantallas (nombres accesibles, alt, ids, diálogos, objetivos táctiles ≥ 44 px, título) | Local y GitHub Actions | ✅ 0 problemas |
 | Rendimiento con perfil grande (2.774 pictogramas, 60 fotos) | Local | ✅ arranque 0,18 s · Comunicar 40 ms · cambio de categoría ≤ 90 ms · guardado 3 ms |
@@ -69,6 +69,7 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 42 | Nivel 0: solo yo, querer, más, no, sí | ✅ |
 | 43 | Plantilla por edad: perfil infantil sin «Trabajo» | ✅ |
 | 45 | Protección de datos: valores cifrados en IndexedDB sin texto legible, pide contraseña al abrir, rechaza la errónea, abre con la correcta y descifra al quitarla | ✅ |
+| 47 | Juegos justos: 12 rondas de «¿Dónde está…?» en nivel 5 sin dos dibujos iguales; la opción fallada se apaga y no cuenta dos veces; tras dos fallos se resalta la correcta y al tocarla se celebra; Categorías no ofrece núcleo, frases ni situaciones | ✅ |
 | 46 | Profesorado: sin PIN de familia no se puede crear el de profesor; el profesor entra con su PIN, crea el aula «2º B» con una alumna existente y dos nuevas, ve 3 tarjetas en el aula y 4 en «Todos», registra una observación en un perfil no activo (queda firmada como «profesor»), descarga CSV y PDF solo del aula, y no puede borrar perfiles, hacer copias ni entrar en Ajustes | ✅ |
 | 44 | Actualizaciones: detecta una versión nueva y el caso de repositorio privado (respuesta de GitHub simulada en la prueba) | ✅ |
 

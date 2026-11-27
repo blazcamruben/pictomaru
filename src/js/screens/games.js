@@ -16,13 +16,26 @@ const GAMES = {
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// Lo que se ve en pantalla: foto propia, pictograma ARASAAC o emoji. Dos opciones con el mismo dibujo
+// harían que una respuesta «bien vista» se diera por mala, así que nunca coinciden en una misma ronda.
+export const visualKey = i => i.img || bundledFor(i.kw) || (i.kw ? 'kw:' + i.kw.toLowerCase() : '') || 'e:' + (i.emoji || i.label);
+// Tableros con palabras abstractas o frases (núcleo, básico, conversar, necesidades y situaciones) no sirven para «¿dónde está…?».
+const ABSTRACT = new Set(['basico', 'necesidades', 'social']);
+export const concreteBoards = board => board.filter(c => !c.hidden && !c.core && !ABSTRACT.has(c.id) && !String(c.id).startsWith('sit-'));
+export function uniqueVisual(items) {
+  const seenL = new Set(), seenV = new Set(), out = [];
+  for (const i of items) { const v = visualKey(i); if (seenL.has(i.label) || seenV.has(v)) continue; seenL.add(i.label); seenV.add(v); out.push(i); }
+  return out;
+}
 function pool() {
-  const items = store.data.board.filter(c => !c.hidden).flatMap(c => c.items.filter(i => !i.hidden));
-  const seen = new Set(), out = [];
-  for (const i of items) { if (seen.has(i.label)) continue; seen.add(i.label); out.push(i); }
+  const all = c => c.flatMap(b => b.items.filter(i => !i.hidden));
+  let out = uniqueVisual(all(concreteBoards(store.data.board)));
+  if (out.length < 8) out = uniqueVisual(all(store.data.board.filter(c => !c.hidden)));
   const withImg = out.filter(i => i.img || bundledFor(i.kw));
   return withImg.length >= 12 ? withImg : out;
 }
+const TRY_AGAIN = ['Casi. Mira otra vez.', 'Prueba con otro.', 'Mira bien, tú puedes.'];
+const tryAgain = () => TRY_AGAIN[Math.floor(Math.random() * TRY_AGAIN.length)];
 // Ajuste progresivo: 2 aciertos seguidos suben nivel, 2 fallos seguidos lo bajan.
 function result(game, ok) {
   const g = store.data.games;
@@ -96,13 +109,14 @@ function play(root, game) {
     const opts = shuffle(items).slice(0, n), target = opts[Math.floor(Math.random() * n)];
     const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
     const showLabels = lvl < 4;
-    let tries = 0;
+    let tries = 0, done = false, grid;
     area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: '¿Dónde está…?' }),
       h('button', { type: 'button', class: 'btn big', text: '🔊 ' + (lvl < 5 ? target.label : 'Escuchar'), onclick: () => speech.speak(target.label, s) })),
-      h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, onclick: e => {
+      grid = h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, onclick: e => {
+        if (done) return;
         tries++;
-        if (o === target) { e.currentTarget.style.borderColor = 'var(--green)'; fb.textContent = '¡Correcto! ⭐'; fb.className = 'feedback ok'; speech.speak('¡Correcto! ' + o.label, s); vibrate(); result('match', tries === 1); setTimeout(start, 1600); }
-        else { e.currentTarget.style.opacity = '.4'; fb.textContent = 'Casi. Prueba otra vez.'; fb.className = 'feedback no'; speech.speak('Prueba otra vez', s); if (tries === 2) result('match', false); }
+        if (o === target) { done = true; e.currentTarget.classList.add('right'); fb.textContent = tries === 1 ? '¡Correcto! ⭐' : '¡Eso es! ' + o.label; fb.className = 'feedback ok'; speech.speak((tries === 1 ? '¡Correcto! ' : '¡Eso es! ') + o.label, s); vibrate(); result('match', tries === 1); setTimeout(start, 1600); }
+        else { miss(e.currentTarget, fb, target, grid); }
       } }, pictoImage(o), showLabels ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     setTimeout(() => speech.speak('¿Dónde está ' + target.label + '?', s), 300);
   }
@@ -125,8 +139,10 @@ function play(root, game) {
       const rest = shuffle(steps.filter(st => !placed.includes(st)));
       pieces.replaceChildren(...rest.map(st => h('button', { type: 'button', class: 'picto', 'aria-label': st.text, onclick: () => {
         const pos = placed.length;
-        if (steps[pos] === st) { placed.push(st); speech.speak(st.text, s); vibrate(); if (placed.length === steps.length) { fb.textContent = '¡Secuencia correcta! ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien!', s); result('sequence', errors <= 1); setTimeout(start, 2200); } draw(); }
-        else { errors++; fb.textContent = '¿Qué va antes? Prueba otra vez.'; fb.className = 'feedback no'; speech.speak('Prueba otra vez', s); }
+        if (steps[pos] === st || steps[pos].text.trim().toLowerCase() === st.text.trim().toLowerCase()) {
+          if (steps[pos] !== st) st = steps[pos]; placed.push(st); speech.speak(st.text, s); vibrate(); if (placed.length === steps.length) { fb.textContent = '¡Secuencia correcta! ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien!', s); result('sequence', errors <= 1); setTimeout(start, 2200); } draw(); }
+        else { errors++; fb.textContent = '¿Qué va antes? ' + tryAgain(); fb.className = 'feedback no'; speech.speak('¿Qué va antes?', s);
+          if (errors % 2 === 0) { const want = [...pieces.children].find(b => b.getAttribute('aria-label') === steps[pos].text); want?.classList.add('hint'); fb.textContent = 'Ahora va: ' + steps[pos].text; speech.speak('Ahora va ' + steps[pos].text, s); } }
       } }, pictoImage(st), h('span', { class: 'plabel', text: st.text }))));
     }
     area.append(h('p', { class: 'step-text', text: r.emoji + ' ' + r.name + ': ¿en qué orden van?' }), slots, h('div', { style: { height: '14px' } }), h('p', { class: 'muted', text: 'Toca el paso que va a continuación:' }), pieces, fb);
@@ -134,11 +150,16 @@ function play(root, game) {
   }
   function categories(_, lvl) {
     const nCats = [2, 2, 3, 3, 4][lvl - 1], rounds = 6, showLabel = lvl < 4;
-    const cats = shuffle(store.data.board.filter(c => !c.hidden && c.items.filter(i => !i.hidden).length >= 3)).slice(0, nCats);
+    let usable = concreteBoards(store.data.board).filter(c => c.items.filter(i => !i.hidden).length >= 3);
+    if (usable.length < 2) usable = store.data.board.filter(c => !c.hidden && !c.core && c.items.filter(i => !i.hidden).length >= 3);
+    const cats = shuffle(usable).slice(0, nCats);
     if (cats.length < 2) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 2 categorías con 3 pictogramas.' })); return; }
-    const labels = new Map();   // un mismo texto puede estar en varias categorías: cualquiera de ellas vale
-    for (const c of cats) for (const i of c.items) { if (!labels.has(i.label)) labels.set(i.label, new Set()); labels.get(i.label).add(c.id); }
-    const pool2 = shuffle(cats.flatMap(c => c.items.filter(i => !i.hidden).map(i => ({ it: i, cat: c.id })))).slice(0, rounds);
+    // Un mismo texto o dibujo puede estar en varias categorías: cualquiera de ellas vale.
+    const valid = new Map(), add = (k, id) => { if (!valid.has(k)) valid.set(k, new Set()); valid.get(k).add(id); };
+    for (const c of cats) for (const i of c.items) { add('l:' + i.label.toLowerCase(), c.id); add('v:' + visualKey(i), c.id); }
+    const okFor = (i, id) => valid.get('l:' + i.label.toLowerCase())?.has(id) || valid.get('v:' + visualKey(i))?.has(id);
+    // Se evitan los que encajan en más de un grupo de la ronda: no hay una única respuesta clara.
+    const pool2 = shuffle(uniqueVisual(shuffle(cats.flatMap(c => c.items.filter(i => !i.hidden)))).filter(i => cats.filter(c => okFor(i, c.id)).length === 1)).slice(0, rounds);
     let r = 0, errors = 0;
     const box = h('div');
     area.append(box);
@@ -148,15 +169,17 @@ function play(root, game) {
         const ok = errors <= 1; result('categories', ok);
         box.append(h('p', { class: 'feedback ok', text: ok ? '¡Muy bien clasificado! ⭐' : '¡Terminado! Seguimos practicando.' })); speech.speak('¡Terminado!', s); again(); return;
       }
-      const { it } = pool2[r];
+      const it = pool2[r]; let answered = false, wrong = 0;
       const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
       box.append(h('p', { class: 'muted', text: (r + 1) + ' de ' + pool2.length }),
         h('div', { class: 'card player' }, h('div', { style: { width: '180px', height: '180px' } }, pictoImage(it)), showLabel ? h('p', { class: 'step-text', text: it.label }) : null,
           h('button', { type: 'button', class: 'btn', text: '🔊', 'aria-label': 'Escuchar', onclick: () => speech.speak(it.label, s) })),
         h('p', { class: 'step-text', style: { textAlign: 'center' }, text: '¿En qué grupo va?' }),
-        h('div', { class: 'choice-grid' }, cats.map(c => h('button', { type: 'button', class: 'btn big', text: c.emoji + ' ' + c.name, onclick: e => {
-          if (labels.get(it.label)?.has(c.id)) { vibrate(); speech.speak('¡Sí! ' + it.label + ' va en ' + c.name, s); r++; setTimeout(draw, 900); fb.textContent = '¡Correcto!'; fb.className = 'feedback ok'; }
-          else { errors++; e.currentTarget.disabled = true; fb.textContent = 'Prueba otro grupo.'; fb.className = 'feedback no'; speech.speak('Prueba otra vez', s); }
+        h('div', { class: 'choice-grid' }, cats.map(c => h('button', { type: 'button', class: 'btn big', text: c.emoji + ' ' + c.name, 'data-ok': okFor(it, c.id) ? '1' : null, onclick: e => {
+          if (answered) return;
+          if (okFor(it, c.id)) { answered = true; vibrate(); speech.speak('¡Sí! ' + it.label + ' va en ' + c.name, s); r++; setTimeout(draw, 1100); fb.textContent = '¡Correcto! ' + it.label + ' va en ' + c.name + '.'; fb.className = 'feedback ok'; }
+          else { errors++; wrong++; e.currentTarget.disabled = true; fb.textContent = 'Prueba otro grupo.'; fb.className = 'feedback no'; speech.speak('Prueba otro grupo', s);
+            if (wrong >= 2) { e.currentTarget.parentElement.querySelector('[data-ok]')?.classList.add('hint'); fb.textContent = 'Mira: va en el grupo que brilla.'; } }
         } }))), fb);
       speech.speak(it.label, s);
     }
@@ -166,22 +189,36 @@ function play(root, game) {
   function emotions(_, lvl) {
     const n = [2, 3, 4, 4, 6][lvl - 1];
     const pool = EMOTIONS.filter(e => e.id !== 'nose');
-    let target, prompt;
+    let target, prompt, also = [];
     if (lvl >= 4) {
-      const [text, id] = EMOTION_SITUATIONS[Math.floor(Math.random() * EMOTION_SITUATIONS.length)];
-      target = pool.find(e => e.id === id); prompt = text + ' ¿Cómo se siente?';
-    } else { target = pool[Math.floor(Math.random() * pool.length)]; prompt = '¿Quién está ' + target.label.toLowerCase() + '?'; }
-    const opts = shuffle([target, ...shuffle(pool.filter(e => e !== target)).slice(0, n - 1)]);
+      const [text, id, alt = []] = EMOTION_SITUATIONS[Math.floor(Math.random() * EMOTION_SITUATIONS.length)];
+      target = pool.find(e => e.id === id); also = alt; prompt = text + ' ¿Cómo se siente?';
+    } else { target = pool[Math.floor(Math.random() * pool.length)]; prompt = target.id === 'miedo' || target.id === 'dolor' ? '¿Quién tiene ' + target.label.slice(4).toLowerCase() + '?' : '¿Quién está ' + target.label.toLowerCase() + '?'; }
+    // Las otras emociones razonables para esa situación no se ofrecen como «incorrectas».
+    const opts = shuffle([target, ...shuffle(pool.filter(e => e !== target && !also.includes(e.id))).slice(0, n - 1)]);
     const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
-    let tries = 0;
+    let tries = 0, done = false, grid;
     area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: prompt }),
       h('button', { type: 'button', class: 'btn', text: '🔊 Escuchar', onclick: () => speech.speak(prompt, s) })),
-      h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, style: { borderColor: o.color }, onclick: e => {
+      grid = h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, style: { borderColor: o.color }, onclick: e => {
+        if (done) return;
         tries++;
-        if (o === target) { fb.textContent = '¡Sí! ' + o.label + ' ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien! ' + o.label, s); vibrate(); result('emotions', tries === 1); setTimeout(start, 1800); }
-        else { e.currentTarget.style.opacity = '.4'; fb.textContent = 'Fíjate bien en la cara.'; fb.className = 'feedback no'; speech.speak('Prueba otra vez', s); if (tries === 2) result('emotions', false); }
+        if (o === target) { done = true; e.currentTarget.classList.add('right'); fb.textContent = '¡Sí! ' + o.label + ' ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien! ' + o.label, s); vibrate(); result('emotions', tries === 1); setTimeout(start, 1800); }
+        else miss(e.currentTarget, fb, target, grid, lvl < 4 ? 'Fíjate bien en la cara.' : null);
       } }, pictoImage(o), lvl < 3 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     setTimeout(() => speech.speak(prompt, s), 300);
+  }
+  // Respuesta no correcta: se apaga esa opción (no se puede volver a pulsar) y, tras dos intentos,
+  // se resalta la correcta para que la persona termine con éxito (aprendizaje sin error).
+  function miss(btn, fb, target, grid, msg) {
+    btn.disabled = true; btn.classList.add('wrong');
+    const left = grid.querySelectorAll('button.picto:not(:disabled)').length;
+    const errs = grid.querySelectorAll('button.wrong').length;
+    if (errs >= 2 || left <= 1) {
+      grid.querySelector('[data-key="' + CSS.escape(target.id) + '"]')?.classList.add('hint');
+      fb.textContent = 'Es este: ' + target.label + '. Tócalo.'; speech.speak('Es este. ' + target.label, s);
+    } else { const t = msg || tryAgain(); fb.textContent = t; speech.speak(t, s); }
+    fb.className = 'feedback no';
   }
   function again() { area.append(h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { type: 'button', class: 'btn big primary', text: '↺ Jugar otra vez', onclick: start }))); }
   drawLevels(); start();
