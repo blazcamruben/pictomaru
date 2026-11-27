@@ -28,9 +28,10 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 | 🛒 Practicar | Situaciones reales con opciones y refuerzo |
 | 🆘 Pedir ayuda | Mensajes grandes con voz, **ficha para quien ayude** (nombre, contacto, botón de llamar, cómo ayudarme) y compartir (no avisa automáticamente; no sustituye al 112) |
 | ↔️ Elegir | Tablero de 2–4 opciones |
+| 📒 Cuaderno | **«Hoy he…»** con pictogramas generado de la actividad del día, voz, nota del colegio y mensaje de casa; se comparte como imagen o PDF |
 | 🏅 Motivación | Tablero **Primero / Después** y **economía de fichas** con recompensa |
 | 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, **estadísticas de vocabulario**, evolución semanal, informes **PDF**/HTML/TXT/CSV |
-| 🏫 Panel de clase | **Aulas creadas por el profesor** (alta rápida de alumnos), varios alumnos en una tablet: resumen de cada uno, cambio rápido, **registro rápido** de objetivos y observaciones, **informe de la clase en PDF y CSV** |
+| 🏫 Panel de clase | **Aulas creadas por el profesor** (alta rápida de alumnos), varios alumnos en una tablet: resumen de cada uno, cambio rápido, **registro rápido** de objetivos y observaciones, **informe de la clase en PDF y CSV**, **repartir contenidos a toda el aula** |
 | 👥 Perfiles | Hasta 20 personas por dispositivo, preajustes por edad, datos totalmente separados, **secciones visibles por perfil** y **modo bloqueado** (solo Comunicar y Ayuda, salir con PIN) |
 | ⚙️ Ajustes | Accesibilidad, voz, roles y PIN, **copias de seguridad cifradas con contraseña** (AES-256) y aviso si no hay copia reciente |
 

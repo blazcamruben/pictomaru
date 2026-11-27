@@ -97,12 +97,21 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
 
+## 📒 Cuaderno casa‑colegio («Hoy he…»)
+
+- Se rellena solo con lo que la persona ha hecho ese día: actividades de agenda marcadas, rutinas e historias terminadas, juegos, frases dichas y emociones registradas.
+- **🔊 Contar mi día** lo dice con voz («Hoy he hecho: desayunar, … Me he sentido contento»). Cada pictograma también se puede tocar.
+- **Nota del colegio** y **Mensaje de casa**: los escribe un adulto (pide el PIN si lo hay). La nota indica qué rol la escribió.
+- **Compartir imagen** crea una imagen con los pictogramas y las notas para enviarla por mensajería; **PDF** para imprimir o archivar.
+- «Hoy», «Ayer» o cualquier fecha anterior. Desde el panel de clase, **📒 Cuaderno** abre el de cada alumno.
+
 ## 🏫 Panel de clase (familia, profesional o profesor)
 
 - **Crear aula** (profesor, familia o profesional): nombre, icono, alumnos de la tablet que forman parte y alumnos nuevos (un nombre por línea; se crea un perfil para cada uno). **Editar aula** permite cambiar alumnos o eliminar el aula (los perfiles no se borran). Las aulas viajan en las copias de seguridad.
 - Arriba eliges el aula o «Todos». Muestra los alumnos con el resumen del periodo elegido (hoy, 7, 30 o 90 días): frases, % de vocabulario núcleo, agenda de hoy, rutinas y juegos, última emoción y objetivos.
 - **Usar este perfil** cambia de alumno en un toque.
 - **Registro rápido**: elige objetivo y resultado (o escribe solo una nota, que se guarda como observación) para cualquier alumno, sin cambiar el perfil en uso. Queda anotado el rol que lo registró.
+- **📤 Repartir al aula**: elige una rutina, historia social, actividad de agenda o categoría del perfil en uso y se copia a todos los alumnos del aula con sus fotos y audios. Si la vuelves a repartir tras cambiarla, se actualiza (no se duplica).
 - **Informe PDF** de cada alumno e **Informe del aula** en PDF o CSV (solo los alumnos del aula elegida). Se generan en el dispositivo; contienen datos personales, compártelos solo con el equipo docente y las familias autorizadas.
 
 ## Permisos por rol
