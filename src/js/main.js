@@ -26,6 +26,7 @@ const SCREENS = {
   welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
   diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },
+  transfer: { title: 'Pasar a otra tablet', perm: 'edit-content', load: () => import('./screens/transfer.js') },
   assembly: { title: 'Asamblea', perm: 'view-class', load: () => import('./screens/assembly.js') },
   class: { title: 'Panel de clase', perm: 'view-class', load: () => import('./screens/class.js') },
   profiles: { title: 'Perfiles', load: () => import('./screens/profiles.js') },

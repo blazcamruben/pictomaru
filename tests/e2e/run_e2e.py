@@ -181,6 +181,30 @@ async def main():
             return ok, f'1ª palabra={first.strip().split()[-1]}, color verbo={"pos-verbo" in fz}, barra núcleo={bar}, frase="{spoken}", gustar="{spoken2}"'
         await step('Vocabulario núcleo: posiciones fijas, colores Fitzgerald, barra núcleo y conjugación', t_core())
 
+        async def t_langs():
+            cl, L = await new_page(browser)
+            CURRENT['page'] = L
+            await go(L, 'settings'); await unlock_family_no_pin(L)
+            await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await L.get_by_label('Idioma de comunicación').select_option('ca')
+            await L.get_by_role('button', name='Traducir núcleo').click(); await L.wait_for_timeout(500)
+            t = await L.locator('.toast').last.inner_text()
+            await L.get_by_role('button', name='🔊 Probar voz').click(); await L.wait_for_timeout(100)
+            test_voice = await L.evaluate('__spoken.slice(-1)[0]')
+            await go(L, 'communicate'); await L.get_by_role('tab', name='Núcleo').click()
+            await L.locator('#board .picto', has_text='Jo').first.click(); await L.locator('#board .picto', has_text='Voler').first.click()
+            await L.get_by_role('button', name='Decir la frase').click(); await L.wait_for_timeout(100)
+            said = await L.evaluate('__spoken.slice(-1)[0]')
+            st = await L.evaluate("import('./js/core/store.js').then(({store})=>store.settings.lang+'|'+store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-querer').kw)")
+            await go(L, 'settings'); await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await L.get_by_label('Idioma de comunicación').select_option('es'); await L.get_by_role('button', name='Traducir núcleo').click(); await L.wait_for_timeout(400)
+            back = await L.evaluate("import('./js/core/store.js').then(({store})=>store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-querer').label)")
+            errsl = [e for e in L.errors if 'ServiceWorker' not in e]
+            await cl.close(); CURRENT['page'] = page
+            ok = 'Català' in t and 'veu' in test_voice and said == 'jo voler' and st == 'ca|querer' and back == 'Querer' and not errsl
+            return ok, f'"{t}", prueba de voz="{test_voice}", frase="{said}" (sin conjugar), ajuste={st}, vuelta al español={back}, errores={errsl[:2]}'
+        await step('Idiomas: catalán en voz y núcleo (pictogramas iguales) y vuelta al español', t_langs())
+
         async def t_modeling():
             await page.get_by_role('button', name='🧑‍🏫 Modelar').click()
             await page.locator('#board .picto', has_text='Más').first.click()
@@ -564,6 +588,41 @@ async def main():
             ok = dups == 0 and disabled == 2 and hint == spoken_target and 'Es este' in fb1 and 'Eso es' in fb2 and not bad
             return ok, f'rondas con dibujos repetidos={dups}/12, opciones apagadas={disabled}, pista en «{hint}» (objetivo «{spoken_target}»), tras 2 fallos="{fb1}", al tocar la pista="{fb2}", grupos abstractos={bad}'
         await step('Juegos justos: sin dibujos repetidos, fallos sin repetir y pista tras dos intentos', t_games_fair())
+
+        async def t_reading():
+            res = []
+            await go(page, 'games/reading')
+            for lvl in [1, 2, 3, 4, 5]:
+                await page.get_by_role('radio', name=f'Nivel {lvl}').click(); await page.wait_for_timeout(300)
+                tgt = await page.locator('[data-target]').get_attribute('data-target')
+                if lvl <= 2:
+                    kid = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).find(i=>i.label.toLowerCase()===w).id)", tgt)
+                    shown = await page.locator('.read-word').inner_text()
+                    await page.locator(f'.choice-grid [data-key="{kid}"]').click()
+                    ok_l = shown == tgt
+                elif lvl == 3:
+                    await page.locator('.choice-grid .picto', has=page.locator('.read-word', has_text=tgt)).first.click(); ok_l = True
+                else:
+                    parts = tgt.split('|')
+                    wrong = await page.evaluate("(p)=>{const b=[...document.querySelectorAll('.tile-piece')].find(x=>!x.disabled&&x.textContent!==p);if(b){b.click();return true}return false}", parts[0])
+                    for p_ in parts:
+                        await page.evaluate("(p)=>[...document.querySelectorAll('.tile-piece')].find(x=>!x.disabled&&x.textContent===p).click()", p_)
+                    ok_l = (await page.locator('.word-slots').inner_text()).replace('\n', '') == ''.join(parts) and wrong
+                await page.wait_for_timeout(200)
+                fb = await page.locator('.feedback').last.inner_text()
+                res.append((lvl, tgt, ok_l and ('Correcto' in fb or 'Muy bien' in fb or 'Eso es' in fb), fb))
+                if lvl == 4: await shot(page, '18-leer-silabas')
+            await page.get_by_role('radio', name='Nivel 1').click()
+            await go(page, 'games/name'); await page.wait_for_selector('.tile-piece')
+            model = await page.locator('.slot.model').count()
+            letters = await page.evaluate("[...document.querySelectorAll('.slot')].map(x=>x.textContent).join('')")
+            for ch in letters:
+                await page.evaluate("(p)=>[...document.querySelectorAll('.tile-piece')].find(x=>!x.disabled&&x.textContent===p).click()", ch)
+            await page.wait_for_timeout(200)
+            fbn = await page.locator('.feedback').last.inner_text()
+            ok = all(r[2] for r in res) and model == len(letters) and letters == 'PRINCIPAL' and 'Has escrito Principal' in fbn
+            return ok, f'niveles={[(r[0], r[1], r[2]) for r in res]}, nombre={letters} (modelo {model}), "{fbn}"'
+        await step('Juegos de lectura (palabra, sílabas, letras) y escribir el nombre', t_reading())
 
         async def t_situations():
             await go(page, 'communicate')
@@ -951,6 +1010,44 @@ async def main():
                   and 'Informe trimestral' in txt and 'Comunicación' in txt and 'Pide ayuda' in txt and 'Buen trimestre' in txt and not errs10)
             return ok, f'criterio del banco="{crit}", "{t1}", filas={rows}, "{t2}", registros={logs}, PDF con áreas={"Comunicación" in txt}, valoración={"Buen trimestre" in txt}, errores={errs10[:2]}'
         await step('Objetivo para el aula desde el banco, evaluación en rejilla e informe trimestral PDF', t_grid_eval())
+
+        async def t_transfer():
+            PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+            ca, a = await new_page(browser)
+            CURRENT['page'] = a
+            await a.evaluate("""(async(png)=>{const {store}=await import('./js/core/store.js'); const ref=await store.putMedia(png); const r=store.data.routines[0]; r.name='Lavarme las manos (cole)'; r.steps[0].img=ref;
+              store.meta.profiles[0].name='Lucía'; await store.saveMeta(); store.save(); await store.flush();})""", PNG)
+            await go(a, 'transfer'); await unlock_family_no_pin(a); await a.wait_for_selector('summary')
+            await a.locator('summary', has_text='Rutinas').click(); await a.locator('label.switch', has_text='Lavarme las manos (cole)').click()
+            await a.locator('summary', has_text='Historias').click(); await a.locator('details', has_text='Historias').locator('label.switch').first.click()
+            async with a.expect_download() as dl:
+                await a.get_by_role('button', name='📦 Crear archivo de materiales').click()
+            mat = os.path.join(args.out, 'materiales.json'); await (await dl.value).save_as(mat); mat_json = json.load(open(mat))
+            await a.locator('label.switch', has_text='Lucía').click()
+            await a.get_by_role('button', name='🔐 Crear archivo de alumnos').click()
+            pw = a.locator('dialog input[type=password]'); await pw.nth(0).fill('Clave-Segura-2026'); await pw.nth(1).fill('Clave-Segura-2026')
+            async with a.expect_download() as dl2:
+                await a.locator('dialog button[type=submit]').click()
+            stu = os.path.join(args.out, 'alumnos.cifrada.json'); await (await dl2.value).save_as(stu); stu_txt = open(stu).read()
+            await ca.close()
+            cb, b = await new_page(browser)
+            CURRENT['page'] = b
+            await go(b, 'transfer'); await unlock_family_no_pin(b); await b.wait_for_selector('#tr-file', state='attached')
+            async def recv(path, pwd=None):
+                await b.locator('#tr-file').set_input_files(path)
+                if pwd:
+                    await b.locator('dialog input[name=pw]').fill(pwd); await b.locator('dialog button[type=submit]').click()
+                await b.wait_for_selector('dialog button[type=submit]'); await b.locator('dialog button[type=submit]').click(); await b.wait_for_timeout(900)
+                return await b.locator('.toast').last.inner_text()
+            r1 = await recv(mat); r2 = await recv(mat)
+            got2 = await b.evaluate("""import('./js/core/store.js').then(async ({store})=>{const r=store.data.routines.filter(x=>x.name==='Lavarme las manos (cole)');const img=await store.getMedia(r[0].steps[0].img);return r.length+'|'+img.slice(0,22)+'|'+r[0].steps[0].img.startsWith('img:'+store.meta.active+'.')})""")
+            r3 = await recv(stu, 'Clave-Segura-2026')
+            names = await b.evaluate("import('./js/core/store.js').then(({store})=>store.meta.profiles.map(p=>p.name).join(','))")
+            errsb = [e for e in b.errors if 'ServiceWorker' not in e]
+            await cb.close(); CURRENT['page'] = page
+            ok = len(mat_json['items']) == 2 and len(mat_json['media']) == 1 and '2 nuevos' in r1 and '0 nuevos, 2 actualizados' in r2 and got2 == '1|data:image/png;base64,|true' and '1 alumno' in r3 and names == 'Principal,Lucía' and 'Lucía' not in stu_txt and not errsb
+            return ok, f'archivo materiales: {len(mat_json["items"])} elementos y {len(mat_json["media"])} foto; alumnos cifrado={"Lucía" not in stu_txt}; recibir="{r1}" / otra vez="{r2}"; rutina en B={got2}; alumnos="{r3}" → {names}; errores={errsb[:2]}'
+        await step('Pasar a otra tablet: materiales con foto (sin duplicar al repetir) y alumnos cifrados', t_transfer())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

@@ -120,7 +120,7 @@ export function render(root, params = []) {
 
   const textOf = it => it.text || it.label;
   // Textos de la frase con la conjugación básica aplicada (si está activada).
-  const forms = () => (s.conjugate ? inflect(sentence) : sentence.map(w => w.text));
+  const forms = () => (s.conjugate && (s.lang || 'es') === 'es' ? inflect(sentence) : sentence.map(w => w.text));
   const sentenceText = () => joinWords(forms());
   function drawSentence() {
     sentenceBox.replaceChildren();

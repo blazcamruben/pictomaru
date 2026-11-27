@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.10.0 (28/11/2026)
+- **Pasar a otra tablet** sin internet: archivo de **materiales** (rutinas, historias, actividades de agenda y categorías, con sus fotos y audios; al recibirlo otra vez se actualiza sin duplicar) y archivo de **alumnos** completos, siempre cifrado con contraseña (solo rol familia).
+- **Juegos de lectura y escritura**: «Leer» (palabra → dibujo, dibujo → palabra, formar la palabra con sílabas y con letras) y «Mi nombre» (escribir el nombre con letras, con modelo en los primeros niveles). Se adaptan solos y usan pistas tras dos intentos.
+- **Idioma de comunicación** por perfil: español, català, galego, euskara o English para la voz, la búsqueda de pictogramas en ARASAAC y el vocabulario núcleo (las palabras cambiadas por la familia no se tocan). La interfaz para adultos sigue en español.
+- Corregido: el núcleo tenía «El» y «Él» con el mismo identificador; se separan automáticamente. Repartir al aula ya no sustituye una rutina propia del alumno que tuviera el mismo origen de fábrica. En «Categorías» el pictograma ya no se sale de su recuadro. Al cambiar de nivel justo después de acertar, el juego ya no salta a otra ronda por su cuenta.
+
 ## 1.9.0 (27/11/2026)
 - **Asamblea del aula**: ¿qué día es hoy? (con pista tras dos intentos), ¿qué tiempo hace?, ¿quién ha venido? (marca la asistencia), menú del comedor, «Hoy hacemos» desde la agenda y resumen con voz.
 - **Pasar lista** desde el Panel de clase (ha venido, tarde, no ha venido). La asistencia aparece en cada tarjeta, en los informes PDF y en el CSV.

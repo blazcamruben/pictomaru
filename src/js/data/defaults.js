@@ -58,7 +58,7 @@ export function defaultCore() {
     W('Ver', '👀', 'verbo', 3, false, 'ver'), W('Decir', '💬', 'verbo', 4, false, 'decir'),
     W('Qué', '❓', 'pregunta', 3, false, 'qué', '¿qué?'), W('Dónde', '🗺️', 'pregunta', 3, false, 'dónde', '¿dónde?'), W('Aquí', '📌', 'adverbio', 3, false, 'aquí'),
     W('Poder', '💪', 'verbo', 4, false, 'poder'), W('Necesitar', '❗', 'verbo', 4, false, 'necesitar'), W('Terminar', '🏁', 'verbo', 4, false, 'terminar'),
-    W('Él', '👦', 'persona', 4, false, 'él'), W('Ella', '👧', 'persona', 4, false, 'ella'), W('Nosotros', '👫', 'persona', 4, false, 'nosotros'), W('Vosotros', '👥', 'persona', 5, false, 'vosotros'),
+    { ...W('Él', '👦', 'persona', 4, false, 'él'), id: 'nucleo-el-pron' }, W('Ella', '👧', 'persona', 4, false, 'ella'), W('Nosotros', '👫', 'persona', 4, false, 'nosotros'), W('Vosotros', '👥', 'persona', 5, false, 'vosotros'),
     W('Ellos', '👨‍👩‍👧', 'persona', 5, false, 'ellos'), W('Y', '➕', 'conector', 5, false, 'y'),
     W('Grande', '🐘', 'adjetivo', 5, false, 'grande'), W('Pequeño', '🐭', 'adjetivo', 5, false, 'pequeño'), W('Cuándo', '⏰', 'pregunta', 5, false, 'cuándo', '¿cuándo?'),
     W('Quién', '🧑', 'pregunta', 5, false, 'quién', '¿quién?'), W('Con', '🤝', 'conector', 5, false, 'con'), W('Para', '🎯', 'conector', 5, false, 'para')

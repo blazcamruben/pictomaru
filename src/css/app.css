@@ -293,3 +293,12 @@ table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1p
 .hint { outline: 5px solid var(--green); outline-offset: 3px; animation: hint-pulse 1s ease-in-out infinite alternate; }
 @keyframes hint-pulse { from { outline-color: var(--green); } to { outline-color: color-mix(in srgb, var(--green) 30%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .hint { animation: none; } }
+/* Juegos de lectura y escritura */
+.read-word { font-size: clamp(3rem, 10vw, 5.5rem); font-weight: 800; text-align: center; letter-spacing: .04em; margin: .15em 0; line-height: 1.1; }
+.read-word.small { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0; }
+.read-opt { min-height: 120px; justify-content: center; }
+.word-slots { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 18px 0; }
+.slot { min-width: 60px; min-height: 76px; padding: 0 6px; border-bottom: 5px solid var(--brand); display: grid; place-items: center; font-size: 2.6rem; font-weight: 800; }
+.slot.model { color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.tiles-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.tile-piece { min-width: 76px; font-size: 1.9rem; text-transform: none; }

@@ -4,6 +4,7 @@ import { auth, ROLES } from '../core/auth.js';
 import { speech } from '../core/speech.js';
 import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
+import { LANGS, translateCore } from '../data/languages.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 import { checkUpdate, openDownload } from '../core/updates.js';
 import { vault } from '../core/vault.js';
@@ -49,17 +50,25 @@ export function render(root) {
   function voz() {
     const rate = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.rate, 'aria-label': 'Velocidad de la voz', onchange: e => set('rate', Number(e.target.value)) });
     const pitch = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.pitch, 'aria-label': 'Tono de la voz', onchange: e => set('pitch', Number(e.target.value)) });
-    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Predeterminada (español)' }));
-    speech.voices().then(vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); voiceSel.value = s.voice; });
+    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Predeterminada (' + LANGS[s.lang || 'es'].name + ')' }));
+    const langSel = select(Object.entries(LANGS).map(([k, v]) => [k, v.name]), s.lang || 'es', { 'aria-label': 'Idioma de comunicación', onchange: async e => {
+      const lang = e.target.value; s.voice = ''; set('lang', lang);
+      if (await confirmDialog('Idioma: ' + LANGS[lang].name, 'La voz y la búsqueda de pictogramas pasan a ' + LANGS[lang].name + '. ¿Traducir también las palabras del vocabulario núcleo que no hayas cambiado? Tus pictogramas propios no se tocan.', 'Traducir núcleo')) {
+        const n = translateCore(store.data.board, lang); store.save(); toast(n + ' palabras del núcleo en ' + LANGS[lang].name + '.');
+      }
+      draw();
+    } });
+    speech.voices(s.lang || 'es').then(vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),
       h('p', { class: 'muted', text: 'Motor de voz: ' + ({ native: 'voz del sistema Android', web: 'voz del navegador', none: 'no disponible' })[speech.engine] }),
+      field('Idioma de comunicación', langSel, 'Voz, búsqueda de pictogramas y vocabulario núcleo. La conjugación automática solo funciona en español. Los menús y los mensajes de los juegos siguen en español.'),
       field('Velocidad', rate), field('Tono', pitch), field('Voz', voiceSel),
       toggle('Decir cada pictograma al tocarlo', s.speakOnTap, v => set('speakOnTap', v)),
       toggle('Borrar la frase después de decirla', s.clearAfterSpeak, v => set('clearAfterSpeak', v)),
       toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
-      h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak('Hola, soy la voz de PICTOMARU', s) }),
-      speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada, instala o activa un motor de voz en español en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
+      h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU' })[s.lang || 'es'], s) }),
+      speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada, instala o activa un motor de voz en ' + LANGS[s.lang || 'es'].name + ' en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Tablero' }), field('Tamaño de la cuadrícula', cols),
         field('Pantalla al abrir la app', select([['home', 'Inicio'], ['communicate', 'Comunicar directamente']], s.home, { onchange: e => set('home', e.target.value) })),
         toggle('Modo sencillo (menos opciones en Comunicar)', s.simple, v => set('simple', v))),
@@ -165,7 +174,7 @@ export function render(root) {
         isNative() ? h('p', { class: 'muted', text: 'En Android se abrirá «Compartir»: elige Drive, Archivos o la app donde quieras guardarla.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Importar copia' }),
         h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 60 MB) y cada imagen y audio antes de guardar nada.' }),
-        h('div', { class: 'row' }, h('label', { class: 'btn', for: 'imp-file', text: '📂 Elegir archivo de copia' }), file)),
+        h('div', { class: 'row' }, h('label', { class: 'btn', for: 'imp-file', text: '📂 Elegir archivo de copia' }), file, h('a', { class: 'btn', href: '#/transfer', text: '📦 Pasar materiales o alumnos a otra tablet' }))),
       h('div', { class: 'card stack' }, h('h2', { text: '🔐 Proteger los datos de este dispositivo' }),
         h('p', { text: store.meta.vault ? 'Activado: todos los perfiles, fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
         h('p', { class: 'muted', text: 'Importante: si se olvida la contraseña, los datos no se pueden recuperar. Exporta antes una copia de seguridad. Pensado para que lo gestione un adulto.' }),
