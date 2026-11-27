@@ -40,3 +40,15 @@ test('plantillas de clase: 9 rutinas válidas, ids únicos y sin perder pasos al
   assert.equal(new Set(r.map(x => x.id)).size, 9);
   for (const t of r) { const n = normRoutine(t); assert.equal(n.id, t.id); assert.equal(n.steps.length, t.steps.length); assert.ok(n.steps.length >= 4); }
 });
+import { GOAL_BANK } from '../../src/js/data/defaults.js';
+import { normClasses, normGoal } from '../../src/js/core/validate.js';
+test('banco de objetivos, asistencia, asamblea y objetivos de grupo se normalizan', () => {
+  const all = Object.values(GOAL_BANK).flat();
+  assert.ok(all.length === 23 && all.every(g => g.title && g.criteria));
+  const c = normClasses([{ id: 'a', name: 'A', rules: [{ text: 'Escuchar', emoji: '👂' }, 'mal'], days: { '2026-11-27': { weather: 'sol', menu: [{ label: 'Sopa' }] }, 'x': {} } }], []);
+  assert.deepEqual(c[0].rules, [{ text: 'Escuchar', emoji: '👂', kw: '' }]);
+  assert.deepEqual(Object.keys(c[0].days), ['2026-11-27']);
+  assert.equal(c[0].days['2026-11-27'].menu[0].label, 'Sopa');
+  assert.deepEqual(normProfileData({ attendance: { '2026-11-27': 'retraso', '2026-11-26': 'raro', x: 'presente' } }).attendance, { '2026-11-27': 'retraso' });
+  assert.equal(normGoal({ title: 'T', group: 'grupo1' }).group, 'grupo1');
+});

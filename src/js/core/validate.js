@@ -66,7 +66,7 @@ export function normAgendaItem(a) {
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
 export function normGoal(g) {
   return { id: id(g?.id, gen), title: str(g?.title, 140) || 'Objetivo', area: str(g?.area, 40), notes: str(g?.notes, 1000), criteria: str(g?.criteria, 400),
-    status: ['activo', 'logrado', 'pausado'].includes(g?.status) ? g.status : 'activo', createdAt: iso(g?.createdAt), createdBy: str(g?.createdBy, 20),
+    status: ['activo', 'logrado', 'pausado'].includes(g?.status) ? g.status : 'activo', createdAt: iso(g?.createdAt), createdBy: str(g?.createdBy, 20), group: idOk(g?.group) ? g.group : '',
     logs: arr(g?.logs, LIMITS.logs).map(l => ({ at: iso(l?.at), result: RESULTS.includes(l?.result) ? l.result : 'en-proceso', note: str(l?.note, 400), by: str(l?.by, 20) })) };
 }
 export function normStory(s) {
@@ -93,6 +93,8 @@ export function normProfileData(p = {}) {
   const diary = {};
   if (p.diary && typeof p.diary === 'object') for (const [d, e] of Object.entries(p.diary).slice(-120)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && e && typeof e === 'object')
     diary[d] = { note: str(e.note, 1000), by: str(e.by, 20), at: iso(e.at), home: str(e.home, 500) };
+  const attendance = {};
+  if (p.attendance && typeof p.attendance === 'object') for (const [d, v] of Object.entries(p.attendance).slice(-200)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && ATTENDANCE.includes(v)) attendance[d] = v;
   const metrics = {};
   if (p.metrics && typeof p.metrics === 'object') for (const [d, m] of Object.entries(p.metrics).slice(-90)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && m && typeof m === 'object')
     metrics[d] = Object.fromEntries(['sentences', 'words', 'taps', 'navs', 'core', 'ms', 'model'].map(k => [k, Math.round(num(m[k], 0, 1e9, 0))]));
@@ -104,7 +106,7 @@ export function normProfileData(p = {}) {
     favorites: arr(p.favorites, LIMITS.favorites).map(f => ({ id: id(f?.id, gen), text: str(typeof f === 'string' ? f : f?.text, 300) })).filter(f => f.text),
     usage, bigrams,
     agenda: Array.isArray(p.agenda) ? p.agenda.slice(0, LIMITS.agenda).map(normAgendaItem) : defaultAgenda(),
-    agendaDone: done, diary,
+    agendaDone: done, diary, attendance,
     routines: Array.isArray(p.routines) ? p.routines.slice(0, LIMITS.routines).map(normRoutine) : defaultRoutines(),
     goals: arr(p.goals, LIMITS.goals).map(normGoal),
     observations: arr(p.observations, LIMITS.observations).map(o => ({ id: id(o?.id, gen), at: iso(o?.at), text: str(o?.text, 2000), by: str(o?.by, 20), goal: idOk(o?.goal) ? o.goal : '' })).filter(o => o.text),
@@ -149,8 +151,18 @@ export function normProfileMeta(m) {
 export function normClasses(list, profileIds) {
   const valid = new Set(profileIds);
   return arr(list, 30).filter(c => c && typeof c === 'object').map(c => ({ id: id(c.id, gen), name: str(c.name, 40).trim() || 'Aula', emoji: emoji(c.emoji) || '🏫',
-    students: [...new Set(arr(c.students, 100).filter(s => valid.has(s)))], createdBy: str(c.createdBy, 20), createdAt: iso(c.createdAt) }));
+    students: [...new Set(arr(c.students, 100).filter(s => valid.has(s)))], createdBy: str(c.createdBy, 20), createdAt: iso(c.createdAt),
+    rules: arr(c.rules, 20).filter(r => r && typeof r === 'object').map(r => ({ text: str(r.text, 80) || 'Norma', emoji: emoji(r.emoji) || '⭐', kw: str(r.kw, 60) })),
+    days: normClassDays(c.days) }));
 }
+// Asamblea de cada día del aula: tiempo y menú (últimos 40 días).
+function normClassDays(v) {
+  const out = {};
+  if (v && typeof v === 'object') for (const [d, e] of Object.entries(v).slice(-40)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && e && typeof e === 'object')
+    out[d] = { weather: str(e.weather, 20), menu: arr(e.menu, 6).filter(m => m && typeof m === 'object').map(m => ({ label: str(m.label, 60) || 'Comida', emoji: emoji(m.emoji) || '🍽️', kw: str(m.kw, 60) })) };
+  return out;
+}
+export const ATTENDANCE = ['presente', 'ausente', 'retraso'];
 
 // Validación de una copia de seguridad (formato v3). Devuelve {ok, error, data}.
 export function validateBackup(obj, rawLength = 0) {

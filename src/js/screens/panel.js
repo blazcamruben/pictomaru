@@ -3,13 +3,19 @@ import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { saveFile, isNative } from '../core/native.js';
 import { makePdf } from '../core/pdf.js';
-import { EMOTIONS, THERMO } from '../data/defaults.js';
+import { EMOTIONS, THERMO, GOAL_BANK } from '../data/defaults.js';
 import { requestRole } from '../main.js';
 
 const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
 const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
   estrategia: 'Estrategias de calma', historia: 'Historias leídas', practica: 'Situaciones practicadas', ayuda: 'Peticiones de ayuda', eleccion: 'Elecciones', modelado: 'Modelado', temporizador: 'Temporizadores', teclado: 'Frases escritas con teclado', 'primero-despues': 'Primero/después completados', ficha: 'Fichas ganadas', recompensa: 'Recompensas conseguidas' };
-const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
+// Selector del banco de objetivos: al elegir uno rellena título, área y criterio (se pueden cambiar).
+export function bankPicker(onPick) {
+  const opts = [['', '— Escribir uno nuevo —'], ...Object.entries(GOAL_BANK).flatMap(([a, list]) => list.map((g, i) => [a + '|' + i, a + ' · ' + g.title]))];
+  const sel = select(opts, '', { 'aria-label': 'Banco de objetivos', onchange: e => { if (!e.target.value) return; const [a, i] = e.target.value.split('|'); const g = GOAL_BANK[a][i]; onPick(g.title, a, g.criteria); } });
+  return field('📚 Banco de objetivos', sel, 'Elige uno ya redactado y adáptalo si hace falta.');
+}
+export const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
 let tab = 'objetivos';
 
 export function render(root) {
@@ -60,7 +66,8 @@ export function render(root) {
     const criteria = h('input', { maxlength: 400, value: st.criteria, name: 'c', placeholder: 'Ej.: pide ayuda con pictograma en 4 de 5 ocasiones' });
     const notes = h('textarea', { maxlength: 1000, name: 'n', rows: 3 }); notes.value = st.notes;
     const status = select([['activo', 'Activo'], ['logrado', 'Logrado'], ['pausado', 'Pausado']], st.status);
-    const r = await modal(g ? 'Editar objetivo' : 'Nuevo objetivo', h('div', { class: 'stack' }, field('Objetivo', title), field('Área', area), field('Criterio de logro', criteria), field('Notas', notes), field('Estado', status)),
+    const bank = g ? null : bankPicker((t, a, c) => { title.value = t; area.value = a; criteria.value = c; });
+    const r = await modal(g ? 'Editar objetivo' : 'Nuevo objetivo', h('div', { class: 'stack' }, bank, field('Objetivo', title), field('Área', area), field('Criterio de logro', criteria), field('Notas', notes), field('Estado', status)),
       [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
     if (!r || !title.value.trim()) return;
     const v = { title: title.value.trim(), area: area.value, criteria: criteria.value.trim(), notes: notes.value.trim(), status: status.value };

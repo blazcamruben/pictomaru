@@ -113,6 +113,11 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - Arriba eliges el aula o «Todos». Muestra los alumnos con el resumen del periodo elegido (hoy, 7, 30 o 90 días): frases, % de vocabulario núcleo, agenda de hoy, rutinas y juegos, última emoción y objetivos.
 - **Usar este perfil** cambia de alumno en un toque.
 - **Registro rápido**: elige objetivo y resultado (o escribe solo una nota, que se guarda como observación) para cualquier alumno, sin cambiar el perfil en uso. Queda anotado el rol que lo registró.
+- **✅ Pasar lista**: un toque por alumno (ha venido, tarde, no ha venido). Sale en la tarjeta, el PDF y el CSV.
+- **🗓️ Asamblea y herramientas** (con un aula elegida): asamblea (día con pista, tiempo, quién ha venido, menú del comedor, lo que hacemos hoy y resumen con voz), **turnos** (solo los presentes; todos salen antes de repetir), **semáforo de ruido** (botones o micrófono; solo mide volumen, no graba) y **normas** con pictogramas (una por línea para cambiarlas).
+- **🎯 Objetivo para el aula**: el mismo objetivo a todos los alumnos, escrito o elegido del **banco de objetivos** (también disponible al crear un objetivo individual).
+- **📝 Evaluar en rejilla**: elige el objetivo y marca el resultado de cada alumno en una sola pantalla; los que quedan sin marcar no se registran.
+- **🗂️ Trimestral** (en cada alumno): PDF por áreas con la evolución de cada objetivo en los últimos 90 días, asistencia, comunicación, emociones, observaciones, y la valoración y propuestas que escribas.
 - **📤 Repartir al aula**: elige una rutina, historia social, actividad de agenda o categoría del perfil en uso y se copia a todos los alumnos del aula con sus fotos y audios. Si la vuelves a repartir tras cambiarla, se actualiza (no se duplica).
 - **Informe PDF** de cada alumno e **Informe del aula** en PDF o CSV (solo los alumnos del aula elegida). Se generan en el dispositivo; contienen datos personales, compártelos solo con el equipo docente y las familias autorizadas.
 

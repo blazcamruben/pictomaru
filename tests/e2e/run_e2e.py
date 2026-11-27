@@ -58,6 +58,16 @@ async def unlock_family_no_pin(page):
 async def shot(page, name):
     await page.screenshot(path=os.path.join(args.out, name + '.png'))
 
+def pdf_text(data):
+    """Texto de los PDF que genera la app (flujos sin comprimir, cadenas con escapes octales en WinAnsi)."""
+    import re
+    out = []
+    for m in re.finditer(rb'\(((?:\\.|[^\\)])*)\)\s*Tj', data):
+        raw = re.sub(rb'\\([0-7]{3})', lambda x: bytes([int(x.group(1), 8)]), m.group(1))
+        raw = raw.replace(b'\\(', b'(').replace(b'\\)', b')').replace(b'\\\\', b'\\')
+        out.append(raw.decode('cp1252', 'replace'))
+    return '\n'.join(out)
+
 async def step(name, coro):
     if os.environ.get('E2E_ONLY') and os.environ['E2E_ONLY'] not in name:
         coro.close(); return
@@ -860,6 +870,87 @@ async def main():
             await c8.close(); CURRENT['page'] = page
             return hidden_for_user and badge == 1 and n == 12 and 'fila' in step and not errs8, f'oculto al usuario={hidden_for_user}, Recreo añadida={badge == 1}, rutinas tras añadir todas={n}, primer paso="{step}", errores={errs8[:2]}'
         await step('Plantillas de rutinas de clase: ocultas al usuario, añadir una y todas sin duplicar', t_class_routines())
+
+        async def t_assembly():
+            c9, p9 = await new_page(browser)
+            CURRENT['page'] = p9
+            await p9.evaluate("""import('./js/core/store.js').then(async ({store})=>{const leo=await store.createProfile({name:'Leo',avatar:'🐯',ageGroup:'infantil'}); await store.saveClass({id:'aulaA',name:'Aula Sol',students:[leo.id, store.meta.active]});})""")
+            await go(p9, 'class'); await unlock_family_no_pin(p9)
+            await p9.get_by_role('tab', name='🏫 Aula Sol').click(); await p9.wait_for_timeout(400)
+            await p9.get_by_role('button', name='✅ Pasar lista').click()
+            await p9.get_by_role('radiogroup', name='Asistencia de Leo').get_by_role('radio', name='🏠 No ha venido').click()
+            await p9.locator('dialog button[type=submit]').click(); await p9.wait_for_timeout(600)
+            t_roll = await p9.locator('.toast').last.inner_text()
+            card = await p9.locator('article[aria-label="Alumno Leo"]').inner_text()
+            await p9.get_by_role('link', name='🗓️ Asamblea y herramientas').click(); await p9.wait_for_selector('[data-day]')
+            dow = await p9.evaluate('new Date().getDay()')
+            await p9.locator(f'[data-day="{(dow + 1) % 7}"]').click(); await p9.locator(f'[data-day="{(dow + 2) % 7}"]').click()
+            hinted = await p9.locator(f'[data-day="{dow}"].hint').count()
+            await p9.locator(f'[data-day="{dow}"]').click(); await p9.wait_for_timeout(150)
+            fb_day = await p9.locator('.feedback').first.inner_text()
+            await p9.get_by_role('button', name='Hace sol').click(); await p9.wait_for_timeout(600)
+            await p9.locator('button[aria-label^="Leo"]').click(); await p9.wait_for_timeout(600)
+            leo_lbl = await p9.locator('button[aria-label^="Leo"]').get_attribute('aria-label')
+            await p9.get_by_role('button', name='🔊 Resumen de la asamblea').click(); await p9.wait_for_timeout(150)
+            summ = await p9.evaluate('__spoken.slice(-1)[0]')
+            await shot(p9, '17-asamblea')
+            await p9.get_by_role('tab', name='🎲 Turnos').click(); await p9.wait_for_timeout(300)
+            picks = []
+            for _ in range(2):
+                await p9.get_by_role('button', name='🎲 ¿A quién le toca?').click(); await p9.wait_for_timeout(1900)
+                picks.append(await p9.locator('[role=status].step-text').inner_text())
+            await p9.get_by_role('tab', name='🚦 Ruido').click()
+            await p9.get_by_role('button', name='🔴 Silencio, por favor').click(); await p9.wait_for_timeout(500)
+            red = await p9.locator('[data-light=rojo]').evaluate('e => getComputedStyle(e).opacity')
+            await p9.get_by_role('tab', name='📜 Normas').click(); await p9.wait_for_timeout(200)
+            nrules = await p9.locator('.choice-grid .picto').count()
+            await p9.get_by_role('button', name='✏️ Cambiar normas').click()
+            await p9.locator('dialog textarea').fill('🙂 Sonreír\nCompartir los juguetes'); await p9.locator('dialog button[type=submit]').click(); await p9.wait_for_timeout(600)
+            await p9.get_by_role('tab', name='📜 Normas').click(); await p9.wait_for_timeout(200)
+            rules2 = await p9.locator('.choice-grid .plabel').all_inner_texts()
+            meta = await p9.evaluate("""new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{q.result.transaction('kv').objectStore('kv').get('meta').onsuccess=e=>{const c=e.target.result.classes.find(x=>x.id==='aulaA');r(Object.values(c.days)[0]?.weather+'|'+c.rules.map(x=>x.emoji+x.text).join(','))}}})""")
+            await go(p9, 'class'); await p9.wait_for_timeout(300)
+            async with p9.expect_download() as dl:
+                await p9.get_by_role('button', name='📊 CSV').click()
+            csv = open(await (await dl.value).path(), encoding='utf-8-sig').read()
+            errs9 = [e for e in p9.errors if 'ServiceWorker' not in e]
+            await c9.close(); CURRENT['page'] = page
+            ok = ('1 de 2' in t_roll and 'No ha venido' in card and hinted == 1 and 'Hoy es' in fb_day and 'llegado tarde' in leo_lbl and 'Hace sol' in summ and 'Han venido 2' in summ
+                  and all('Le toca a' in x for x in picks) and picks[0] != picks[1] and float(red) == 1 and nrules == 7 and rules2 == ['Sonreír', 'Compartir los juguetes'] and meta == 'sol|🙂Sonreír,⭐Compartir los juguetes' and 'dias_presente' in csv and not errs9)
+            return ok, f'lista="{t_roll}", tarjeta Leo hoy={"No ha venido" in card}, pista día={hinted}, día="{fb_day}", Leo="{leo_lbl}", resumen="{summ[:110]}", turnos={picks}, rojo={red}, normas {nrules}→{rules2}, guardado={meta}, CSV asistencia={"dias_presente" in csv}, errores={errs9[:2]}'
+        await step('Asamblea: día, tiempo, quién ha venido, pasar lista, turnos justos, semáforo y normas', t_assembly())
+
+        async def t_grid_eval():
+            c10, q = await new_page(browser)
+            CURRENT['page'] = q
+            await q.evaluate("""import('./js/core/store.js').then(async ({store})=>{const a=await store.createProfile({name:'Leo',avatar:'🐯',ageGroup:'infantil'}); const b=await store.createProfile({name:'Mia',avatar:'🦊',ageGroup:'infantil'}); await store.saveClass({id:'aulaB',name:'Aula Luna',students:[a.id,b.id,store.meta.active]});})""")
+            await go(q, 'class'); await unlock_family_no_pin(q)
+            await q.get_by_role('tab', name='🏫 Aula Luna').click(); await q.wait_for_timeout(400)
+            await q.get_by_role('button', name='🎯 Objetivo para el aula').click()
+            await q.get_by_label('Banco de objetivos').select_option(label='Comunicación · Pide ayuda cuando la necesita')
+            crit = await q.locator('dialog input[name=c]').input_value()
+            await q.locator('dialog button[type=submit]').click(); await q.wait_for_timeout(800)
+            t1 = await q.locator('.toast').last.inner_text()
+            await q.get_by_role('button', name='📝 Evaluar en rejilla').click()
+            await q.wait_for_selector('dialog [role=radiogroup]'); rows = await q.locator('dialog [role=radiogroup]').count()
+            await q.get_by_role('radiogroup', name='Resultado de Leo').get_by_role('radio', name='Conseguido', exact=True).click()
+            await q.get_by_role('radiogroup', name='Resultado de Mia').get_by_role('radio', name='Con apoyo').click()
+            await q.get_by_label('Nota de Mia').fill('con modelado')
+            await q.locator('dialog button[type=submit]').click(); await q.wait_for_timeout(800)
+            t2 = await q.locator('.toast').last.inner_text()
+            logs = await q.evaluate("""import('./js/core/store.js').then(async ({store})=>{const out=[];for(const p of store.meta.profiles){const d=await store.loadProfileData(p.id);const g=d.goals.find(x=>x.title==='Pide ayuda cuando la necesita');out.push(p.name+':'+(g?g.logs.map(l=>l.result+(l.note?'/'+l.note:'')+'@'+l.by).join('+'):'sin'));}return out.sort().join(' ')})""")
+            await q.get_by_role('button', name='Informe trimestral de Leo').click()
+            await q.locator('dialog textarea[name=valoracion]').fill('Buen trimestre, más iniciativa comunicativa.')
+            async with q.expect_download() as dl:
+                await q.locator('dialog button[type=submit]').click()
+            path = await (await dl.value).path()
+            txt = pdf_text(open(path, 'rb').read())
+            errs10 = [e for e in q.errors if 'ServiceWorker' not in e]
+            await c10.close(); CURRENT['page'] = page
+            ok = ('4 de 5' in crit and '3 alumnos' in t1 and rows == 3 and '2 alumnos' in t2 and 'Leo:conseguido@familia' in logs and 'Mia:con-apoyo/con modelado@familia' in logs and 'Principal:@' not in logs and 'Principal:' in logs
+                  and 'Informe trimestral' in txt and 'Comunicación' in txt and 'Pide ayuda' in txt and 'Buen trimestre' in txt and not errs10)
+            return ok, f'criterio del banco="{crit}", "{t1}", filas={rows}, "{t2}", registros={logs}, PDF con áreas={"Comunicación" in txt}, valoración={"Buen trimestre" in txt}, errores={errs10[:2]}'
+        await step('Objetivo para el aula desde el banco, evaluación en rejilla e informe trimestral PDF', t_grid_eval())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
