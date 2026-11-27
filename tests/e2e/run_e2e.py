@@ -58,6 +58,16 @@ async def unlock_family_no_pin(page):
 async def shot(page, name):
     await page.screenshot(path=os.path.join(args.out, name + '.png'))
 
+def pdf_text(data):
+    """Texto de los PDF que genera la app (flujos sin comprimir, cadenas con escapes octales en WinAnsi)."""
+    import re
+    out = []
+    for m in re.finditer(rb'\(((?:\\.|[^\\)])*)\)\s*Tj', data):
+        raw = re.sub(rb'\\([0-7]{3})', lambda x: bytes([int(x.group(1), 8)]), m.group(1))
+        raw = raw.replace(b'\\(', b'(').replace(b'\\)', b')').replace(b'\\\\', b'\\')
+        out.append(raw.decode('cp1252', 'replace'))
+    return '\n'.join(out)
+
 async def step(name, coro):
     if os.environ.get('E2E_ONLY') and os.environ['E2E_ONLY'] not in name:
         coro.close(); return
@@ -934,8 +944,7 @@ async def main():
             async with q.expect_download() as dl:
                 await q.locator('dialog button[type=submit]').click()
             path = await (await dl.value).path()
-            import subprocess
-            txt = subprocess.run(['pdftotext', path, '-'], capture_output=True, text=True).stdout
+            txt = pdf_text(open(path, 'rb').read())
             errs10 = [e for e in q.errors if 'ServiceWorker' not in e]
             await c10.close(); CURRENT['page'] = page
             ok = ('4 de 5' in crit and '3 alumnos' in t1 and rows == 3 and '2 alumnos' in t2 and 'Leo:conseguido@familia' in logs and 'Mia:con-apoyo/con modelado@familia' in logs and 'Principal:@' not in logs and 'Principal:' in logs

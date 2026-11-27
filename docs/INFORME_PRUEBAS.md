@@ -69,7 +69,7 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 42 | Nivel 0: solo yo, querer, más, no, sí | ✅ |
 | 43 | Plantilla por edad: perfil infantil sin «Trabajo» | ✅ |
 | 45 | Protección de datos: valores cifrados en IndexedDB sin texto legible, pide contraseña al abrir, rechaza la errónea, abre con la correcta y descifra al quitarla | ✅ |
-| 51 | Objetivo para el aula desde el banco (3 alumnos), evaluación en rejilla con nota (solo se registran los marcados, firmados por el rol) e informe trimestral PDF con áreas y valoración (texto comprobado con pdftotext) | ✅ |
+| 51 | Objetivo para el aula desde el banco (3 alumnos), evaluación en rejilla con nota (solo se registran los marcados, firmados por el rol) e informe trimestral PDF con áreas y valoración (texto comprobado leyendo el PDF) | ✅ |
 | 50 | Asamblea: pasar lista, día con pista tras dos fallos, tiempo guardado, cambio de asistencia tocando al alumno, resumen con voz, turnos sin repetir, semáforo, normas editadas y asistencia en el CSV | ✅ |
 | 49 | Plantillas de rutinas de clase: ocultas a la persona usuaria; un adulto añade «Recreo» y luego «todas» (12 rutinas, sin duplicados) y la rutina se reproduce | ✅ |
 | 48 | Cuaderno casa‑colegio: 4 pictogramas del día (agenda, rutina, juego, emoción), «Contar mi día» con voz, nota firmada por Familia, imagen PNG con pictogramas y PDF; repartir una historia al aula dos veces deja una sola copia actualizada en el otro alumno; cuaderno de otro alumno desde el panel | ✅ |
