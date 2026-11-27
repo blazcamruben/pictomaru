@@ -525,6 +525,36 @@ async def main():
             return '⭐' in fb, f'respuesta="{fb}"'
         await step('Juegos: reconocer emociones', t_emo_game())
 
+        async def t_games_fair():
+            await go(page, 'games/match')
+            await page.get_by_role('radio', name='Nivel 5').click(); await page.wait_for_timeout(300)
+            dups = 0
+            for _ in range(12):
+                keys = await page.evaluate("[...document.querySelectorAll('.choice-grid .picto')].map(b=>{const i=b.querySelector('img');return i?i.getAttribute('src'):b.textContent.trim()})")
+                if len(set(keys)) != len(keys): dups += 1
+                await page.get_by_role('radio', name='Nivel 5').click(); await page.wait_for_timeout(120)
+            # Dos fallos: se apagan y se resalta la correcta (aprendizaje sin error).
+            await page.wait_for_timeout(500)
+            spoken_target = await page.evaluate("__spoken.filter(x=>x.startsWith('¿Dónde está ')).slice(-1)[0].replace('¿Dónde está ','').replace('?','')")
+            wrong = page.locator('.choice-grid .picto:not([aria-label="' + spoken_target + '"])')
+            await wrong.nth(0).click(); await wrong.nth(0).click(force=True); await page.wait_for_timeout(100)
+            await wrong.nth(1).click(); await page.wait_for_timeout(150)
+            disabled = await page.locator('.choice-grid .picto:disabled').count()
+            hint = await page.locator('.choice-grid .picto.hint').get_attribute('aria-label')
+            fb1 = await page.locator('.feedback').inner_text()
+            await page.locator('.choice-grid .picto.hint').click(); await page.wait_for_timeout(150)
+            fb2 = await page.locator('.feedback').inner_text()
+            await page.get_by_role('radio', name='Nivel 1').click()
+            await go(page, 'games/categories')
+            groups = set()
+            for _ in range(4):
+                groups |= set(await page.locator('.choice-grid .btn').all_inner_texts())
+                await go(page, 'games'); await go(page, 'games/categories')
+            bad = [g for g in groups if any(x in g for x in ['Núcleo', 'Básico', 'Conversar', 'Necesidades', 'médico', 'clase', 'tienda', 'parque', 'Comiendo'])]
+            ok = dups == 0 and disabled == 2 and hint == spoken_target and 'Es este' in fb1 and 'Eso es' in fb2 and not bad
+            return ok, f'rondas con dibujos repetidos={dups}/12, opciones apagadas={disabled}, pista en «{hint}» (objetivo «{spoken_target}»), tras 2 fallos="{fb1}", al tocar la pista="{fb2}", grupos abstractos={bad}'
+        await step('Juegos justos: sin dibujos repetidos, fallos sin repetir y pista tras dos intentos', t_games_fair())
+
         async def t_situations():
             await go(page, 'communicate')
             await page.get_by_role('tab', name='En el médico').click()

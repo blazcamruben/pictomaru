@@ -69,6 +69,8 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
 
+**Sin frustración:** en una ronda nunca hay dos opciones con el mismo dibujo, ni emociones que también valdrían para la situación. Si la persona falla, esa opción se apaga; tras dos intentos se resalta la correcta para que termine con éxito. «¿Dónde está…?» y «Categorías» usan los tableros concretos (comida, personas, lugares, acciones, emociones y los creados por la familia), no el núcleo ni las frases.
+
 ## 😊 Emociones
 
 - **Cómo me siento**: emoción + termómetro (1 muy bien – 5 muy mal) + qué necesito. **Decirlo** lo pronuncia; **Guardar** lo anota en el diario. Si el nivel es 4 o 5 se abre **Calmarme**.

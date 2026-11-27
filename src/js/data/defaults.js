@@ -32,11 +32,12 @@ export function defaultSituations() {
   ];
 }
 // Situaciones para aprender a reconocer emociones (juego «Emociones»): qué siente alguien en cada caso.
+// [situación, emoción esperada, otras emociones también razonables (no se ofrecen como respuesta incorrecta)]
 export const EMOTION_SITUATIONS = [
-  ['Le han regalado un juguete nuevo.', 'contento'], ['Se le ha caído el helado al suelo.', 'triste'], ['Alguien le ha quitado su sitio sin pedir permiso.', 'enfadado'],
-  ['Hay una tormenta con muchos truenos.', 'miedo'], ['Ha estado jugando toda la tarde y es de noche.', 'cansado'], ['Mañana tiene un examen importante.', 'nervioso'],
-  ['Está tumbado escuchando música suave.', 'tranquilo'], ['Su amigo se ha ido a vivir lejos.', 'triste'], ['Ha ganado una carrera.', 'contento'],
-  ['Su hermano ha roto su dibujo.', 'enfadado'], ['Va a entrar al médico a ponerse una vacuna.', 'nervioso'], ['Se ha dado un golpe en la rodilla.', 'dolor']
+  ['Le han regalado un juguete nuevo.', 'contento'], ['Se le ha caído el helado al suelo.', 'triste', ['enfadado']], ['Alguien le ha quitado su sitio sin pedir permiso.', 'enfadado', ['triste']],
+  ['Hay una tormenta con muchos truenos.', 'miedo', ['nervioso']], ['Ha estado jugando toda la tarde y es de noche.', 'cansado', ['tranquilo', 'contento']], ['Mañana tiene un examen importante.', 'nervioso', ['miedo']],
+  ['Está tumbado escuchando música suave.', 'tranquilo', ['contento', 'cansado']], ['Su amigo se ha ido a vivir lejos.', 'triste'], ['Ha ganado una carrera.', 'contento'],
+  ['Su hermano ha roto su dibujo.', 'enfadado', ['triste']], ['Va a entrar al médico a ponerse una vacuna.', 'nervioso', ['miedo']], ['Se ha dado un golpe en la rodilla.', 'dolor', ['triste']]
 ];
 // Vocabulario núcleo: palabras de alta frecuencia en posiciones FIJAS (planificación motora).
 // level = nivel de lenguaje a partir del cual se muestra (lenguaje progresivo); pinned = aparece en la barra núcleo de todas las páginas.
