@@ -10,7 +10,7 @@ Todo funciona en el propio dispositivo, sin cuentas ni servidores. Los datos de 
 |---|---|
 | APK de pruebas (depuración), última de `main` | [Releases → «apk-pruebas»](https://github.com/blazcamruben/pictomaru/releases/tag/apk-pruebas) |
 | APK de cualquier rama o PR | Actions → «Pruebas y APK de depuración» → artefacto `PICTOMARU-apk-debug` |
-| Versión de publicación (firmada si hay clave) | Actions → «Versión de publicación (release)», o al crear una etiqueta `v*` |
+| **Versión publicada (recomendada)** | [Releases → última versión](https://github.com/blazcamruben/pictomaru/releases/latest): `PICTOMARU-<versión>-instalable.apk`. Se publica sola al crear una etiqueta `v*`. |
 
 La APK de depuración sirve para probar en tablets y móviles. **No es la versión para distribuir**: ver [docs/PUBLICACION.md](docs/PUBLICACION.md).
 
@@ -18,13 +18,13 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 
 | Módulo | Qué incluye |
 |---|---|
-| 💬 Comunicar | **Vocabulario núcleo en posiciones fijas** (primera página y barra fija en todas las categorías), **colores Fitzgerald** por tipo de palabra, **lenguaje progresivo** por niveles sin mover posiciones, **conjugación básica** (yo + querer → «yo quiero»), **modo modelado** para el adulto, **escenas visuales** con zonas táctiles, **práctica de frases** con el tablero real; tablero de pictogramas ARASAAC por categorías, frase con voz, sugerencias según el uso, frases favoritas, **buscador**, **teclado para escribir con predicción**, **respuesta rápida Sí/No**, compartir, modo sencillo, **tablero imprimible en papel**, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
+| 💬 Comunicar | **Vocabulario núcleo en posiciones fijas** (primera página y barra fija en todas las categorías), **colores Fitzgerald** por tipo de palabra, **lenguaje progresivo** por niveles sin mover posiciones, **conjugación básica** (yo + querer → «yo quiero»), **modo modelado** para el adulto, **escenas visuales** con zonas táctiles, **práctica de frases** con el tablero real; tablero de pictogramas ARASAAC por categorías y **por situaciones** (médico, clase, tienda, parque, comer fuera), frase con voz, sugerencias según el uso, frases favoritas, **buscador**, **teclado para escribir con predicción**, **respuesta rápida Sí/No**, compartir, modo sencillo, **tablero imprimible en papel**, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
 | 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
-| 🧩 Juegos | Memoria, asociación, secuencias y **categorías**; 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
+| 🧩 Juegos | Memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones); 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
 | 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |
-| 📖 Historias sociales | Lectura página a página con voz; creación con fotos o pictogramas |
+| 📖 Historias sociales | Lectura página a página con voz o **narración grabada** por una persona de confianza; creación con fotos reales o pictogramas |
 | 🛒 Practicar | Situaciones reales con opciones y refuerzo |
 | 🆘 Pedir ayuda | Mensajes grandes con voz, **ficha para quien ayude** (nombre, contacto, botón de llamar, cómo ayudarme) y compartir (no avisa automáticamente; no sustituye al 112) |
 | ↔️ Elegir | Tablero de 2–4 opciones |
@@ -37,7 +37,7 @@ Al abrir la app por primera vez, un **asistente** guía la configuración (perso
 
 **Roles:** usuario (uso diario), familia (edita contenidos, perfiles y copias) y profesional (objetivos, evaluación e informes), con PIN guardado como hash PBKDF2 y bloqueo tras intentos fallidos.
 
-**Accesibilidad:** botones grandes, tamaño de texto ajustable, alto contraste, tema oscuro, menos animaciones, pulsación mantenida contra toques accidentales, barrido para pulsadores, nombres accesibles para TalkBack, diseño para tablet y móvil.
+**Accesibilidad:** subtítulos de la voz, botones grandes, tamaño de texto ajustable, alto contraste, tema oscuro, menos animaciones, pulsación mantenida contra toques accidentales, barrido para pulsadores, nombres accesibles para TalkBack, diseño para tablet y móvil.
 
 ## Documentación
 

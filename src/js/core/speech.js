@@ -20,6 +20,7 @@ export const speech = {
     text = String(text || '').trim();
     if (!text) return;
     this.stop();
+    document.dispatchEvent(new CustomEvent('pictomaru:spoken', { detail: { text } }));
     if (this.engine === 'native') {
       const opts = { text, lang: 'es-ES', rate: s.rate ?? 1, pitch: s.pitch ?? 1, volume: 1, category: 'playback' };
       if (s.voice !== undefined && s.voice !== '' && /^\d+$/.test(s.voice)) opts.voice = Number(s.voice);
@@ -39,6 +40,7 @@ export const speech = {
   },
   play(dataURL) {
     this.stop();
+    document.dispatchEvent(new CustomEvent('pictomaru:spoken', { detail: { text: '🎙️ Mensaje grabado' } }));
     try { current = new Audio(dataURL); current.play().catch(() => notify('No se pudo reproducir el audio.')); } catch { notify('No se pudo reproducir el audio.'); }
   },
   stop() {

@@ -39,6 +39,9 @@ export function render(root) {
         toggle('Barrido automático', s.scan, v => set('scan', v)),
         field('Velocidad del barrido', select([['800', 'Rápido (0,8 s)'], ['1500', 'Normal (1,5 s)'], ['2500', 'Lento (2,5 s)'], ['4000', 'Muy lento (4 s)']], s.scanMs, { onchange: e => set('scanMs', Number(e.target.value)) }),
           'Los botones se resaltan uno a uno. Pulsa Espacio, Intro, la barra inferior o un pulsador adaptado para elegir.')),
+      h('div', { class: 'card stack' }, h('h2', { text: 'Audición' }),
+        toggle('Subtítulos: mostrar en grande lo que dice la voz', s.captions, v => set('captions', v)),
+        h('p', { class: 'muted', text: 'Útil si la persona usuaria o su interlocutor no oyen bien, o en sitios con ruido. Los avisos del temporizador y los recordatorios también vibran.' })),
       h('p', { class: 'muted', text: 'Compatible con lectores de pantalla (TalkBack): todos los botones tienen nombre accesible y las pantallas anuncian su título.' }));
   }
   function voz() {

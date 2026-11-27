@@ -284,3 +284,5 @@ table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1p
 .drill-steps .sword.done { outline: 4px solid var(--green); }
 .drill-steps .sword.next { outline: 4px dashed #2f7cf6; }
 .picto.expected { outline: 6px dashed #2f7cf6; outline-offset: 2px; }
+
+.caption { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 45; max-width: min(94vw, 900px); padding: 14px 22px; border-radius: 16px; background: #000c; color: #fff; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 800; text-align: center; pointer-events: none; }

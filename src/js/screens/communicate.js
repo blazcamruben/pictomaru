@@ -10,6 +10,7 @@ import { shareText, vibrate, saveFile } from '../core/native.js';
 import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
 import { requestRole, go } from '../main.js';
 import { sceneView, newScene, ensureDemoScene } from '../core/scenes.js';
+import { POS } from '../data/defaults.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
 let currentCat = null;
@@ -102,11 +103,12 @@ export function render(root, params = []) {
       for (const it of c.items.filter(i => !i.hidden)) {
         const src = await toData(it);
         const imgOk = src && /^data:image\/(png|jpeg|webp|gif);base64,/.test(src);
-        body += '<div class="p">' + (imgOk ? '<img src="' + src + '" alt="">' : '<span class="e">' + esc(it.emoji || '■') + '</span>') + '<b>' + esc(it.label) + '</b></div>';
+        const pc = s.fitzgerald && POS[it.pos] ? POS[it.pos].color : '#333';
+        body += '<div class="p" style="border-color:' + pc + ';background:' + pc + '22">' + (imgOk ? '<img src="' + src + '" alt="">' : '<span class="e">' + esc(it.emoji || '■') + '</span>') + '<b>' + esc(it.label) + '</b></div>';
       }
       body += '</div></section>';
     }
-    const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tablero de ' + esc(store.profile.name) + '</title><style>body{font-family:system-ui,sans-serif;margin:12mm}h1{font-size:18pt}h2{font-size:14pt;margin:8mm 0 3mm}section{break-inside:avoid}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.p{border:2px solid #333;border-radius:3mm;padding:2mm;text-align:center;break-inside:avoid}.p img{width:100%;height:32mm;object-fit:contain}.e{display:block;font-size:30pt;height:32mm;line-height:32mm}.p b{display:block;font-size:12pt}footer{margin-top:8mm;font-size:8pt;color:#555}</style></head><body><h1>Tablero de comunicación de ' + esc(store.profile.name) + '</h1>' + body +
+    const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tablero de ' + esc(store.profile.name) + '</title><style>body{font-family:system-ui,sans-serif;margin:12mm}h1{font-size:18pt}h2{font-size:14pt;margin:8mm 0 3mm}section{break-inside:avoid}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.p{border:4px solid #333;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:3mm;padding:2mm;text-align:center;break-inside:avoid}.p img{width:100%;height:32mm;object-fit:contain}.e{display:block;font-size:30pt;height:32mm;line-height:32mm}.p b{display:block;font-size:12pt}footer{margin-top:8mm;font-size:8pt;color:#555}</style></head><body><h1>Tablero de comunicación de ' + esc(store.profile.name) + '</h1>' + body +
       '<footer>Pictogramas: Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón. Generado con PICTOMARU.</footer></body></html>';
     try { await saveFile('tablero-' + store.profile.name.replace(/[^\w-]+/g, '_') + '.html', html, 'text/html'); } catch (e) { if (!/cancel/i.test(e?.message)) toast('No se pudo guardar el tablero.', 'error'); }
   }

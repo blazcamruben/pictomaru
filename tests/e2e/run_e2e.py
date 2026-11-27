@@ -363,6 +363,17 @@ async def main():
             return 'Rubén' in card and href == 'tel:600123456', f'ficha visible, enlace={href}'
         await step('Pedir ayuda: ficha con datos de contacto y llamada', t_card())
 
+        async def t_captions():
+            await go(page, 'settings'); await page.get_by_role('tab', name='♿ Accesibilidad').click()
+            await page.locator('label.switch', has_text='Subtítulos').click()
+            await go(page, 'help')
+            await page.wait_for_timeout(600)
+            cap = await page.locator('#caption').inner_text(); vis = await page.locator('#caption').is_visible()
+            await go(page, 'settings'); await page.get_by_role('tab', name='♿ Accesibilidad').click()
+            await page.locator('label.switch', has_text='Subtítulos').click()
+            return vis and 'ayuda' in cap.lower(), f'subtítulo visible={vis}: "{cap}"'
+        await step('Accesibilidad auditiva: subtítulos de la voz', t_captions())
+
         async def t_lock():
             await go(page, 'settings')
             await page.get_by_role('tab', name='🧩 Secciones y bloqueo').click()
@@ -462,6 +473,28 @@ async def main():
             fb = await page.locator('.feedback').first.inner_text()
             return 'Terminado' in fb or 'clasificado' in fb, fb
         await step('Juegos: clasificar en categorías', t_cats())
+
+        async def t_emo_game():
+            await go(page, 'games/emotions')
+            g = page.locator('.choice-grid .picto')
+            for b in await g.all():
+                if await b.is_disabled(): continue
+                await b.click(); await page.wait_for_timeout(150)
+                if 'Sí' in await page.locator('.feedback').inner_text(): break
+            fb = await page.locator('.feedback').inner_text()
+            return '⭐' in fb, f'respuesta="{fb}"'
+        await step('Juegos: reconocer emociones', t_emo_game())
+
+        async def t_situations():
+            await go(page, 'communicate')
+            await page.get_by_role('tab', name='En el médico').click()
+            await page.locator('#board .picto', has_text='Fiebre').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            tabs = await page.locator('.cats [role=tab]').all_inner_texts()
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            n = sum(1 for t in tabs if any(x in t for x in ['médico', 'clase', 'tienda', 'parque', 'Comiendo']))
+            return spoken == 'Tengo fiebre' and n == 5, f'voz="{spoken}", tableros de situaciones={n}'
+        await step('Tableros por situaciones cotidianas', t_situations())
 
         async def t_emotions():
             await go(page, 'emotions')

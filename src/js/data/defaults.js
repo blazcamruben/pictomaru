@@ -1,11 +1,43 @@
 // Contenido inicial. "kw" es la palabra clave usada para obtener el pictograma ARASAAC
 // (descargado durante la compilación o al pulsar «Descargar pictogramas»). Emoji = alternativa sin imagen.
 // Tipo de palabra por defecto de cada categoría (para los colores Fitzgerald).
-const CAT_POS = { basico: 'social', necesidades: 'social', emociones: 'adjetivo', personas: 'persona', acciones: 'verbo', lugares: 'sustantivo', comida: 'sustantivo', social: 'social' };
+const CAT_POS = { 'sit-medico': 'social', 'sit-clase': 'social', 'sit-tienda': 'social', 'sit-parque': 'social', 'sit-comer': 'social', basico: 'social', necesidades: 'social', emociones: 'adjetivo', personas: 'persona', acciones: 'verbo', lugares: 'sustantivo', comida: 'sustantivo', social: 'social' };
 const BASIC_POS = { 'Sí': 'social', 'No': 'negacion', 'Quiero': 'verbo', 'No quiero': 'negacion', 'Más': 'adverbio', 'Yo': 'persona', 'Tú': 'persona', 'Me gusta': 'verbo', 'No me gusta': 'negacion' };
 const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label,
   pos: (id === 'basico' && BASIC_POS[label]) || CAT_POS[id] || '' })) });
 
+// Tableros por situaciones cotidianas (frases completas listas para usar en cada lugar).
+export function defaultSituations() {
+  return [
+    c('sit-medico', 'En el médico', '🏥', [
+      ['Me duele', '🤕', 'dolor', 'Me duele aquí'], ['Fiebre', '🤒', 'fiebre', 'Tengo fiebre'], ['Garganta', '😮', 'garganta', 'Me duele la garganta'],
+      ['Barriga', '🤢', 'barriga', 'Me duele la barriga'], ['Cabeza', '🤯', 'cabeza', 'Me duele la cabeza'], ['Mareo', '😵', 'mareo', 'Estoy mareado'],
+      ['Más despacio', '🐢', 'despacio', 'Más despacio, por favor'], ['Tengo miedo', '😨', 'miedo', 'Tengo miedo'], ['¿Va a doler?', '❓', 'pregunta', '¿Va a doler?']]),
+    c('sit-clase', 'En clase o en el trabajo', '🏫', [
+      ['No entiendo', '❓', 'no entender', 'No lo entiendo'], ['Repite', '🔁', 'repetir', '¿Puedes repetirlo, por favor?'], ['He terminado', '✅', 'terminar', 'He terminado'],
+      ['Necesito ayuda', '🙋', 'ayudar', 'Necesito ayuda'], ['Ir al baño', '🚽', 'váter', '¿Puedo ir al baño?'], ['Lápiz', '✏️', 'lápiz', 'Necesito un lápiz'],
+      ['Descanso', '⏸️', 'descansar', 'Necesito un descanso'], ['Mucho ruido', '🔊', 'ruido', 'Hay mucho ruido']]),
+    c('sit-tienda', 'En la tienda', '🛒', [
+      ['Quiero esto', '👉', 'querer', 'Quiero esto, por favor'], ['¿Cuánto cuesta?', '💶', 'dinero', '¿Cuánto cuesta?'], ['Pagar', '💳', 'pagar', 'Quiero pagar'],
+      ['Bolsa', '🛍️', 'bolsa', '¿Me da una bolsa, por favor?'], ['Gracias', '💐', 'gracias', 'Muchas gracias'], ['No lo encuentro', '🔍', 'buscar', 'No lo encuentro'],
+      ['Pan', '🥖', 'pan', 'Una barra de pan, por favor'], ['Agua', '💧', 'agua', 'Una botella de agua, por favor']]),
+    c('sit-parque', 'En el parque', '🌳', [
+      ['Columpio', '🎠', 'columpio', 'Quiero ir al columpio'], ['Tobogán', '🛝', 'tobogán', 'Quiero tirarme por el tobogán'], ['Pelota', '⚽', 'pelota', '¿Jugamos a la pelota?'],
+      ['Empújame', '🙌', 'empujar', 'Empújame, por favor'], ['Mi turno', '☝️', 'turno', 'Ahora me toca a mí'], ['Cansado', '🥱', 'cansado', 'Estoy cansado'],
+      ['A casa', '🏠', 'casa', 'Quiero volver a casa'], ['Sed', '🥤', 'beber', 'Tengo sed']]),
+    c('sit-comer', 'Comiendo fuera', '🍴', [
+      ['Tengo hambre', '🍽️', 'hambre', 'Tengo hambre'], ['Me gusta', '😋', 'gustar', 'Me gusta mucho'], ['No me gusta', '🙅', 'no gustar', 'No me gusta'],
+      ['Más', '➕', 'más', 'Quiero más, por favor'], ['Ya está', '✅', 'terminar', 'Ya he terminado'], ['Servilleta', '🧻', 'servilleta', 'Necesito una servilleta'],
+      ['Cuchara', '🥄', 'cuchara', 'Necesito una cuchara'], ['Sin picante', '🌶️', 'picante', 'Sin picante, por favor']])
+  ];
+}
+// Situaciones para aprender a reconocer emociones (juego «Emociones»): qué siente alguien en cada caso.
+export const EMOTION_SITUATIONS = [
+  ['Le han regalado un juguete nuevo.', 'contento'], ['Se le ha caído el helado al suelo.', 'triste'], ['Alguien le ha quitado su sitio sin pedir permiso.', 'enfadado'],
+  ['Hay una tormenta con muchos truenos.', 'miedo'], ['Ha estado jugando toda la tarde y es de noche.', 'cansado'], ['Mañana tiene un examen importante.', 'nervioso'],
+  ['Está tumbado escuchando música suave.', 'tranquilo'], ['Su amigo se ha ido a vivir lejos.', 'triste'], ['Ha ganado una carrera.', 'contento'],
+  ['Su hermano ha roto su dibujo.', 'enfadado'], ['Va a entrar al médico a ponerse una vacuna.', 'nervioso'], ['Se ha dado un golpe en la rodilla.', 'dolor']
+];
 // Vocabulario núcleo: palabras de alta frecuencia en posiciones FIJAS (planificación motora).
 // level = nivel de lenguaje a partir del cual se muestra (lenguaje progresivo); pinned = aparece en la barra núcleo de todas las páginas.
 // Los verbos van en infinitivo: la frase se conjuga sola tras un pronombre (yo + querer → «yo quiero»).
@@ -95,7 +127,8 @@ export function defaultBoard() {
       ['¿Cómo estás?', '🙂', 'cómo estás'], ['Estoy bien', '👌', 'bien', 'Estoy bien'], ['¿Jugamos?', '🎮', 'jugar', '¿Quieres jugar conmigo?'],
       ['¿Hablamos?', '📞', 'hablar', '¿Podemos hablar?'], ['Lo siento', '😔', 'perdón', 'Lo siento'], ['No entiendo', '❓', 'no entender', 'No lo entiendo'],
       ['Otra vez', '🔁', 'otra vez', 'Otra vez, por favor'], ['Mi turno', '☝️', 'turno', 'Ahora es mi turno'], ['Parar', '🛑', 'parar', 'Quiero parar']
-    ])
+    ]),
+    ...defaultSituations()
   ];
 }
 
