@@ -12,7 +12,7 @@ PICTOMARU es una aplicación de comunicación aumentativa que funciona en el pro
 
 **Compartir.** Las copias de seguridad, informes y frases solo salen del dispositivo cuando la persona lo decide con «Compartir» o «Exportar». Las copias se cifran por defecto con la contraseña que elija la persona (AES-256-GCM).
 
-**Seguridad.** El acceso a la configuración y al seguimiento se protege con PIN (guardado como hash PBKDF2). Los datos del dispositivo no están cifrados: quien tenga acceso técnico al dispositivo podría leerlos. Android no hace copias automáticas en la nube de PICTOMARU (`allowBackup=false`).
+**Seguridad.** El acceso a la configuración y al seguimiento se protege con PIN (guardado como hash PBKDF2). Los datos del dispositivo se pueden cifrar con una contraseña (Ajustes → Copias → Proteger los datos, AES-256-GCM). Si no se activa, quien tenga acceso técnico al dispositivo podría leerlos. Android no hace copias automáticas en la nube de PICTOMARU (`allowBackup=false`).
 
 **Permisos.** Micrófono (solo al grabar mensajes o narraciones), notificaciones (recordatorios), vibración e Internet (pictogramas y actualizaciones). No se usan ubicación, contactos ni cámara de forma directa (las fotos se eligen con el selector del sistema).
 

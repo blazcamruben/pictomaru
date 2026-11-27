@@ -7,6 +7,8 @@ import { onBackButton, isNative, minimizeApp } from './core/native.js';
 import { startScanner, stopScanner } from './core/scanner.js';
 import { startInAppReminders, syncReminders } from './screens/agenda.js';
 import { autoCheck } from './core/updates.js';
+import { db } from './core/db.js';
+import { vault } from './core/vault.js';
 
 const SCREENS = {
   home: { title: 'Inicio', load: () => import('./screens/home.js') },
@@ -149,8 +151,36 @@ async function profileSwitcher() {
   await pr;
 }
 
+// Pantalla de desbloqueo cuando los datos del dispositivo están protegidos con contraseña.
+async function unlockScreen(meta) {
+  return new Promise(resolve => {
+    const err = h('p', { class: 'error', role: 'alert' });
+    const pw = h('input', { type: 'password', autocomplete: 'current-password', class: 'pin-input', style: { letterSpacing: 'normal', fontSize: '1.3rem' }, 'aria-label': 'Contraseña' });
+    const form = h('form', { class: 'card stack', style: { maxWidth: '520px', margin: '40px auto' } },
+      h('img', { src: 'icon.svg', alt: '', width: 72, height: 72, style: { justifySelf: 'center' } }),
+      h('h1', { class: 'page-title', tabindex: '-1', text: 'Datos protegidos' }),
+      h('p', { text: 'Introduce la contraseña de este dispositivo para abrir PICTOMARU.' }), pw, err,
+      h('button', { type: 'submit', class: 'btn primary big', text: 'Abrir' }),
+      h('details', {}, h('summary', { text: '¿Has olvidado la contraseña?' }),
+        h('p', { class: 'muted', text: 'Sin la contraseña no es posible recuperar los datos. Puedes borrarlo todo y restaurar después una copia de seguridad exportada.' }),
+        h('button', { type: 'button', class: 'btn danger', text: 'Borrar todos los datos de PICTOMARU', onclick: async () => {
+          if (!confirm('Se borrarán TODOS los datos de PICTOMARU de este dispositivo. ¿Continuar?')) return;
+          for (const k of await db.keys()) await db.del(k);
+          location.reload();
+        } })));
+    form.onsubmit = async e => {
+      e.preventDefault(); err.textContent = 'Comprobando…';
+      const r = await vault.unlock(meta, pw.value);
+      if (r.ok) { form.remove(); resolve(); } else { err.textContent = r.error; pw.value = ''; pw.focus(); }
+    };
+    $('#main').replaceChildren(form); $('#screen-title').textContent = 'PICTOMARU'; pw.focus();
+  });
+}
+
 async function boot() {
   try {
+    const rawMeta = await db.get('meta');
+    if (vault.enabled(rawMeta)) await unlockScreen(rawMeta);
     await store.init();
   } catch (e) {
     console.error(e);
@@ -182,6 +212,12 @@ async function boot() {
     else if (isLocked() && !LOCKED_ALLOWED.includes(name)) go('communicate');
   });
   setInterval(() => auth.role, 30000); // comprueba la inactividad aunque no se toque la pantalla
+  // Con los datos protegidos, si la app pasa más de 15 minutos en segundo plano se vuelve a pedir la contraseña.
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+    else if (store.meta?.vault && hiddenAt && Date.now() - hiddenAt > 15 * 60000) location.reload();
+  });
   document.addEventListener('pictomaru:toast', e => toast(e.detail.msg, e.detail.kind));
   // Subtítulos: muestra en grande lo que dice la voz (personas sordas o con hipoacusia, entornos ruidosos).
   let capTimer;

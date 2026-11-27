@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 24/11/2026 · Versión 1.4.0
+Fecha: 24/11/2026 · Versión 1.5.0
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -10,7 +10,8 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 |---|---|---|
 | Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
 | Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 20/20 (incluye conjugación) |
-| Pruebas de extremo a extremo en Chrome (44 flujos) | Local y GitHub Actions | ✅ 44/44 |
+| Pruebas de extremo a extremo en Chrome (45 flujos) | Local y GitHub Actions | ✅ 45/45 |
+| Actualización real en emulador: versión publicada anterior → nueva | GitHub Actions (tras cada publicación) | ✅ 1.4.0 → 1.4.1: se instala encima y conserva los datos |
 | Auditoría de accesibilidad de 24 pantallas (nombres accesibles, alt, ids, diálogos, objetivos táctiles ≥ 44 px, título) | Local y GitHub Actions | ✅ 0 problemas |
 | Rendimiento con perfil grande (2.774 pictogramas, 60 fotos) | Local | ✅ arranque 0,18 s · Comunicar 40 ms · cambio de categoría ≤ 90 ms · guardado 3 ms |
 | Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
@@ -67,6 +68,7 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 41 | Subtítulos de la voz visibles en pantalla | ✅ |
 | 42 | Nivel 0: solo yo, querer, más, no, sí | ✅ |
 | 43 | Plantilla por edad: perfil infantil sin «Trabajo» | ✅ |
+| 45 | Protección de datos: valores cifrados en IndexedDB sin texto legible, pide contraseña al abrir, rechaza la errónea, abre con la correcta y descifra al quitarla | ✅ |
 | 44 | Actualizaciones: detecta una versión nueva y el caso de repositorio privado (respuesta de GitHub simulada en la prueba) | ✅ |
 
 No probado automáticamente: la narración grabada de historias (necesita micrófono). Pendiente de comprobar en dispositivo.
@@ -132,7 +134,7 @@ Hay que hacerla en al menos una tablet (p. ej. Xiaomi Pad 6 Pro) y un móvil:
 ## 6. Limitaciones conocidas y tareas pendientes
 
 **Seguridad y privacidad (dicho con claridad)**
-- Los datos **no están cifrados** en el dispositivo. El PIN impide entrar desde la app en la configuración y el seguimiento, pero no protege frente a alguien con acceso técnico (root, depuración USB).
+- Los datos del dispositivo **solo se cifran si se activa** «Proteger los datos» (contraseña al abrir). Sin activarlo, el PIN impide entrar desde la app, pero no protege frente a alguien con acceso técnico. Si se olvida la contraseña, los datos no se pueden recuperar.
 - Los roles son locales al dispositivo: no hay cuentas ni identificación de cada profesional; los registros indican el rol, no la persona.
 - Las copias exportadas se cifran con contraseña por defecto (AES-256-GCM, PBKDF2 250 000 iteraciones); si se desactiva, o en los informes HTML/TXT/CSV, los archivos quedan sin cifrar. Si se olvida la contraseña, la copia no se puede recuperar.
 

@@ -191,7 +191,8 @@ async def main():
             await shot(page, '14-escena-visual')
             await page.get_by_role('button', name='Borrar toda la frase').click()
             await page.get_by_role('button', name='🖼️ Escenas').click()
-            return zones == 6 and bar == 6 and spoken == 'yo quiero Leche', f'zonas={zones}, barra núcleo en escena={bar}, frase="{spoken}"'
+            nscenes = await page.locator('.cats [role=tab]', has_text='ejemplo').count()
+            return zones == 6 and bar == 6 and spoken == 'yo quiero Leche' and nscenes == 3, f'zonas={zones}, barra núcleo en escena={bar}, frase="{spoken}", escenas de ejemplo={nscenes}'
         await step('Escenas visuales: zonas táctiles combinadas con la barra núcleo', t_scenes())
 
         async def t_drill():
@@ -642,6 +643,33 @@ async def main():
             await ctx.set_offline(False)
             return ok >= 3, 'la app web recarga y navega sin conexión'
         await step('Sin conexión (PWA): recarga y navegación offline', t_offline())
+
+        async def t_vault():
+            c5, p5 = await new_page(browser)
+            CURRENT['page'] = p5
+            await p5.evaluate("(async()=>{const {store}=await import('./js/core/store.js'); store.data.favorites.unshift({id:'v1',text:'Secreto de prueba'}); store.save(); await store.flush()})()")
+            await go(p5, 'settings'); await unlock_family_no_pin(p5)
+            await p5.get_by_role('tab', name='💾 Copias').click()
+            await p5.get_by_role('button', name='🔐 Activar protección con contraseña').click()
+            await p5.locator('dialog input[name=va]').fill('clave-tablet-1'); await p5.locator('dialog input[name=vb]').fill('clave-tablet-1')
+            await p5.locator('dialog button[type=submit]').click(); await p5.wait_for_timeout(4000)
+            raw = await p5.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.get('p:'+m.result.active);g.onsuccess=()=>r(JSON.stringify(g.result)+'|'+String(!!g.result.__enc))}}})")
+            plain_leak = 'Secreto de prueba' in raw or 'Núcleo' in raw
+            await p5.reload(); await p5.wait_for_timeout(1000)
+            locked = await p5.get_by_role('heading', name='Datos protegidos').count()
+            await p5.get_by_label('Contraseña').fill('otra-clave-9'); await p5.get_by_role('button', name='Abrir').click(); await p5.wait_for_timeout(2500)
+            err = await p5.locator('.error').inner_text()
+            await p5.get_by_label('Contraseña').fill('clave-tablet-1'); await p5.get_by_role('button', name='Abrir').click()
+            await p5.wait_for_timeout(3000); await unlock_family_no_pin(p5)   # se recargó en Ajustes (pantalla protegida)
+            await p5.wait_for_selector('#main[data-screen]', timeout=20000); await p5.wait_for_timeout(500)
+            await go(p5, 'communicate'); fav = await p5.locator('.fav-row .btn', has_text='Secreto de prueba').count()
+            await go(p5, 'settings'); await unlock_family_no_pin(p5); await p5.get_by_role('tab', name='💾 Copias').click()
+            await p5.get_by_role('button', name='🔓 Quitar la protección').click(); await p5.locator('dialog').get_by_role('button', name='Quitar', exact=True).click(); await p5.wait_for_timeout(3000)
+            raw2 = await p5.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.get('p:'+m.result.active);g.onsuccess=()=>r(JSON.stringify(g.result))}}})")
+            await c5.close(); CURRENT['page'] = page
+            ok = raw.endswith('|true') and not plain_leak and locked == 1 and 'incorrecta' in err and fav == 1 and 'Secreto de prueba' in raw2
+            return ok, f'cifrado={raw.endswith("|true")}, texto visible={plain_leak}, pide contraseña={locked == 1}, errónea="{err}", datos tras abrir={fav == 1}, descifrado al quitar={"Secreto de prueba" in raw2}'
+        await step('Protección de datos en el dispositivo: cifrado, desbloqueo y descifrado', t_vault())
 
         async def t_welcome():
             c4, p4 = await new_page(browser, skip_welcome=False)
