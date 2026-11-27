@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.6.0 (27/11/2026)
+- **Aulas**: el profesor crea su aula (nombre e icono), elige los alumnos de la tablet y da de alta alumnos nuevos escribiendo un nombre por línea. Las aulas se guardan en las copias de seguridad.
+- **Panel de clase** para el profesorado, filtrado por aula: todos los alumnos de la tablet de un vistazo (frases, núcleo, agenda de hoy, rutinas, juegos, última emoción y objetivos), cambio rápido de alumno y **registro rápido** de objetivos u observaciones de cualquier alumno sin cambiar el perfil activo.
+- **Rol «Profesor»** con su propio PIN: crea y evalúa objetivos, añade observaciones, crea perfiles de alumnos y exporta informes; no puede borrar perfiles, hacer copias ni cambiar los ajustes. Cada registro indica qué rol lo hizo.
+- **Informes en PDF** generados en el propio dispositivo (sin servicios externos): informe individual desde Seguimiento y desde el panel de clase, e **informe de la clase** en PDF y CSV para tutorías y equipos de orientación.
+
 ## 1.5.0 (27/11/2026)
 - Protección opcional de los datos del dispositivo: cifrado AES-256-GCM de perfiles, fotos, grabaciones y copias internas con una contraseña que se pide al abrir la app y tras 15 minutos en segundo plano.
 - Dos escenas visuales de ejemplo más: baño y parque.

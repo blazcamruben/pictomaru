@@ -86,3 +86,13 @@ test('nivel 0: perfiles anteriores pasan sus 5 primeras palabras a nivel 0', () 
   assert.equal(normProfileData({ settings: { langLevel: 0 } }).settings.langLevel, 0);
   assert.equal(normProfileData({ board: [{ name: 'x', items: [{ label: 'a', rate: 9 }] }] }).board.find(c => !c.core).items[0].rate, 1.5);
 });
+
+import { normClasses } from '../../src/js/core/validate.js';
+test('aulas: se normalizan y solo conservan alumnos existentes', () => {
+  const c = normClasses([{ id: 'a1', name: '  2º B ', students: ['p1', 'p1', 'fantasma', 'p2'], createdBy: 'profesor' }, null, { name: '' }], ['p1', 'p2']);
+  assert.equal(c.length, 2);
+  assert.deepEqual(c[0].students, ['p1', 'p2']);
+  assert.equal(c[0].name, '2º B');
+  assert.equal(c[1].name, 'Aula');
+  assert.deepEqual(normClasses('basura', []), []);
+});

@@ -93,19 +93,28 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - **Observaciones**: notas fechadas, opcionalmente vinculadas a un objetivo.
 - **Actividad**: vocabulario más usado y pictogramas aún sin usar, y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
-- **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
+- **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
+
+## 🏫 Panel de clase (familia, profesional o profesor)
+
+- **Crear aula** (profesor, familia o profesional): nombre, icono, alumnos de la tablet que forman parte y alumnos nuevos (un nombre por línea; se crea un perfil para cada uno). **Editar aula** permite cambiar alumnos o eliminar el aula (los perfiles no se borran). Las aulas viajan en las copias de seguridad.
+- Arriba eliges el aula o «Todos». Muestra los alumnos con el resumen del periodo elegido (hoy, 7, 30 o 90 días): frases, % de vocabulario núcleo, agenda de hoy, rutinas y juegos, última emoción y objetivos.
+- **Usar este perfil** cambia de alumno en un toque.
+- **Registro rápido**: elige objetivo y resultado (o escribe solo una nota, que se guarda como observación) para cualquier alumno, sin cambiar el perfil en uso. Queda anotado el rol que lo registró.
+- **Informe PDF** de cada alumno e **Informe del aula** en PDF o CSV (solo los alumnos del aula elegida). Se generan en el dispositivo; contienen datos personales, compártelos solo con el equipo docente y las familias autorizadas.
 
 ## Permisos por rol
 
-| Acción | Usuario | Familia | Profesional |
-|---|:-:|:-:|:-:|
-| Comunicar, agenda, rutinas, juegos, emociones, ayuda | ✓ | ✓ | ✓ |
-| Editar tablero, agenda, rutinas e historias | | ✓ | ✓ |
-| Crear, editar y eliminar perfiles | | ✓ | |
-| Copias de seguridad y restablecer | | ✓ | |
-| Ver seguimiento, añadir observaciones, exportar informes | | ✓ | ✓ |
-| Crear y evaluar objetivos | | ✓ (solo si no hay PIN profesional) | ✓ |
-| Ajustes de accesibilidad y voz | | ✓ | ✓ |
+| Acción | Usuario | Familia | Profesional | Profesor |
+|---|:-:|:-:|:-:|:-:|
+| Comunicar, agenda, rutinas, juegos, emociones, ayuda | ✓ | ✓ | ✓ | ✓ |
+| Editar tablero, agenda, rutinas e historias | | ✓ | ✓ | ✓ |
+| Crear, editar y eliminar perfiles | | ✓ | | solo crear |
+| Copias de seguridad y restablecer | | ✓ | | |
+| Ver seguimiento, añadir observaciones, exportar informes | | ✓ | ✓ | ✓ |
+| Crear y evaluar objetivos | | ✓ (solo si no hay PIN profesional ni de profesor) | ✓ | ✓ |
+| Ajustes de accesibilidad y voz | | ✓ | ✓ | |
+| Panel de clase | | ✓ | ✓ | ✓ |
 
 ## 🧩 Secciones y modo bloqueado (familia)
 

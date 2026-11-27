@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 24/11/2026 · Versión 1.5.0
+Fecha: 27/11/2026 · Versión 1.6.0
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -9,10 +9,10 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 | Tipo de prueba | Dónde | Resultado |
 |---|---|---|
 | Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
-| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 20/20 (incluye conjugación) |
-| Pruebas de extremo a extremo en Chrome (45 flujos) | Local y GitHub Actions | ✅ 45/45 |
+| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 23/23 (incluye conjugación, generador PDF y aulas) |
+| Pruebas de extremo a extremo en Chrome (46 flujos) | Local y GitHub Actions | ✅ 46/46 |
 | Actualización real en emulador: versión publicada anterior → nueva | GitHub Actions (tras cada publicación) | ✅ 1.4.0 → 1.4.1: se instala encima y conserva los datos |
-| Auditoría de accesibilidad de 24 pantallas (nombres accesibles, alt, ids, diálogos, objetivos táctiles ≥ 44 px, título) | Local y GitHub Actions | ✅ 0 problemas |
+| Auditoría de accesibilidad de 25 pantallas (nombres accesibles, alt, ids, diálogos, objetivos táctiles ≥ 44 px, título) | Local y GitHub Actions | ✅ 0 problemas |
 | Rendimiento con perfil grande (2.774 pictogramas, 60 fotos) | Local | ✅ arranque 0,18 s · Comunicar 40 ms · cambio de categoría ≤ 90 ms · guardado 3 ms |
 | Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
 | Inspección de la APK (paquete, versión, permisos) | GitHub Actions (`aapt2`) | ✅ ver §3 |
@@ -69,6 +69,7 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 42 | Nivel 0: solo yo, querer, más, no, sí | ✅ |
 | 43 | Plantilla por edad: perfil infantil sin «Trabajo» | ✅ |
 | 45 | Protección de datos: valores cifrados en IndexedDB sin texto legible, pide contraseña al abrir, rechaza la errónea, abre con la correcta y descifra al quitarla | ✅ |
+| 46 | Profesorado: sin PIN de familia no se puede crear el de profesor; el profesor entra con su PIN, crea el aula «2º B» con una alumna existente y dos nuevas, ve 3 tarjetas en el aula y 4 en «Todos», registra una observación en un perfil no activo (queda firmada como «profesor»), descarga CSV y PDF solo del aula, y no puede borrar perfiles, hacer copias ni entrar en Ajustes | ✅ |
 | 44 | Actualizaciones: detecta una versión nueva y el caso de repositorio privado (respuesta de GitHub simulada en la prueba) | ✅ |
 
 No probado automáticamente: la narración grabada de historias (necesita micrófono). Pendiente de comprobar en dispositivo.

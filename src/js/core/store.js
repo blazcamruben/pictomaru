@@ -2,12 +2,12 @@
 // Cada perfil guarda sus datos bajo su propia clave ("p:<id>") y sus fotos/audios bajo "img:<id>.*" / "aud:<id>.*",
 // de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
 import { db } from './db.js';
-import { normProfileData, normProfileMeta, validateBackup, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
+import { normProfileData, normProfileMeta, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
 import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -38,6 +38,7 @@ export const store = {
       meta.firstRun = true;
     }
     if (!meta.profiles.some(p => p.id === meta.active)) meta.active = meta.profiles[0].id;
+    meta.classes = normClasses(meta.classes, meta.profiles.map(p => p.id));
     await db.set(META, meta);
     await this._loadActive();
     this.ready = true;
@@ -113,9 +114,20 @@ export const store = {
     const dels = ['p:' + id, ...keys.filter(k => typeof k === 'string' && (k.startsWith('img:' + id + '.') || k.startsWith('aud:' + id + '.')))];
     await db.batch({}, dels);
     this.meta.profiles = this.meta.profiles.filter(p => p.id !== id);
+    for (const c of this.meta.classes) c.students = c.students.filter(s => s !== id);
     if (this.meta.active === id) { this.meta.active = this.meta.profiles[0].id; await this._loadActive(); mediaCache.clear(); }
     await this.saveMeta(); this.emit();
   },
+
+  // Aulas (grupos de alumnos) del profesorado.
+  async saveClass(c) {
+    const list = normClasses([...this.meta.classes.filter(x => x.id !== c.id), c], this.meta.profiles.map(p => p.id));
+    const i = this.meta.classes.findIndex(x => x.id === c.id);
+    const saved = list[list.length - 1];
+    if (i >= 0) this.meta.classes[i] = saved; else this.meta.classes.push(saved);
+    await this.saveMeta(); this.emit(); return saved;
+  },
+  async deleteClass(id) { this.meta.classes = this.meta.classes.filter(c => c.id !== id); await this.saveMeta(); this.emit(); },
 
   // Medios (fotos y audios) del perfil activo.
   async putMedia(dataURL, kind = 'img', profileId = this.meta.active) {
@@ -149,6 +161,16 @@ export const store = {
     return dels.length;
   },
 
+  // Datos de cualquier perfil (para el panel de clase). Si es el activo, se usan los de memoria.
+  async loadProfileData(id) {
+    if (id === this.meta.active) return this.data;
+    return normProfileData((await db.get('p:' + id)) || {});
+  },
+  async updateProfileData(id, fn) {
+    if (id === this.meta.active) { fn(this.data); this.save(); await this.flush(); return; }
+    const d = normProfileData((await db.get('p:' + id)) || {});
+    fn(d); await db.set('p:' + id, d);
+  },
   log(type, detail = '', ok) {
     this.data.activity.unshift({ at: new Date().toISOString(), type, detail: String(detail).slice(0, 200), ok });
     if (this.data.activity.length > LIMITS.activity) this.data.activity.length = LIMITS.activity;
@@ -166,7 +188,9 @@ export const store = {
       profiles.push({ meta, data });
     }
     // Los PIN no se incluyen en la copia.
-    return { format: 'pictomaru-backup', version: 3, app: APP_VERSION, createdAt: new Date().toISOString(), profiles, media };
+    const ids = new Set(profiles.map(p => p.meta.id));
+    const classes = (this.meta.classes || []).map(c => ({ ...c, students: c.students.filter(s => ids.has(s)) }));
+    return { format: 'pictomaru-backup', version: 3, app: APP_VERSION, createdAt: new Date().toISOString(), profiles, media, classes };
   },
   parseBackup(text) {
     let obj;
@@ -188,16 +212,20 @@ export const store = {
       const keys = await db.keys();
       const dels = keys.filter(k => typeof k === 'string' && (k.startsWith('p:') || k.startsWith('img:') || k.startsWith('aud:')));
       await db.batch({}, dels);
-      this.meta.profiles = [];
+      this.meta.profiles = []; this.meta.classes = [];
     }
+    const idMap = {};
     const added = [];
     for (const p of parsed.data.profiles) {
       if (this.meta.profiles.length >= LIMITS.profiles) break;
       const media = await mediaFor(p, parsed.data.media);
       const m = await this._writeNewProfile({ ...p.meta, id: mode === 'replace' ? p.meta.id : uid(), name: p.meta.name }, p.data, media);
-      added.push(m);
+      added.push(m); idMap[p.meta.id] = m.id;
     }
     if (!this.meta.profiles.length) throw new Error('No se importó ningún perfil');
+    // Las aulas de la copia se recuperan apuntando a los perfiles importados.
+    for (const c of parsed.data.classes || []) this.meta.classes.push({ ...c, id: mode === 'replace' ? c.id : uid(), students: c.students.map(s => idMap[s]).filter(Boolean) });
+    this.meta.classes = normClasses(this.meta.classes, this.meta.profiles.map(p => p.id));
     if (mode === 'replace' || !this.meta.profiles.some(p => p.id === this.meta.active)) this.meta.active = this.meta.profiles[0].id;
     this.meta.onboarded = true; delete this.meta.firstRun;
     await this.saveMeta(); mediaCache.clear(); await this._loadActive(); this.emit();

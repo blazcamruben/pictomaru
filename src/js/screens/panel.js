@@ -2,6 +2,7 @@ import { h, pageHeader, toast, confirmDialog, modal, field, select, fmtDate, uid
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { saveFile, isNative } from '../core/native.js';
+import { makePdf } from '../core/pdf.js';
 import { EMOTIONS, THERMO } from '../data/defaults.js';
 import { requestRole } from '../main.js';
 
@@ -166,6 +167,8 @@ export function render(root) {
     }));
     const preview = h('div', { class: 'card', id: 'report-preview' });
     const build = () => buildReport(Number(period.value), incl);
+    const pdf = () => makePdf([...[...build().node.children].map(el => ({ text: el.textContent.trim(), style: el.tagName === 'P' ? 'p' : el.tagName.toLowerCase() })),
+      { text: 'Documento generado localmente. Contiene datos personales: custódialo de forma confidencial.', style: 'small' }], { title: 'Informe ' + store.profile.name, footer: 'PICTOMARU · ' + store.profile.name });
     const refresh = () => { preview.replaceChildren(build().node); };
     period.onchange = refresh; checks.addEventListener('change', refresh);
     const stamp = new Date().toISOString().slice(0, 10), name = 'pictomaru-informe-' + slugName(store.profile.name) + '-' + stamp;
@@ -174,6 +177,7 @@ export function render(root) {
       h('div', { class: 'row' },
         isNative() ? null : h('button', { type: 'button', class: 'btn primary', text: '🖨️ Imprimir', onclick: () => window.print() }),
         h('button', { type: 'button', class: 'btn' + (isNative() ? ' primary' : ''), text: '📄 Guardar informe (HTML imprimible)', onclick: () => saveFile(name + '.html', build().html, 'text/html').catch(err) }),
+        h('button', { type: 'button', class: 'btn', text: '📄 PDF', onclick: () => saveFile(name + '.pdf', pdf(), 'application/pdf').catch(err) }),
         h('button', { type: 'button', class: 'btn', text: '📝 Texto (TXT)', onclick: () => saveFile(name + '.txt', build().text, 'text/plain').catch(err) }),
         h('button', { type: 'button', class: 'btn', text: '📊 Registros (CSV)', onclick: () => saveFile(name + '.csv', csv(), 'text/csv').catch(err) }))),
       preview);
@@ -206,7 +210,7 @@ export function render(root) {
         add('h3', g.title + (g.area ? ' (' + g.area + ')' : '') + ' — ' + g.status);
         if (g.criteria) add('p', 'Criterio: ' + g.criteria);
         add('p', 'Registros en el periodo: ' + logs.length + ' · ' + Object.entries(RESULTS).map(([k, [l]]) => l + ': ' + c[k]).join(' · '));
-        for (const l of logs.slice(-15)) add('p', '  • ' + fmtDate(l.at) + ' — ' + RESULTS[l.result][0] + (l.note ? ': ' + l.note : ''));
+        for (const l of logs.slice(-15)) add('p', '  • ' + fmtDate(l.at) + ' — ' + RESULTS[l.result][0] + (l.note ? ': ' + l.note : '') + (l.by ? ' [' + (ROLES[l.by]?.label || l.by) + ']' : ''));
       }
     }
     if (incl.obs) {

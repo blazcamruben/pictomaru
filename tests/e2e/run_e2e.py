@@ -59,6 +59,8 @@ async def shot(page, name):
     await page.screenshot(path=os.path.join(args.out, name + '.png'))
 
 async def step(name, coro):
+    if os.environ.get('E2E_ONLY') and os.environ['E2E_ONLY'] not in name:
+        coro.close(); return
     try:
         r = await coro
         if r is None or r is True: record(name, True)
@@ -713,6 +715,60 @@ async def main():
             await c3.close()
             return names == ['Principal', 'Leo'] and bici == 1 and fav == 1 and rut == 1, f'perfiles migrados={names}, categoría Mis mensajes={bici}, favorita={fav}, rutina={rut}'
         await step('Migración de datos de la versión anterior (localStorage)', t_legacy())
+
+        async def t_teacher():
+            c6, p6 = await new_page(browser)
+            CURRENT['page'] = p6
+            await go(p6, 'profiles')
+            await p6.get_by_role('button', name='➕ Nuevo perfil').click()
+            await unlock_family_no_pin(p6)
+            await p6.locator('dialog input[name=n]').fill('Ana')
+            await p6.locator('dialog button[type=submit]').click()
+            await p6.get_by_role('button', name='Cancelar').click(); await p6.wait_for_timeout(300)
+            await go(p6, 'settings'); await unlock_family_no_pin(p6)
+            await p6.get_by_role('tab', name='🔐 Roles y PIN').click()
+            async def mkpin(label, pin):
+                await p6.locator('.list-item', has_text='PIN de ' + label).get_by_role('button', name='Crear').click()
+                pw = p6.locator('dialog input[type=password]')
+                await pw.nth(0).fill(pin); await pw.nth(1).fill(pin)
+                await p6.locator('dialog button[type=submit]').click(); await p6.wait_for_timeout(1500)
+            await p6.locator('.list-item', has_text='PIN de Profesor').get_by_role('button', name='Crear').click(); await p6.wait_for_timeout(300)
+            blocked = await p6.locator('dialog').count() == 0 and 'PIN de familia' in (await p6.locator('.toast').last.inner_text())
+            await mkpin('Familia', '2468'); await mkpin('Profesor', '1357')
+            await p6.evaluate("location.hash='#/class'"); await p6.reload(); await p6.wait_for_selector('dialog input.pin-input', timeout=10000)
+            await p6.get_by_role('radio', name='🧑‍🏫 Profesor').click()
+            await p6.locator('dialog input.pin-input').fill('1357'); await p6.locator('dialog button[type=submit]').click()
+            await p6.wait_for_selector('article[aria-label="Alumno Ana"]', timeout=8000)
+            await p6.get_by_role('button', name='➕ Crear aula').click()
+            await p6.locator('dialog input[name=aula]').fill('2º B')
+            await p6.locator('dialog label.switch', has_text='Ana').click()
+            await p6.locator('dialog textarea[name=nuevos]').fill('Marco\nAisha')
+            await p6.locator('dialog button[type=submit]').click(); await p6.wait_for_timeout(1500)
+            await p6.wait_for_selector('article[aria-label="Alumno Marco"]', timeout=8000)
+            cards = await p6.locator('article[aria-label^="Alumno "]').count()
+            title = await p6.locator('main h1').first.inner_text()
+            aulas = await p6.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{q.result.transaction('kv').objectStore('kv').get('meta').onsuccess=e=>{const m=e.target.result;r(m.classes.map(c=>c.name+':'+c.createdBy+':'+c.students.map(id=>m.profiles.find(p=>p.id===id).name).sort().join('+')).join(','))}}})")
+            perms = await p6.evaluate("import('./js/core/auth.js').then(({auth})=>[auth.role,auth.can('manage-profiles'),auth.can('backup'),auth.can('settings'),auth.can('create-profiles'),auth.can('evaluate-goals')].join(','))")
+            await p6.locator('article[aria-label="Alumno Ana"]').get_by_role('button', name='✍️ Registro rápido').click()
+            await p6.locator('dialog textarea').fill('Pide ayuda con pictogramas en el recreo')
+            await p6.locator('dialog button[type=submit]').click(); await p6.wait_for_timeout(700)
+            obs = await p6.evaluate("""new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const st=q.result.transaction('kv').objectStore('kv');st.get('meta').onsuccess=e=>{const m=e.target.result;const ana=m.profiles.find(p=>p.name==='Ana');st.get('p:'+ana.id).onsuccess=e2=>{const o=(e2.target.result.observations||[])[0];r(m.active!==ana.id&&o?o.by+'|'+o.text:'')}}}})""")
+            async with p6.expect_download() as dl:
+                await p6.get_by_role('button', name='📊 CSV').click()
+            csv = open(await (await dl.value).path(), encoding='utf-8-sig').read()
+            async with p6.expect_download() as dl2:
+                await p6.get_by_role('button', name='📄 Informe de la clase (PDF)').click()
+            pdf = open(await (await dl2.value).path(), 'rb').read()
+            await shot(p6, '13-panel-clase')
+            await p6.get_by_role('tab', name='👥 Todos').click(); await p6.wait_for_timeout(800)
+            todos = await p6.locator('article[aria-label^="Alumno "]').count()
+            await go(p6, 'settings'); await p6.wait_for_timeout(300)
+            denied = await p6.locator('dialog#pin-title, dialog [id=pin-title]').count() >= 1 or await p6.evaluate("document.querySelector('main').dataset.screen") != 'settings'
+            errs6 = [e for e in p6.errors if 'ServiceWorker' not in e]
+            await c6.close(); CURRENT['page'] = page
+            ok = blocked and cards == 3 and todos == 4 and '2º B' in title and aulas == '2º B:profesor:Aisha+Ana+Marco' and perms == 'profesor,false,false,false,true,true' and obs.startswith('profesor|Pide ayuda') and 'Ana' in csv and 'Marco' in csv and 'Principal' not in csv and pdf[:8] == b'%PDF-1.4' and b'%%EOF' in pdf[-8:] and denied and not errs6
+            return ok, f'sin PIN familia bloqueado={blocked}, aula={title.strip()} {aulas}, tarjetas aula={cards} todos={todos}, permisos={perms}, observación en perfil no activo={obs}, CSV solo del aula={"Marco" in csv and "Principal" not in csv}, PDF={pdf[:8]!r} {len(pdf)} B, Ajustes denegados={denied}, errores={errs6[:2]}'
+        await step('Profesorado: rol Profesor crea un aula con alumnos, panel de clase, registro rápido e informes PDF/CSV', t_teacher())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

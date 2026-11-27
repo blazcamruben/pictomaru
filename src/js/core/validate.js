@@ -139,6 +139,13 @@ export function normProfileMeta(m) {
     ageGroup: AGE_GROUPS.includes(m?.ageGroup) ? m.ageGroup : 'adulto', createdAt: iso(m?.createdAt) };
 }
 
+// Aulas: grupos de alumnos creados por el profesorado. Solo guardan nombre e ids de perfiles existentes.
+export function normClasses(list, profileIds) {
+  const valid = new Set(profileIds);
+  return arr(list, 30).filter(c => c && typeof c === 'object').map(c => ({ id: id(c.id, gen), name: str(c.name, 40).trim() || 'Aula', emoji: emoji(c.emoji) || '🏫',
+    students: [...new Set(arr(c.students, 100).filter(s => valid.has(s)))], createdBy: str(c.createdBy, 20), createdAt: iso(c.createdAt) }));
+}
+
 // Validación de una copia de seguridad (formato v3). Devuelve {ok, error, data}.
 export function validateBackup(obj, rawLength = 0) {
   if (rawLength > LIMITS.backupBytes) return { ok: false, error: 'El archivo supera el tamaño máximo (60 MB).' };
@@ -158,5 +165,5 @@ export function validateBackup(obj, rawLength = 0) {
     if (!p || typeof p !== 'object' || !p.meta) return { ok: false, error: 'Hay un perfil dañado en la copia.' };
     profiles.push({ meta: normProfileMeta(p.meta), data: normProfileData(p.data) });
   }
-  return { ok: true, data: { createdAt: iso(obj.createdAt), profiles, media }, rejected };
+  return { ok: true, data: { createdAt: iso(obj.createdAt), profiles, media, classes: normClasses(obj.classes, obj.profiles.map(p => p?.meta?.id)) }, rejected };
 }

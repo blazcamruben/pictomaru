@@ -75,21 +75,21 @@ export function render(root) {
   }
   function roles() {
     const box = h('div', { class: 'card stack' }, h('h2', { text: 'Roles' }),
-      h('p', { text: 'Usuario: comunicar, agenda, rutinas, juegos, emociones y ayuda. Familia: además edita contenidos, perfiles, copias y ve el seguimiento. Profesional: edita contenidos, crea y evalúa objetivos y exporta informes.' }),
-      h('p', { class: 'muted', text: 'Si no hay PIN profesional, la familia también gestiona los objetivos. La sesión de familia/profesional se cierra sola tras 10 minutos sin uso. Tras 5 intentos fallidos se bloquea temporalmente.' }),
+      h('p', { text: 'Usuario: comunicar, agenda, rutinas, juegos, emociones y ayuda. Familia: además edita contenidos, perfiles, copias y ve el seguimiento. Profesional (logopeda, terapeuta): edita contenidos, crea y evalúa objetivos y exporta informes. Profesor: crea y evalúa objetivos, usa el panel de clase y exporta informes de alumno y de clase; puede crear perfiles de alumnos, pero no borrarlos, hacer copias ni cambiar ajustes.' }),
+      h('p', { class: 'muted', text: 'Si no hay PIN profesional ni de profesor, la familia también gestiona los objetivos. La sesión de familia/profesional se cierra sola tras 10 minutos sin uso. Tras 5 intentos fallidos se bloquea temporalmente.' }),
       h('p', { class: 'muted', text: 'El PIN protege el acceso desde la app; no cifra los datos del dispositivo.' }));
     body.append(box);
-    for (const role of ['familia', 'profesional']) {
+    for (const role of ['familia', 'profesional', 'profesor']) {
       const canEdit = auth.role === 'familia' || auth.role === role;
       box.append(h('div', { class: 'list-item' }, h('div', { class: 'grow' }, h('strong', { text: ROLES[role].icon + ' PIN de ' + ROLES[role].label }), h('div', { class: 'muted', text: auth.hasPin(role) ? 'Configurado' : 'Sin configurar' })),
         canEdit ? h('button', { type: 'button', class: 'btn small primary', text: auth.hasPin(role) ? 'Cambiar' : 'Crear', onclick: () => setPin(role) }) : null,
         canEdit && auth.hasPin(role) ? h('button', { type: 'button', class: 'btn small danger', text: 'Quitar', onclick: async () => {
-          if (role === 'familia' && auth.hasPin('profesional')) return toast('Quita primero el PIN profesional o cámbialo.', 'warn');
+          if (role === 'familia' && (auth.hasPin('profesional') || auth.hasPin('profesor'))) return toast('Quita primero los PIN de profesional y profesor.', 'warn');
           if (await confirmDialog('Quitar PIN', 'Cualquiera podrá entrar en ' + ROLES[role].label + '.', 'Quitar', true)) { await auth.removePin(role); draw(); } } }) : null));
     }
   }
   async function setPin(role) {
-    if (role === 'profesional' && !auth.hasPin('familia')) return toast('Crea primero el PIN de familia: sin él nadie podría gestionar perfiles ni copias.', 'warn');
+    if ((role === 'profesional' || role === 'profesor') && !auth.hasPin('familia')) return toast('Crea primero el PIN de familia: sin él nadie podría gestionar perfiles ni copias.', 'warn');
     const a = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, class: 'pin-input', 'aria-label': 'Nuevo PIN', autocomplete: 'new-password' });
     const b = h('input', { type: 'password', inputmode: 'numeric', maxlength: 8, class: 'pin-input', 'aria-label': 'Repite el PIN', autocomplete: 'new-password' });
     const r = await modal('PIN de ' + ROLES[role].label, h('div', { class: 'stack' }, h('p', { text: 'Entre 4 y 8 números. No uses fechas evidentes.' }), field('Nuevo PIN', a), field('Repite el PIN', b)),

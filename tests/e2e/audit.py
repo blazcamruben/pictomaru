@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 ap = argparse.ArgumentParser(); ap.add_argument('--url', default='http://localhost:8791/index.html'); ap.add_argument('--chrome', default='/usr/bin/google-chrome')
 args = ap.parse_args()
 SCREENS = ['home', 'communicate', 'agenda', 'routines', 'routines/play/r-manos', 'timer', 'games', 'games/memory', 'games/match', 'games/sequence', 'games/categories', 'games/emotions',
-           'emotions', 'stories', 'stories/read/st-medico', 'practice', 'practice/pan', 'help', 'choices', 'motivation', 'panel', 'profiles', 'settings', 'welcome']
+           'emotions', 'stories', 'stories/read/st-medico', 'practice', 'practice/pan', 'help', 'choices', 'motivation', 'panel', 'class', 'profiles', 'settings', 'welcome']
 AUDIT = """() => {
   const vis = e => e.offsetParent !== null && !e.closest('[aria-hidden=true]');
   const name = e => (e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || '').trim() || (e.labels && e.labels[0] && e.labels[0].textContent.trim()) || e.getAttribute('placeholder') || '';

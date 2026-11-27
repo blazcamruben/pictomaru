@@ -6,13 +6,17 @@ import { store } from './store.js';
 export const ROLES = {
   usuario: { label: 'Usuario', icon: '🙂' },
   familia: { label: 'Familia', icon: '🏡' },
-  profesional: { label: 'Profesional', icon: '🧑‍🏫' }
+  profesional: { label: 'Profesional', icon: '🩺' },
+  profesor: { label: 'Profesor', icon: '🧑‍🏫' }
 };
 // Matriz de permisos real: cada acción protegida comprueba can().
 const PERMS = {
   usuario: [],
-  familia: ['edit-content', 'manage-profiles', 'backup', 'settings', 'view-panel', 'add-observation', 'export-report'],
-  profesional: ['edit-content', 'view-panel', 'add-observation', 'manage-goals', 'evaluate-goals', 'export-report', 'settings']
+  familia: ['edit-content', 'manage-profiles', 'backup', 'settings', 'view-panel', 'add-observation', 'export-report', 'view-class', 'manage-classes'],
+  profesional: ['edit-content', 'view-panel', 'add-observation', 'manage-goals', 'evaluate-goals', 'export-report', 'settings', 'view-class', 'manage-classes'],
+  // Profesor/a: trabaja con varios alumnos (panel de clase), registra objetivos y observaciones y exporta informes.
+  // No puede borrar perfiles, hacer copias ni restablecer la app (eso queda para la familia o quien administra la tablet).
+  profesor: ['edit-content', 'view-panel', 'add-observation', 'manage-goals', 'evaluate-goals', 'export-report', 'view-class', 'manage-classes', 'create-profiles']
 };
 const IDLE_MS = 10 * 60 * 1000;
 let session = { role: 'usuario', since: 0, last: 0 };
@@ -23,11 +27,12 @@ export const auth = {
   can(perm) {
     const r = this.role;
     // Si no hay PIN profesional configurado, la familia gestiona también los objetivos.
-    if (r === 'familia' && (perm === 'manage-goals' || perm === 'evaluate-goals') && !this.hasPin('profesional')) return true;
+    if (r === 'familia' && (perm === 'manage-goals' || perm === 'evaluate-goals') && !this.hasPin('profesional') && !this.hasPin('profesor')) return true;
+    if (perm === 'create-profiles' && PERMS[r]?.includes('manage-profiles')) return true;
     return PERMS[r]?.includes(perm) || false;
   },
   hasPin(role) { return !!store.meta?.pins?.[role]?.hash; },
-  anyPin() { return this.hasPin('familia') || this.hasPin('profesional'); },
+  anyPin() { return this.hasPin('familia') || this.hasPin('profesional') || this.hasPin('profesor'); },
   touch() { if (session.role !== 'usuario') session.last = Date.now(); },
   _checkIdle() { if (session.role !== 'usuario' && Date.now() - session.last > IDLE_MS) this.lock(); },
   lock() { session = { role: 'usuario', since: 0, last: 0 }; document.dispatchEvent(new Event('pictomaru:role')); },
