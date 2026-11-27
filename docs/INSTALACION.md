@@ -2,7 +2,7 @@
 
 ## 1. Instalar la APK de pruebas en una tablet o móvil Android
 
-1. En el dispositivo, abre la página [Releases → apk-pruebas](https://github.com/blazcamruben/pictomaru/releases/tag/apk-pruebas) y descarga `PICTOMARU-pruebas-debug-N.apk`.
+1. En el dispositivo, abre [Releases → última versión](https://github.com/blazcamruben/pictomaru/releases/latest) y descarga `PICTOMARU-<versión>-instalable.apk` (o la de pruebas más reciente en [apk-pruebas](https://github.com/blazcamruben/pictomaru/releases/tag/apk-pruebas)).
    - Alternativa: GitHub → Actions → ejecución «Pruebas y APK de depuración» → artefacto `PICTOMARU-apk-debug` (descarga un .zip; descomprímelo).
 2. Abre el archivo. Android pedirá permitir «Instalar aplicaciones desconocidas» para el navegador o el gestor de archivos: acéptalo solo para esta instalación.
 3. Las APK de pruebas se firman con una clave de depuración fija del repositorio, así que cada APK nueva **se instala encima de la anterior conservando los datos**. Excepción: si tenías una APK de depuración compilada antes del 23/11/2026 (otra firma), Android mostrará «conflicto con un paquete existente»: exporta una copia, desinstala e instala de nuevo.
@@ -49,7 +49,7 @@ Si `npx cap add android` ya se ejecutó, para cambios en la app basta con `npm r
 | Workflow | Cuándo | Resultado |
 |---|---|---|
 | `Pruebas y APK de depuración` (`android-debug.yml`) | Cada push a `main`, `claude/**`, `codex/**`, cada PR y manual | Job **pruebas** (comprobaciones, unitarias, E2E en Chrome) y job **apk** (APK de depuración como artefacto). En `main` actualiza la descarga directa `apk-pruebas`. |
-| `Versión de publicación` (`android-release.yml`) | Manual o etiqueta `v*` | APK + AAB de publicación, firmados si existen los secretos (ver PUBLICACION.md). Con etiqueta crea un borrador de Release. |
+| `Versión publicada` (`android-release.yml`) | Etiqueta `v*` (también manual) | Publica en GitHub Releases `PICTOMARU-<versión>-instalable.apk` (clave de pruebas, o clave privada si hay secretos) y el `.aab`. |
 
 ## 5. Estructura del proyecto
 

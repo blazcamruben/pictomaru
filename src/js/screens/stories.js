@@ -37,11 +37,13 @@ function read(root, st) {
     page.append(h('p', { class: 'muted', style: { fontSize: '1rem' }, text: 'Página ' + (i + 1) + ' de ' + st.steps.length }), pictoImage(step), h('p', { 'aria-live': 'polite', text: step.text }),
       h('div', { class: 'row', style: { justifyContent: 'center' } },
         h('button', { type: 'button', class: 'btn big', disabled: i === 0, text: '◀ Anterior', onclick: () => { i--; draw(); } }),
-        h('button', { type: 'button', class: 'btn big', text: '🔊 Leer', onclick: () => speech.speak(step.text, s) }),
+        h('button', { type: 'button', class: 'btn big', text: step.audio ? '🎙️ Escuchar' : '🔊 Leer', onclick: () => narrate(step) }),
         i < st.steps.length - 1 ? h('button', { type: 'button', class: 'btn big primary', text: 'Siguiente ▶', onclick: () => { i++; draw(); } })
           : h('button', { type: 'button', class: 'btn big primary', text: '✓ Terminar', onclick: () => { store.log('historia', st.title, true); toast('¡Historia terminada!'); go('stories'); } })));
-    speech.speak(step.text, s);
+    narrate(step);
   }
+  // Narración: la grabación de una persona de confianza si existe; si no, la voz del dispositivo.
+  async function narrate(step) { const a = step.audio ? await store.getMedia(step.audio) : null; if (a) speech.play(a); else speech.speak(step.text, s); }
   draw();
 }
 
@@ -55,19 +57,19 @@ function edit(root, st) {
     h('div', { class: 'card' }, h('h2', { text: 'Páginas' }), list, h('div', { class: 'row', style: { marginTop: '12px' } },
       h('button', { type: 'button', class: 'btn primary', text: '➕ Añadir página', onclick: async () => {
         if (st.steps.length >= 30) return toast('Máximo de 30 páginas.');
-        const r = await pictoEditor({}, { title: 'Nueva página', withText: false, withAudio: false, labelMax: 300, labelText: 'Texto de la página' });
-        if (r) { st.steps.push({ text: r.label, emoji: r.emoji, img: r.img }); store.save(); draw(); } } }),
+        const r = await pictoEditor({}, { title: 'Nueva página', withText: false, withAudio: true, labelMax: 300, labelText: 'Texto de la página' });
+        if (r) { st.steps.push({ text: r.label, emoji: r.emoji, img: r.img, audio: r.audio }); store.save(); draw(); } } }),
       h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar historia', onclick: async () => {
         if (await confirmDialog('Eliminar historia', '¿Eliminar «' + st.title + '»?', 'Eliminar', true)) { d.stories = d.stories.filter(x => x !== st); store.save(); go('stories'); } } }))),
     h('p', { class: 'muted', text: 'Consejo: escribe frases cortas en primera persona, describe lo que pasará y qué puedo hacer si me siento mal.' }));
   function draw() {
     list.replaceChildren();
     st.steps.forEach((p, i) => list.append(h('li', { class: 'list-item' }, h('span', { style: { width: '56px', height: '56px', display: 'block' } }, pictoImage(p)),
-      h('div', { class: 'grow', text: (i + 1) + '. ' + p.text }),
+      h('div', { class: 'grow', text: (i + 1) + '. ' + p.text + (p.audio ? ' 🎙️' : '') }),
       h('button', { type: 'button', class: 'btn small', text: '▲', 'aria-label': 'Subir página', disabled: i === 0, onclick: () => { [st.steps[i - 1], st.steps[i]] = [st.steps[i], st.steps[i - 1]]; store.save(); draw(); } }),
       h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: async () => {
-        const r = await pictoEditor({ label: p.text, emoji: p.emoji, img: p.img }, { title: 'Editar página', withText: false, withAudio: false, labelMax: 300, labelText: 'Texto de la página' });
-        if (r) { Object.assign(p, { text: r.label, emoji: r.emoji, img: r.img }); store.save(); draw(); } } }),
+        const r = await pictoEditor({ label: p.text, emoji: p.emoji, img: p.img, audio: p.audio }, { title: 'Editar página', withText: false, withAudio: true, labelMax: 300, labelText: 'Texto de la página' });
+        if (r) { Object.assign(p, { text: r.label, emoji: r.emoji, img: r.img, audio: r.audio }); store.save(); draw(); } } }),
       h('button', { type: 'button', class: 'btn small danger', text: '✕', 'aria-label': 'Eliminar página', onclick: () => { st.steps.splice(i, 1); store.save(); draw(); } }))));
     if (!st.steps.length) list.append(h('li', { class: 'empty', text: 'Añade la primera página.' }));
   }

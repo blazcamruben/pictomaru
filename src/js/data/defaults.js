@@ -1,10 +1,92 @@
 // Contenido inicial. "kw" es la palabra clave usada para obtener el pictograma ARASAAC
 // (descargado durante la compilación o al pulsar «Descargar pictogramas»). Emoji = alternativa sin imagen.
-const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label })) });
+// Tipo de palabra por defecto de cada categoría (para los colores Fitzgerald).
+const CAT_POS = { 'sit-medico': 'social', 'sit-clase': 'social', 'sit-tienda': 'social', 'sit-parque': 'social', 'sit-comer': 'social', basico: 'social', necesidades: 'social', emociones: 'adjetivo', personas: 'persona', acciones: 'verbo', lugares: 'sustantivo', comida: 'sustantivo', social: 'social' };
+const BASIC_POS = { 'Sí': 'social', 'No': 'negacion', 'Quiero': 'verbo', 'No quiero': 'negacion', 'Más': 'adverbio', 'Yo': 'persona', 'Tú': 'persona', 'Me gusta': 'verbo', 'No me gusta': 'negacion' };
+const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label,
+  pos: (id === 'basico' && BASIC_POS[label]) || CAT_POS[id] || '' })) });
+
+// Tableros por situaciones cotidianas (frases completas listas para usar en cada lugar).
+export function defaultSituations() {
+  return [
+    c('sit-medico', 'En el médico', '🏥', [
+      ['Me duele', '🤕', 'dolor', 'Me duele aquí'], ['Fiebre', '🤒', 'fiebre', 'Tengo fiebre'], ['Garganta', '😮', 'garganta', 'Me duele la garganta'],
+      ['Barriga', '🤢', 'barriga', 'Me duele la barriga'], ['Cabeza', '🤯', 'cabeza', 'Me duele la cabeza'], ['Mareo', '😵', 'mareo', 'Estoy mareado'],
+      ['Más despacio', '🐢', 'despacio', 'Más despacio, por favor'], ['Tengo miedo', '😨', 'miedo', 'Tengo miedo'], ['¿Va a doler?', '❓', 'pregunta', '¿Va a doler?']]),
+    c('sit-clase', 'En clase o en el trabajo', '🏫', [
+      ['No entiendo', '❓', 'no entender', 'No lo entiendo'], ['Repite', '🔁', 'repetir', '¿Puedes repetirlo, por favor?'], ['He terminado', '✅', 'terminar', 'He terminado'],
+      ['Necesito ayuda', '🙋', 'ayudar', 'Necesito ayuda'], ['Ir al baño', '🚽', 'váter', '¿Puedo ir al baño?'], ['Lápiz', '✏️', 'lápiz', 'Necesito un lápiz'],
+      ['Descanso', '⏸️', 'descansar', 'Necesito un descanso'], ['Mucho ruido', '🔊', 'ruido', 'Hay mucho ruido']]),
+    c('sit-tienda', 'En la tienda', '🛒', [
+      ['Quiero esto', '👉', 'querer', 'Quiero esto, por favor'], ['¿Cuánto cuesta?', '💶', 'dinero', '¿Cuánto cuesta?'], ['Pagar', '💳', 'pagar', 'Quiero pagar'],
+      ['Bolsa', '🛍️', 'bolsa', '¿Me da una bolsa, por favor?'], ['Gracias', '💐', 'gracias', 'Muchas gracias'], ['No lo encuentro', '🔍', 'buscar', 'No lo encuentro'],
+      ['Pan', '🥖', 'pan', 'Una barra de pan, por favor'], ['Agua', '💧', 'agua', 'Una botella de agua, por favor']]),
+    c('sit-parque', 'En el parque', '🌳', [
+      ['Columpio', '🎠', 'columpio', 'Quiero ir al columpio'], ['Tobogán', '🛝', 'tobogán', 'Quiero tirarme por el tobogán'], ['Pelota', '⚽', 'pelota', '¿Jugamos a la pelota?'],
+      ['Empújame', '🙌', 'empujar', 'Empújame, por favor'], ['Mi turno', '☝️', 'turno', 'Ahora me toca a mí'], ['Cansado', '🥱', 'cansado', 'Estoy cansado'],
+      ['A casa', '🏠', 'casa', 'Quiero volver a casa'], ['Sed', '🥤', 'beber', 'Tengo sed']]),
+    c('sit-comer', 'Comiendo fuera', '🍴', [
+      ['Tengo hambre', '🍽️', 'hambre', 'Tengo hambre'], ['Me gusta', '😋', 'gustar', 'Me gusta mucho'], ['No me gusta', '🙅', 'no gustar', 'No me gusta'],
+      ['Más', '➕', 'más', 'Quiero más, por favor'], ['Ya está', '✅', 'terminar', 'Ya he terminado'], ['Servilleta', '🧻', 'servilleta', 'Necesito una servilleta'],
+      ['Cuchara', '🥄', 'cuchara', 'Necesito una cuchara'], ['Sin picante', '🌶️', 'picante', 'Sin picante, por favor']])
+  ];
+}
+// Situaciones para aprender a reconocer emociones (juego «Emociones»): qué siente alguien en cada caso.
+export const EMOTION_SITUATIONS = [
+  ['Le han regalado un juguete nuevo.', 'contento'], ['Se le ha caído el helado al suelo.', 'triste'], ['Alguien le ha quitado su sitio sin pedir permiso.', 'enfadado'],
+  ['Hay una tormenta con muchos truenos.', 'miedo'], ['Ha estado jugando toda la tarde y es de noche.', 'cansado'], ['Mañana tiene un examen importante.', 'nervioso'],
+  ['Está tumbado escuchando música suave.', 'tranquilo'], ['Su amigo se ha ido a vivir lejos.', 'triste'], ['Ha ganado una carrera.', 'contento'],
+  ['Su hermano ha roto su dibujo.', 'enfadado'], ['Va a entrar al médico a ponerse una vacuna.', 'nervioso'], ['Se ha dado un golpe en la rodilla.', 'dolor']
+];
+// Vocabulario núcleo: palabras de alta frecuencia en posiciones FIJAS (planificación motora).
+// level = nivel de lenguaje a partir del cual se muestra (lenguaje progresivo); pinned = aparece en la barra núcleo de todas las páginas.
+// Los verbos van en infinitivo: la frase se conjuga sola tras un pronombre (yo + querer → «yo quiero»).
+export function defaultCore() {
+  const W = (label, emoji, pos, level, pinned = false, kw, text) => ({ id: 'nucleo-' + slug(label), label, emoji, pos, level, pinned, kw: kw || label.toLowerCase(), text: text || label.toLowerCase() });
+  // Rejilla pensada para 6 columnas: cada fila agrupa funciones parecidas y las posiciones no cambian entre niveles.
+  return { id: 'nucleo', name: 'Núcleo', emoji: '🎯', core: true, items: [
+    W('Yo', '🙋', 'persona', 1, true), W('Querer', '🤲', 'verbo', 1, true, 'querer'), W('Más', '➕', 'adverbio', 1, true, 'más'), W('No', '🚫', 'negacion', 1, true, 'no'),
+    W('Ayudar', '🆘', 'verbo', 1, true, 'ayudar'), W('Parar', '✋', 'verbo', 1, true, 'parar'),
+    W('Tú', '👉', 'persona', 2), W('Ir', '🚶', 'verbo', 2, false, 'ir'), W('Gustar', '😍', 'verbo', 2, false, 'gustar'), W('Comer', '🍽️', 'verbo', 2, false, 'comer'),
+    W('Beber', '🥤', 'verbo', 2, false, 'beber'), W('Jugar', '🎲', 'verbo', 2, false, 'jugar'),
+    W('Sí', '👍', 'social', 1, false, 'sí'), W('Hola', '👋', 'social', 2, false, 'hola'), W('Gracias', '💐', 'social', 2, false, 'gracias'), W('Otra vez', '🔁', 'adverbio', 2, false, 'otra vez'),
+    W('Eso', '👇', 'determinante', 2, false, 'eso'), W('Mío', '🫵', 'determinante', 3, false, 'mío'),
+    W('Bien', '👌', 'adjetivo', 2, false, 'bien'), W('Mal', '👎', 'adjetivo', 2, false, 'mal'), W('El', '🔤', 'determinante', 3, false, 'el'), W('La', '🔡', 'determinante', 3, false, 'la'),
+    W('A', '➡️', 'conector', 3, false, 'a'), W('De', '🔗', 'conector', 3, false, 'de'),
+    W('Tener', '🫴', 'verbo', 3, false, 'tener'), W('Hacer', '🛠️', 'verbo', 3, false, 'hacer'), W('Estar', '📍', 'verbo', 3, false, 'estar'), W('Ser', '🧍', 'verbo', 3, false, 'ser'),
+    W('Ver', '👀', 'verbo', 3, false, 'ver'), W('Decir', '💬', 'verbo', 4, false, 'decir'),
+    W('Qué', '❓', 'pregunta', 3, false, 'qué', '¿qué?'), W('Dónde', '🗺️', 'pregunta', 3, false, 'dónde', '¿dónde?'), W('Aquí', '📌', 'adverbio', 3, false, 'aquí'),
+    W('Poder', '💪', 'verbo', 4, false, 'poder'), W('Necesitar', '❗', 'verbo', 4, false, 'necesitar'), W('Terminar', '🏁', 'verbo', 4, false, 'terminar'),
+    W('Él', '👦', 'persona', 4, false, 'él'), W('Ella', '👧', 'persona', 4, false, 'ella'), W('Nosotros', '👫', 'persona', 4, false, 'nosotros'), W('Vosotros', '👥', 'persona', 5, false, 'vosotros'),
+    W('Ellos', '👨‍👩‍👧', 'persona', 5, false, 'ellos'), W('Y', '➕', 'conector', 5, false, 'y'),
+    W('Grande', '🐘', 'adjetivo', 5, false, 'grande'), W('Pequeño', '🐭', 'adjetivo', 5, false, 'pequeño'), W('Cuándo', '⏰', 'pregunta', 5, false, 'cuándo', '¿cuándo?'),
+    W('Quién', '🧑', 'pregunta', 5, false, 'quién', '¿quién?'), W('Con', '🤝', 'conector', 5, false, 'con'), W('Para', '🎯', 'conector', 5, false, 'para')
+  ] };
+}
+// Frases para practicar con el tablero real (ids de pictogramas del núcleo, en orden).
+export function defaultDrills() {
+  const D = (id, title, ids) => ({ id, title, ids });
+  return [
+    D('dr-mas', 'Yo quiero más', ['nucleo-yo', 'nucleo-querer', 'nucleo-mas']),
+    D('dr-noquiero', 'Yo no quiero', ['nucleo-yo', 'nucleo-no', 'nucleo-querer']),
+    D('dr-ayuda', 'Tú ayudas', ['nucleo-tu', 'nucleo-ayudar']),
+    D('dr-ir', 'Yo voy', ['nucleo-yo', 'nucleo-ir']),
+    D('dr-gusta', 'Me gusta jugar', ['nucleo-yo', 'nucleo-gustar', 'nucleo-jugar']),
+    D('dr-hola', 'Hola, gracias', ['nucleo-hola', 'nucleo-gracias'])
+  ];
+}
+// Colores Fitzgerald (adaptación habitual en materiales en español / ARASAAC).
+export const POS = {
+  persona: { label: 'Personas y pronombres', color: '#FFD84D' }, verbo: { label: 'Acciones (verbos)', color: '#62C462' },
+  sustantivo: { label: 'Cosas y lugares', color: '#FF9F43' }, adjetivo: { label: 'Descripciones', color: '#4DA3FF' },
+  adverbio: { label: 'Cantidad, tiempo, lugar', color: '#C8A27A' }, pregunta: { label: 'Preguntas', color: '#C9A0FF' },
+  negacion: { label: 'Negación', color: '#FF5C5C' }, social: { label: 'Social', color: '#FF8FC7' },
+  determinante: { label: 'Determinantes', color: '#BDBDBD' }, conector: { label: 'Conectores', color: '#E0E0E0' }
+};
 export function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
 
 export function defaultBoard() {
-  return [
+  return [defaultCore(),
     c('basico', 'Básico', '⭐', [
       ['Sí', '👍', 'sí'], ['No', '👎', 'no'], ['Quiero', '🙋', 'querer'], ['No quiero', '🙅', 'no querer'],
       ['Más', '➕', 'más'], ['Terminado', '✅', 'terminar', 'He terminado'], ['Ayuda', '🆘', 'ayudar', 'Necesito ayuda'],
@@ -45,7 +127,8 @@ export function defaultBoard() {
       ['¿Cómo estás?', '🙂', 'cómo estás'], ['Estoy bien', '👌', 'bien', 'Estoy bien'], ['¿Jugamos?', '🎮', 'jugar', '¿Quieres jugar conmigo?'],
       ['¿Hablamos?', '📞', 'hablar', '¿Podemos hablar?'], ['Lo siento', '😔', 'perdón', 'Lo siento'], ['No entiendo', '❓', 'no entender', 'No lo entiendo'],
       ['Otra vez', '🔁', 'otra vez', 'Otra vez, por favor'], ['Mi turno', '☝️', 'turno', 'Ahora es mi turno'], ['Parar', '🛑', 'parar', 'Quiero parar']
-    ])
+    ]),
+    ...defaultSituations()
   ];
 }
 

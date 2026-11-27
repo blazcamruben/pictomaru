@@ -7,7 +7,7 @@ import { requestRole } from '../main.js';
 
 const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
 const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
-  estrategia: 'Estrategias de calma', historia: 'Historias leídas', practica: 'Situaciones practicadas', ayuda: 'Peticiones de ayuda', eleccion: 'Elecciones', temporizador: 'Temporizadores', teclado: 'Frases escritas con teclado', 'primero-despues': 'Primero/después completados', ficha: 'Fichas ganadas', recompensa: 'Recompensas conseguidas' };
+  estrategia: 'Estrategias de calma', historia: 'Historias leídas', practica: 'Situaciones practicadas', ayuda: 'Peticiones de ayuda', eleccion: 'Elecciones', modelado: 'Modelado', temporizador: 'Temporizadores', teclado: 'Frases escritas con teclado', 'primero-despues': 'Primero/después completados', ficha: 'Fichas ganadas', recompensa: 'Recompensas conseguidas' };
 const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
 let tab = 'objetivos';
 
@@ -88,6 +88,20 @@ export function render(root) {
     const since = Date.now() - 30 * 864e5;
     const recent = d.activity.filter(a => Date.parse(a.at) >= since);
     const counts = {}; for (const a of recent) counts[a.type] = (counts[a.type] || 0) + 1;
+    // Métricas de comunicación (para pruebas con usuarios y seguimiento logopédico). Solo locales.
+    const mdays = Object.entries(d.metrics || {}).filter(([k]) => Date.parse(k) >= since - 864e5);
+    const tot = mdays.reduce((a, [, m]) => { for (const k in m) a[k] = (a[k] || 0) + m[k]; return a; }, {});
+    const per = (a, b) => (b ? (a / b).toFixed(1) : '—');
+    body.append(h('div', { class: 'card' }, h('h2', { text: 'Métricas de comunicación (30 días)' }),
+      tot.sentences ? h('table', { class: 'data' }, h('tbody', {},
+        h('tr', {}, h('td', { text: 'Frases dichas con pictogramas' }), h('td', { text: String(tot.sentences) })),
+        h('tr', {}, h('td', { text: 'Palabras por frase (media)' }), h('td', { text: per(tot.words, tot.sentences) })),
+        h('tr', {}, h('td', { text: 'Cambios de categoría por frase (carga de navegación)' }), h('td', { text: per(tot.navs, tot.sentences) })),
+        h('tr', {}, h('td', { text: 'Uso de vocabulario núcleo' }), h('td', { text: tot.taps ? Math.round(tot.core / tot.taps * 100) + ' %' : '—' })),
+        h('tr', {}, h('td', { text: 'Palabras por minuto (aprox.)' }), h('td', { text: tot.ms ? (tot.words / (tot.ms / 60000)).toFixed(1) : '—' })),
+        h('tr', {}, h('td', { text: 'Pictogramas modelados por el adulto' }), h('td', { text: String(tot.model || 0) }))))
+        : h('p', { class: 'empty', text: 'Aún no hay frases registradas.' }),
+      h('p', { class: 'muted', text: 'Menos cambios de categoría por frase y más palabras por minuto suelen indicar una comunicación más fluida.' })));
     const usage = Object.entries(d.usage).sort((a, b) => b[1] - a[1]);
     const boardTexts = d.board.flatMap(c => c.items.filter(i => !i.hidden).map(i => i.text || i.label));
     const unused = boardTexts.filter(t => !d.usage[t]).length;
@@ -206,6 +220,9 @@ export function render(root) {
       const c = {}; for (const a of d.activity) if (inP(a.at)) c[a.type] = (c[a.type] || 0) + 1;
       for (const t of Object.keys(TYPES)) if (c[t]) add('p', TYPES[t] + ': ' + c[t]);
       if (!Object.keys(c).length) add('p', 'Sin actividad registrada en el periodo.');
+      const mt = Object.entries(d.metrics || {}).filter(([k]) => Date.parse(k + 'T23:59:59') >= since).reduce((a, [, m]) => { for (const k in m) a[k] = (a[k] || 0) + m[k]; return a; }, {});
+      if (mt.sentences) add('p', 'Comunicación con pictogramas: ' + mt.sentences + ' frases · ' + (mt.words / mt.sentences).toFixed(1) + ' palabras por frase · ' + (mt.navs / mt.sentences).toFixed(1) + ' cambios de categoría por frase · núcleo ' + (mt.taps ? Math.round(mt.core / mt.taps * 100) : 0) + ' % de los toques' + (mt.model ? ' · ' + mt.model + ' pictogramas modelados por adultos' : '') + '.');
+      add('p', 'Nivel de lenguaje actual: ' + store.settings.langLevel + ' de 5.');
       const gm = store.data.games; add('p', 'Niveles de juego actuales — memoria: ' + gm.memory + ', asociación: ' + gm.match + ', secuencias: ' + gm.sequence + '. Estrellas: ' + gm.stars + '.');
     }
     if (incl.moods) {

@@ -18,9 +18,10 @@ test('los ajustes fuera de rango se recortan', () => {
 });
 test('se descartan referencias de medios mal formadas y textos excesivos', () => {
   const d = normProfileData({ board: [{ name: 'x'.repeat(500), items: [{ label: 'a', img: 'javascript:alert(1)', audio: 'aud:ok.1' }] }] });
-  assert.equal(d.board[0].name.length, 40);
-  assert.equal(d.board[0].items[0].img, '');
-  assert.equal(d.board[0].items[0].audio, 'aud:ok.1');
+  const cat = d.board.find(c => !c.core);
+  assert.equal(cat.name.length, 40);
+  assert.equal(cat.items[0].img, '');
+  assert.equal(cat.items[0].audio, 'aud:ok.1');
 });
 test('hora y días de agenda se validan', () => {
   const a = normAgendaItem({ title: 'X', time: '25:99', days: [1, 1, 9, -1, 3] });
@@ -66,4 +67,15 @@ test('copia antigua (v2) se convierte a perfiles', () => {
   assert.ok(out[0].data.board.some(c => c.name === 'Mis mensajes' && c.items[0].text === 'Quiero pizza'));
   assert.equal(out[0].data.goals[0].logs[0].result, 'con-apoyo');
   assert.equal(out[1].meta.name, 'Leo'); assert.equal(out[1].data.favorites[0].text, 'Hola Leo');
+});
+
+test('núcleo: se añade una vez a perfiles antiguos y no vuelve si se borra', () => {
+  const old = normProfileData({ board: [{ id: 'x', name: 'X', items: [{ label: 'a' }] }] });
+  assert.equal(old.board[0].core, true); assert.equal(old.coreInit, true);
+  const borrado = normProfileData({ ...old, board: old.board.filter(c => !c.core) });
+  assert.ok(!borrado.board.some(c => c.core));
+  const core = normProfileData({}).board.find(c => c.core);
+  assert.ok(core.items.length >= 30);
+  assert.ok(core.items.filter(i => i.pinned).length >= 4);
+  assert.ok(core.items.every(i => i.pos && i.level >= 1 && i.level <= 5));
 });

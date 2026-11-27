@@ -13,7 +13,18 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 
 ## 💬 Comunicar
 
-1. Elige una **categoría** (Básico, Necesidades, Emociones, Personas, Acciones, Lugares, Comida, Conversar…).
+### Vocabulario núcleo, colores y niveles
+- La primera página, **Núcleo**, reúne las palabras más usadas en cualquier conversación (yo, querer, más, no, ayudar, parar, ir, gustar…). **Siempre están en el mismo sitio**, para que la mano aprenda dónde están.
+- La **barra núcleo** (yo, querer, más, no, ayudar, parar) aparece fija encima de cualquier categoría: «yo quiero» + «galleta» sin volver atrás.
+- **Colores por tipo de palabra** (Fitzgerald): amarillo personas, verde acciones, naranja cosas y lugares, azul descripciones, rojo negación, rosa social, morado preguntas.
+- **Nivel de lenguaje** (Ajustes → Voz y tablero): en nivel 1 solo se ven las primeras palabras; las demás dejan su hueco vacío. Al subir de nivel aparecen en esos huecos, sin mover nada.
+- **Conjugación**: tras «yo», «tú», «él», «nosotros»… el primer verbo se conjuga solo (yo + querer → «yo quiero»; yo + no + gustar → «no me gusta»).
+- **🖼️ Escenas**: fotos con zonas táctiles (la cocina, el baño, la clase…). Cada zona dice un pictograma. Familia/profesional crea escenas con «Nueva escena (foto)» y dibuja zonas arrastrando con el dedo.
+- **🎯 Practicar esta frase**: convierte la frase formada en un ejercicio. En Practicar → «Frases con mi tablero» se repite tocando los pictogramas en su sitio habitual; si se toca otro, la app dice «Busca: …» y marca dónde está.
+- **🧑‍🏫 Modelar**: para el adulto que enseña. Lo que toca se dice y se resalta, sin cambiar la frase de la persona usuaria.
+
+
+1. Elige una **categoría** (Núcleo, Básico, … o un **tablero por situación**: En el médico, En clase, En la tienda, En el parque, Comiendo fuera; Necesidades, Emociones, Personas, Acciones, Lugares, Comida, Conversar…).
 2. Toca pictogramas: se dicen en voz alta y se añaden a la **frase**.
 3. **🔊 Hablar** dice la frase completa. **⌫** borra la última palabra, **✕** toda la frase, **⭐** la guarda como favorita, **📤** la comparte.
 4. Las **sugerencias** aparecen según lo que más se usa y lo que suele ir después de la última palabra.
@@ -50,6 +61,7 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 ## 🧩 Juegos
 
+- **Emociones**: reconocer emociones por su pictograma (niveles 1-3) o deducir cómo se siente alguien en una situación (niveles 4-5).
 - **Categorías**: decir a qué grupo pertenece cada pictograma (2 a 4 grupos).
 - **Memoria**: parejas de pictogramas (3 a 10 parejas según nivel).
 - **Asociación**: escucha una palabra y elige su pictograma (2 a 6 opciones; en niveles altos sin texto o solo con audio).
@@ -70,7 +82,7 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 
 ## 📖 Historias sociales · 🛒 Practicar · 🆘 Ayuda · ↔️ Elegir
 
-- **Historias**: se leen página a página con voz. Familia/profesional puede crear historias con fotos.
+- **Historias**: se leen página a página con voz. Familia/profesional puede crear historias con fotos reales y grabar la narración de cada página con su propia voz.
 - **Practicar**: situaciones (comprar el pan, perderse, conocer a alguien, pedir ayuda en clase) con opciones y refuerzo.
 - **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. Si se activa la **ficha de ayuda** (Ajustes → Ficha de ayuda) aparecen el nombre, la persona de contacto con botón para llamar y cómo ayudar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
 - **Elegir**: prepara 2–4 opciones con pictogramas para que la persona elija.

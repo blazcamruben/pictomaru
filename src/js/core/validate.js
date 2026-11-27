@@ -1,6 +1,6 @@
 // Normalización y validación de datos. Se aplica al cargar, al importar copias y al migrar
 // datos antiguos: cualquier valor inesperado se descarta o se recorta a límites seguros.
-import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories } from '../data/defaults.js';
+import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, POS } from '../data/defaults.js';
 
 export const LIMITS = { categories: 40, items: 120, favorites: 100, agenda: 150, routines: 60, steps: 30, goals: 100, logs: 400,
   observations: 500, activity: 3000, moods: 3000, stories: 60, profiles: 20, backupBytes: 60e6, imageBytes: 3e6 };
@@ -25,7 +25,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 // Módulos que se pueden ocultar por perfil.
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true };
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -38,15 +38,17 @@ export function normSettings(s = {}) {
     theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto', clearAfterSpeak: bool(s.clearAfterSpeak), voice: str(s.voice, 200),
     home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple),
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
-    locked: bool(s.locked), keyboard: bool(s.keyboard, true)
+    locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
+    fitzgerald: bool(s.fitzgerald, true), langLevel: Math.round(num(s.langLevel, 1, 5, 5)), keepSlots: bool(s.keepSlots, true),
+    coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
   };
 }
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
-  img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden) });
+  img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 1, 5, 1)), pinned: bool(it?.pinned) });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
   return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => ({
-    id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden),
+    id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden), core: bool(c.core),
     items: arr(c.items, LIMITS.items).filter(x => x && typeof x === 'object').map(normItem)
   }));
 }
@@ -66,7 +68,7 @@ export function normGoal(g) {
 }
 export function normStory(s) {
   return { id: id(s?.id, gen), title: str(s?.title, 100) || 'Historia', emoji: emoji(s?.emoji) || '📖',
-    steps: arr(s?.steps, LIMITS.steps).map(x => ({ text: str(typeof x === 'string' ? x : x?.text, 300), emoji: emoji(x?.emoji), img: ref(x?.img) })).filter(x => x.text) };
+    steps: arr(s?.steps, LIMITS.steps).map(x => ({ text: str(typeof x === 'string' ? x : x?.text, 300), emoji: emoji(x?.emoji), img: ref(x?.img), audio: ref(x?.audio) })).filter(x => x.text) };
 }
 export function normProfileData(p = {}) {
   p = p && typeof p === 'object' ? p : {};
@@ -77,9 +79,19 @@ export function normProfileData(p = {}) {
   const done = {}; if (p.agendaDone && typeof p.agendaDone === 'object') for (const [d, ids] of Object.entries(p.agendaDone).slice(-120)) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) done[d] = arr(ids, 200).filter(idOk);
   const g = p.games && typeof p.games === 'object' ? p.games : {};
   const lvl = v => Math.round(num(v, 1, 5, 1));
+  // Perfiles anteriores a la 1.2 reciben el vocabulario núcleo una sola vez (si después lo borran, no vuelve).
+  const board = normBoard(p.board);
+  if (!p.coreInit && !board.some(c => c.core)) board.unshift(normBoard([defaultCore()])[0]);
+  // Tableros por situaciones: se añaden una vez a perfiles anteriores a la 1.3.
+  if (!p.sitInit && Array.isArray(p.board)) for (const sc of normBoard(defaultSituations())) if (!board.some(c => c.id === sc.id) && board.length < LIMITS.categories) board.push(sc);
+  const metrics = {};
+  if (p.metrics && typeof p.metrics === 'object') for (const [d, m] of Object.entries(p.metrics).slice(-90)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && m && typeof m === 'object')
+    metrics[d] = Object.fromEntries(['sentences', 'words', 'taps', 'navs', 'core', 'ms', 'model'].map(k => [k, Math.round(num(m[k], 0, 1e9, 0))]));
   return {
     settings: normSettings(p.settings),
-    board: normBoard(p.board),
+    board, coreInit: true, sitInit: true, metrics, demoSceneDone: bool(p.demoSceneDone),
+    scenes: arr(p.scenes, 20).filter(x => x && typeof x === 'object').map(normScene).filter(x => x.img),
+    drills: Array.isArray(p.drills) ? p.drills.slice(0, 50).map(d => ({ id: id(d?.id, gen), title: str(d?.title, 80) || 'Frase', ids: arr(d?.ids, 12).filter(idOk) })).filter(d => d.ids.length) : defaultDrills(),
     favorites: arr(p.favorites, LIMITS.favorites).map(f => ({ id: id(f?.id, gen), text: str(typeof f === 'string' ? f : f?.text, 300) })).filter(f => f.text),
     usage, bigrams,
     agenda: Array.isArray(p.agenda) ? p.agenda.slice(0, LIMITS.agenda).map(normAgendaItem) : defaultAgenda(),
@@ -93,10 +105,17 @@ export function normProfileData(p = {}) {
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0) },
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
+}
+// Escena visual: foto + zonas táctiles (x, y, w, h en % de la imagen) que dicen un pictograma.
+function normScene(sc) {
+  const pct = v => Math.round(num(v, 0, 100, 0) * 10) / 10;
+  return { id: id(sc.id, gen), name: str(sc.name, 60) || 'Escena', img: ref(sc.img),
+    spots: arr(sc.spots, 24).filter(z => z && typeof z === 'object').map(z => ({ id: id(z.id, gen), x: pct(z.x), y: pct(z.y), w: Math.max(3, pct(z.w)), h: Math.max(3, pct(z.h)),
+      item: { ...normMini(z.item), text: str(z.item?.text, 200), pos: POS[z.item?.pos] ? z.item.pos : '', ref: idOk(z.item?.ref) ? z.item.ref : '' } })) };
 }
 // Pictograma reducido (para Primero/Después y recompensas).
 function normMini(m) { return { label: str(m?.label, 60) || '—', emoji: emoji(m?.emoji) || '⭐', kw: str(m?.kw, 60), img: ref(m?.img) }; }

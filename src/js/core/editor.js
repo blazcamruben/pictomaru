@@ -5,11 +5,12 @@ import { pictoImage } from './picto.js';
 import * as arasaac from './arasaac.js';
 import { speech } from './speech.js';
 import { isAudioDataURL } from './validate.js';
+import { POS } from '../data/defaults.js';
 
 const EMOJIS = ['💬', '⭐', '❤️', '👍', '👎', '🙂', '😊', '😢', '😠', '😴', '🍽️', '💧', '🚽', '🏠', '🏫', '🚗', '🚌', '🎵', '📺', '🎮', '📖', '🖍️', '⚽', '🧸', '🐶', '🐱', '🍎', '🍪', '🥛', '🛁', '🛏️', '👕', '🧼', '🪥', '💊', '🏥', '🛒', '🌳', '☀️', '🌧️', '🎂', '🎁', '📞', '👪', '🧑‍🤝‍🧑', '🙋', '🆘', '⏰', '✅', '❓'];
 
-export function pictoEditor(initial = {}, { title = 'Pictograma', withText = true, withAudio = true, withSeconds = false, extra = null, labelMax = 40, labelText = 'Nombre' } = {}) {
-  const st = { label: '', text: '', emoji: '💬', kw: '', img: '', audio: '', seconds: 0, ...initial };
+export function pictoEditor(initial = {}, { title = 'Pictograma', withText = true, withAudio = true, withSeconds = false, extra = null, labelMax = 40, labelText = 'Nombre', withGrammar = false, withPin = false } = {}) {
+  const st = { label: '', text: '', emoji: '💬', kw: '', img: '', audio: '', seconds: 0, pos: '', level: 1, pinned: false, ...initial };
   return new Promise(resolve => {
     const dlg = h('dialog', { class: 'modal', 'aria-labelledby': 'ed-title' });
     const preview = h('div', { class: 'preview-img' });
@@ -22,6 +23,15 @@ export function pictoEditor(initial = {}, { title = 'Pictograma', withText = tru
     const emojiRow = h('div', { class: 'emoji-pick', role: 'group', 'aria-label': 'Emoji' }, EMOJIS.map(e => h('button', { type: 'button', text: e, 'aria-pressed': String(st.emoji === e), 'aria-label': 'Emoji ' + e,
       onclick: ev => { st.emoji = e; emojiRow.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); refreshPreview(); } })));
     const status = h('p', { class: 'muted', role: 'status' });
+    // Tipo de palabra (color Fitzgerald) y nivel de lenguaje progresivo.
+    const posSel = h('select', { name: 'pos' }, h('option', { value: '', text: '— Sin tipo —' }), Object.entries(POS).map(([k, v]) => h('option', { value: k, text: v.label })));
+    posSel.value = st.pos || '';
+    const lvlSel = h('select', { name: 'lvl' }, [1, 2, 3, 4, 5].map(n => h('option', { value: n, text: 'Nivel ' + n + (n === 1 ? ' (siempre visible)' : '') })));
+    lvlSel.value = String(st.level || 1);
+    const pin = h('input', { type: 'checkbox', name: 'pin' }); pin.checked = !!st.pinned;
+    const grammar = withGrammar ? h('div', { class: 'form-grid' },
+      field('Tipo de palabra (color)', posSel), field('Visible desde', lvlSel, 'Lenguaje progresivo: se muestra cuando el perfil llega a este nivel, sin mover los demás.'),
+      withPin ? h('label', { class: 'switch' }, pin, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Fijar en la barra núcleo' })) : null) : null;
 
     // Búsqueda ARASAAC
     const q = h('input', { type: 'search', placeholder: 'Buscar pictograma ARASAAC…', 'aria-label': 'Buscar pictograma ARASAAC', maxlength: 60 });
@@ -80,6 +90,7 @@ export function pictoEditor(initial = {}, { title = 'Pictograma', withText = tru
         h('div', { class: 'row' }, preview, h('div', { class: 'stack', style: { flex: '1' } },
           field(labelText, label),
           withText ? field('Texto que se dirá', text) : null)),
+        grammar,
         withSeconds ? field('Tiempo para este paso (minutos, 0 = sin temporizador)', seconds) : null,
         h('details', { open: !st.img },
           h('summary', { text: 'Imagen' }),
@@ -100,7 +111,7 @@ export function pictoEditor(initial = {}, { title = 'Pictograma', withText = tru
     form.onsubmit = e => {
       e.preventDefault();
       if (!label.value.trim()) { label.focus(); return; }
-      done({ ...st, label: label.value.trim(), text: text.value.trim(), seconds: Math.round(Math.max(0, Math.min(120, Number(seconds.value) || 0)) * 60) });
+      done({ ...st, label: label.value.trim(), text: text.value.trim(), pos: posSel.value, level: Number(lvlSel.value) || 1, pinned: pin.checked, seconds: Math.round(Math.max(0, Math.min(120, Number(seconds.value) || 0)) * 60) });
     };
     dlg.addEventListener('cancel', e => { e.preventDefault(); done(null); });
     dlg.append(form); document.body.append(dlg); dlg.showModal(); label.focus();

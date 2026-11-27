@@ -24,7 +24,9 @@ export function pictoImage(item, { size = '', alt = '' } = {}) {
 export function pictoButton(item, onActivate, { extraClass = '', label } = {}) {
   const s = store.settings;
   const text = label ?? item.label;
-  const b = h('button', { type: 'button', class: 'picto ' + extraClass, 'aria-label': text + (item.text && item.text !== item.label ? ': ' + item.text : '') },
+  const fz = s.fitzgerald && item.pos ? ' pos-' + item.pos : '';
+  const extra = item.text && item.text.toLowerCase().replace(/[¿?]/g, '') !== item.label.toLowerCase() ? ': ' + item.text : '';
+  const b = h('button', { type: 'button', class: 'picto ' + extraClass + fz, 'aria-label': text + extra, 'data-id': item.id || null },
     pictoImage(item),
     s.showLabels ? h('span', { class: 'plabel', text: s.upper ? text.toUpperCase() : text }) : null,
     item.audio ? h('span', { class: 'pbadge', 'aria-hidden': 'true', text: '🎙️' }) : null);
@@ -47,3 +49,6 @@ export function attachActivation(el, fn) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, cancel));
   el.addEventListener('click', e => { if (e.detail === 0) fn(e); else if (!fired) e.preventDefault(); fired = false; });
 }
+
+// Hueco vacío que conserva la posición de un pictograma oculto por nivel (planificación motora).
+export function pictoGhost() { return h('div', { class: 'picto ghost', 'aria-hidden': 'true' }); }

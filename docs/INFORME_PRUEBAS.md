@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 24/11/2026 · Versión 1.1.0 · Rama `claude/pictomaru-v1.1`
+Fecha: 24/11/2026 · Versión 1.3.0 · Rama `claude/nucleo-fitzgerald`
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -9,8 +9,8 @@ Este informe distingue entre lo **verificado de forma automática**, lo **verifi
 | Tipo de prueba | Dónde | Resultado |
 |---|---|---|
 | Comprobaciones estáticas (sintaxis, imports, recursos, patrones inseguros) | Local y GitHub Actions | ✅ 0 errores |
-| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 13/13 |
-| Pruebas de extremo a extremo en Chrome (33 flujos) | Local y GitHub Actions | ✅ 33/33 |
+| Pruebas unitarias (validación, normalización, copias, migración, cifrado) | Local y GitHub Actions | ✅ 19/19 (incluye conjugación) |
+| Pruebas de extremo a extremo en Chrome (41 flujos) | Local y GitHub Actions | ✅ 41/41 |
 | Compilación de la APK de depuración (Capacitor 7, Java 21, SDK 35) | GitHub Actions | ✅ 5,3 MB, 96/96 pictogramas ARASAAC incluidos |
 | Inspección de la APK (paquete, versión, permisos) | GitHub Actions (`aapt2`) | ✅ ver §3 |
 | APK real en emulador Android 12: instalar, abrir, voz nativa, comunicador, archivos, notificaciones, IndexedDB | GitHub Actions | ✅ ver §4 |
@@ -55,6 +55,16 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 31 | Modo bloqueado (redirige a Comunicar, inicio deshabilitado, salida con PIN) y secciones ocultas | ✅ |
 | 32 | Juego de categorías | ✅ |
 | 33 | Asistente de primer uso (perfil, voz, PIN, secciones; no reaparece al recargar) | ✅ |
+| 34 | Núcleo: «Yo» primera posición, color Fitzgerald, barra núcleo de 6 palabras, «yo quiero galleta», «no me gusta» | ✅ |
+| 35 | Modo modelado: dice y resalta sin añadir a la frase | ✅ |
+| 36 | Lenguaje progresivo: nivel 1 muestra 7 palabras y el resto como huecos; «Sí» conserva su posición al pasar a nivel 5 | ✅ |
+| 37 | Escenas visuales: 6 zonas, barra núcleo visible, «yo quiero leche» combinando barra y escena | ✅ |
+| 38 | Práctica de frases: pista «Busca: yo», resaltado del pictograma esperado y frase conseguida | ✅ |
+| 39 | Juego de reconocer emociones | ✅ |
+| 40 | Tableros por situaciones (5) y frase «Tengo fiebre» | ✅ |
+| 41 | Subtítulos de la voz visibles en pantalla | ✅ |
+
+No probado automáticamente: la narración grabada de historias (necesita micrófono). Pendiente de comprobar en dispositivo.
 
 La prueba de copias (19) cubre ahora también la **copia cifrada**: el archivo no contiene texto legible, una contraseña errónea se rechaza y la correcta permite importar.
 
@@ -103,7 +113,7 @@ Hay que hacerla en al menos una tablet (p. ej. Xiaomi Pad 6 Pro) y un móvil:
 
 - [ ] Instalar desde `apk-pruebas`; abrir sin conexión desde el primer momento.
 - [ ] **Voz**: al tocar pictogramas y «Hablar» se oye en español; cambiar velocidad, tono y voz en Ajustes.
-- [ ] **Grabar mensaje**: Android pide permiso de micrófono; la grabación se reproduce.
+- [ ] **Grabar mensaje** y **narración de historias**: Android pide permiso de micrófono; la grabación se reproduce.
 - [ ] **Foto**: añadir pictograma desde galería (y cámara si el sistema la ofrece).
 - [ ] **Buscar ARASAAC** con Internet y usar el resultado sin conexión después.
 - [ ] **Recordatorio**: crear actividad con aviso dentro de 2 minutos; llega la notificación con la app cerrada (Android 13+ pide permiso). Comprobar tras reiniciar el dispositivo.

@@ -3,29 +3,11 @@ import { h, pageHeader, toast, modal } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { speech } from '../core/speech.js';
 import { pictoImage } from '../core/picto.js';
-import { pictoEditor } from '../core/editor.js';
+import { pickPicto } from '../core/picker.js';
 import { vibrate } from '../core/native.js';
 import { requestRole } from '../main.js';
 
 let tab = 'primero', cfgOpen = false;
-const mini = it => ({ label: it.label, emoji: it.emoji, kw: it.kw || '', img: it.img || '' });
-
-// Elegir un pictograma del tablero (o crear uno nuevo).
-async function pickPicto(title) {
-  const all = store.data.board.filter(c => !c.hidden).flatMap(c => c.items.filter(i => !i.hidden));
-  const q = h('input', { type: 'search', class: 'text', placeholder: 'Buscar…', 'aria-label': 'Buscar pictograma' });
-  const grid = h('div', { class: 'picker' });
-  let chosen = null, close;
-  const draw = () => grid.replaceChildren(...all.filter(i => i.label.toLowerCase().includes(q.value.trim().toLowerCase())).slice(0, 60).map(i =>
-    h('button', { type: 'button', 'aria-label': i.label, onclick: () => { chosen = mini(i); close(); } }, pictoImage(i), h('span', { text: i.label }))));
-  q.oninput = draw; draw();
-  const p = modal(title, h('div', { class: 'stack' }, q, grid, h('button', { type: 'button', class: 'btn', text: '➕ Crear uno nuevo (foto, ARASAAC…)', onclick: () => { chosen = 'new'; close(); } })), [{ label: 'Cancelar', value: null }]);
-  close = () => document.querySelector('dialog.modal .modal-actions .btn')?.click();
-  await p;
-  if (chosen === 'new') { const r = await pictoEditor({}, { title, withText: false, withAudio: false, labelMax: 60 }); return r ? mini(r) : null; }
-  return chosen;
-}
-
 export function render(root) {
   const s = store.settings, d = store.data;
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Motivación' });

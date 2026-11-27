@@ -182,6 +182,13 @@ async function boot() {
   });
   setInterval(() => auth.role, 30000); // comprueba la inactividad aunque no se toque la pantalla
   document.addEventListener('pictomaru:toast', e => toast(e.detail.msg, e.detail.kind));
+  // Subtítulos: muestra en grande lo que dice la voz (personas sordas o con hipoacusia, entornos ruidosos).
+  let capTimer;
+  document.addEventListener('pictomaru:spoken', e => {
+    if (!store.settings?.captions) return;
+    const c = $('#caption'); c.textContent = e.detail.text; c.hidden = false;
+    clearTimeout(capTimer); capTimer = setTimeout(() => (c.hidden = true), Math.min(9000, 2500 + e.detail.text.length * 70));
+  });
   document.addEventListener('pictomaru:save-error', () => toast('No se pudieron guardar los cambios: el almacenamiento está lleno o no disponible.', 'error'));
   window.addEventListener('hashchange', route);
   onBackButton(() => {

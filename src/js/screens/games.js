@@ -4,12 +4,14 @@ import { speech } from '../core/speech.js';
 import { pictoImage } from '../core/picto.js';
 import { bundledFor } from '../core/arasaac.js';
 import { vibrate } from '../core/native.js';
+import { EMOTIONS, EMOTION_SITUATIONS } from '../data/defaults.js';
 
 const GAMES = {
   memory: { title: 'Memoria', emoji: '🃏', desc: 'Encuentra las parejas' },
   match: { title: 'Asociación', emoji: '🔗', desc: 'Escucha y elige el pictograma' },
   sequence: { title: 'Secuencias', emoji: '🔢', desc: 'Ordena los pasos de una rutina' },
-  categories: { title: 'Categorías', emoji: '🗂️', desc: '¿A qué grupo pertenece?' }
+  categories: { title: 'Categorías', emoji: '🗂️', desc: '¿A qué grupo pertenece?' },
+  emotions: { title: 'Emociones', emoji: '😊', desc: 'Reconocer cómo se siente alguien' }
 };
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -60,7 +62,7 @@ function play(root, game) {
     area.replaceChildren();
     const items = pool();
     if (items.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas en el tablero para jugar.' })); return; }
-    ({ memory, match, sequence, categories })[game](items, g[game]);
+    ({ memory, match, sequence, categories, emotions })[game](items, g[game]);
   }
   function memory(items, lvl) {
     const pairs = [3, 4, 6, 8, 10][lvl - 1];
@@ -159,6 +161,27 @@ function play(root, game) {
       speech.speak(it.label, s);
     }
     draw();
+  }
+  // Niveles 1-3: reconocer la emoción por su pictograma. Niveles 4-5: deducirla a partir de una situación.
+  function emotions(_, lvl) {
+    const n = [2, 3, 4, 4, 6][lvl - 1];
+    const pool = EMOTIONS.filter(e => e.id !== 'nose');
+    let target, prompt;
+    if (lvl >= 4) {
+      const [text, id] = EMOTION_SITUATIONS[Math.floor(Math.random() * EMOTION_SITUATIONS.length)];
+      target = pool.find(e => e.id === id); prompt = text + ' ¿Cómo se siente?';
+    } else { target = pool[Math.floor(Math.random() * pool.length)]; prompt = '¿Quién está ' + target.label.toLowerCase() + '?'; }
+    const opts = shuffle([target, ...shuffle(pool.filter(e => e !== target)).slice(0, n - 1)]);
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0;
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: prompt }),
+      h('button', { type: 'button', class: 'btn', text: '🔊 Escuchar', onclick: () => speech.speak(prompt, s) })),
+      h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, style: { borderColor: o.color }, onclick: e => {
+        tries++;
+        if (o === target) { fb.textContent = '¡Sí! ' + o.label + ' ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien! ' + o.label, s); vibrate(); result('emotions', tries === 1); setTimeout(start, 1800); }
+        else { e.currentTarget.style.opacity = '.4'; fb.textContent = 'Fíjate bien en la cara.'; fb.className = 'feedback no'; speech.speak('Prueba otra vez', s); if (tries === 2) result('emotions', false); }
+      } }, pictoImage(o), lvl < 3 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
+    setTimeout(() => speech.speak(prompt, s), 300);
   }
   function again() { area.append(h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { type: 'button', class: 'btn big primary', text: '↺ Jugar otra vez', onclick: start }))); }
   drawLevels(); start();

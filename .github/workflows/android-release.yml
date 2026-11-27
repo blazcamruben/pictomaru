@@ -1,11 +1,12 @@
-name: Versión de publicación (release)
-# Compila la APK/AAB de PUBLICACIÓN. Si existen los secretos de firma, se firma con la clave del proyecto;
-# si no, se genera SIN FIRMAR y se indica claramente (no instalable hasta firmarla).
+name: Versión publicada (GitHub Releases)
+# Al subir una etiqueta v* (p. ej. v1.3.0) compila y publica una versión en GitHub Releases con:
+#  - PICTOMARU-<versión>-instalable.apk : APK lista para instalar (firmada con la clave de pruebas del repositorio,
+#    o con la clave privada del proyecto si están configurados los secretos PICTOMARU_KEYSTORE_*).
+#  - PICTOMARU-<versión>.aab           : paquete para Google Play (solo útil si está firmado con la clave privada).
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
-  # Verifica que la compilación de publicación sigue funcionando cuando se cambia su configuración.
   pull_request:
     paths: ['.github/workflows/android-release.yml', 'scripts/patch-android.mjs', 'capacitor.config.json', 'package.json']
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +29,7 @@ jobs:
           npx cap add android
           node scripts/patch-android.mjs
           npx cap sync android
-      - name: Recuperar clave de firma (si está configurada)
+      - name: Clave de firma privada (si está configurada)
         env:
           KEYSTORE_B64: ${{ secrets.PICTOMARU_KEYSTORE_BASE64 }}
         run: |
@@ -39,29 +40,41 @@ jobs:
           else
             echo "SIGNED=no" >> $GITHUB_ENV
           fi
-      - name: Compilar APK y AAB de publicación
+      - name: Compilar
         working-directory: android
         env:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
           PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+        run: |
+          chmod +x gradlew
+          if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          else ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace; fi
       - name: Reunir archivos
         run: |
           mkdir -p dist
           V=$(node -p "require('./package.json').version")
-          SUF=$([ "$SIGNED" = "si" ] && echo "firmada" || echo "SIN-FIRMAR")
-          cp android/app/build/outputs/apk/release/*.apk "dist/PICTOMARU-$V-release-$SUF.apk"
-          cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-release-$SUF.aab"
-          ls -la dist
+          echo "VERSION=$V" >> $GITHUB_ENV
+          if [ "$SIGNED" = "si" ]; then
+            cp android/app/build/outputs/apk/release/*.apk "dist/PICTOMARU-$V-instalable.apk"
+            cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-google-play.aab"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "dist/PICTOMARU-$V-instalable.apk"
+            cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-SIN-FIRMAR.aab"
+          fi
+          AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          $AAPT2 dump badging dist/*.apk | grep -E "^(package|targetSdkVersion)" | tee -a $GITHUB_STEP_SUMMARY
+          ls -la dist | tee -a $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
           name: PICTOMARU-release
           path: dist/*
           retention-days: 90
-      - name: Crear versión en GitHub (solo etiquetas v*)
+      - name: Publicar en GitHub Releases (solo etiquetas v*)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --title "PICTOMARU $GITHUB_REF_NAME" --notes "Versión de publicación. Firmada: $SIGNED." --draft
+          if [ "$SIGNED" = "si" ]; then FIRMA="Firmada con la clave privada del proyecto (apta para distribución)."; else FIRMA="Firmada con la clave de pruebas del repositorio: se instala y se actualiza sobre las APK de pruebas, pero no es apta para Google Play. El .aab no está firmado."; fi
+          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
+          gh release create "$GITHUB_REF_NAME" dist/* --title "PICTOMARU $VERSION" --notes "$NOTES" --latest

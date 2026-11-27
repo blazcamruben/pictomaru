@@ -83,7 +83,8 @@ async def main():
 
         async def t_comm():
             await go(page, 'communicate')
-            await page.get_by_role('button', name='Quiero', exact=False).first.click()
+            await page.get_by_role('tab', name='Básico').click()
+            await page.locator('#board .picto', has_text='Quiero').first.click()
             await page.get_by_role('tab', name='Comida').click()
             await page.locator('#board .picto', has_text='Agua').first.click()
             words = await page.locator('.sentence .sword').count()
@@ -141,7 +142,73 @@ async def main():
             return spoken == 'Sí', f'voz="{spoken}"'
         await step('Comunicador: respuesta rápida Sí / No', t_yesno())
 
+        async def t_core():
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.get_by_role('tab', name='Núcleo').click()
+            first = await page.locator('#board .picto').first.inner_text()
+            fz = await page.locator('#board .picto', has_text='Querer').first.get_attribute('class')
+            await page.locator('#board .picto', has_text='Yo').first.click()
+            await page.locator('#board .picto', has_text='Querer').first.click()
+            await page.get_by_role('tab', name='Comida').click()
+            bar = await page.locator('.corebar .picto').all_inner_texts()
+            await page.locator('#board .picto', has_text='Galleta').first.click()
+            shown = await page.locator('.sentence .sword').all_inner_texts()
+            await page.get_by_role('button', name='Decir la frase').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            # yo + no + gustar desde la barra y el núcleo
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.locator('.corebar .picto', has_text='Yo').click(); await page.locator('.corebar .picto', has_text='No').click()
+            await page.get_by_role('tab', name='Núcleo').click(); await page.locator('#board .picto', has_text='Gustar').first.click()
+            await page.get_by_role('button', name='Decir la frase').click()
+            spoken2 = await page.evaluate('__spoken.slice(-1)[0]')
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await shot(page, '13-nucleo-fitzgerald')
+            ok = first.strip().endswith('Yo') and 'pos-verbo' in fz and len(bar) == 6 and 'quiero' in ' '.join(shown) and spoken == 'yo quiero Galleta' and spoken2 == 'no me gusta'
+            return ok, f'1ª palabra={first.strip().split()[-1]}, color verbo={"pos-verbo" in fz}, barra núcleo={bar}, frase="{spoken}", gustar="{spoken2}"'
+        await step('Vocabulario núcleo: posiciones fijas, colores Fitzgerald, barra núcleo y conjugación', t_core())
+
+        async def t_modeling():
+            await page.get_by_role('button', name='🧑‍🏫 Modelar').click()
+            await page.locator('#board .picto', has_text='Más').first.click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            words = await page.locator('.sentence .sword').count()
+            hl = await page.locator('#board .picto.modeled').count()
+            await page.get_by_role('button', name='Salir del modo modelado').click()
+            return spoken == 'más' and words == 0 and hl == 1, f'voz="{spoken}", palabras añadidas={words}, resaltado={hl}'
+        await step('Modo modelado: el adulto señala sin cambiar la frase', t_modeling())
+
+        async def t_scenes():
+            await page.get_by_role('button', name='🖼️ Escenas').click(); await page.wait_for_timeout(1500)
+            zones = await page.locator('.scene .spot').count()
+            bar = await page.locator('.corebar .picto').count()
+            await page.locator('.corebar .picto', has_text='Yo').click()
+            await page.locator('.corebar .picto', has_text='Querer').click()
+            await page.locator('.scene .spot', has_text='Leche').click()
+            await page.get_by_role('button', name='Decir la frase').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '14-escena-visual')
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.get_by_role('button', name='🖼️ Escenas').click()
+            return zones == 6 and bar == 6 and spoken == 'yo quiero Leche', f'zonas={zones}, barra núcleo en escena={bar}, frase="{spoken}"'
+        await step('Escenas visuales: zonas táctiles combinadas con la barra núcleo', t_scenes())
+
+        async def t_drill():
+            await go(page, 'practice')
+            n = await page.locator('a', has_text='▶ Practicar').count()
+            await page.locator('li', has_text='Yo quiero más').get_by_role('link', name='▶ Practicar').click(); await page.wait_for_timeout(500)
+            await page.get_by_role('tab', name='Núcleo').click()
+            await page.locator('#board .picto', has_text='Querer').first.click(); await page.wait_for_timeout(200)   # error: se esperaba «Yo»
+            hint = await page.evaluate('__spoken.slice(-1)[0]'); marked = await page.locator('.picto.expected').count()
+            for w in ['Yo', 'Querer', 'Más']:
+                await page.locator('#board .picto', has_text=w).first.click(); await page.wait_for_timeout(150)
+            banner = await page.locator('.drill-banner').inner_text()
+            await shot(page, '15-practica-frase')
+            await page.locator('.drill-banner').get_by_role('button', name='Salir').click(); await page.wait_for_timeout(300)
+            return n >= 5 and hint == 'Busca: yo' and marked == 1 and 'conseguida' in banner, f'frases={n}, pista="{hint}", resaltado esperado={marked}, resultado="{banner.splitlines()[0]}"'
+        await step('Práctica de frases con el tablero real (pista y resaltado del siguiente)', t_drill())
+
         async def t_edit_board():
+            await page.get_by_role('tab', name='Básico').click()
             await page.get_by_role('button', name='✏️ Editar tablero').click()
             await unlock_family_no_pin(page)
             await page.locator('#board .picto.add').click()
@@ -169,14 +236,29 @@ async def main():
             spoken = await page.evaluate('__spoken.slice(-1)[0]')
             await page.get_by_role('tab', name='1️⃣ Primero / Después').click()
             await page.get_by_role('button', name='Elegir').first.click()
+            await page.locator('dialog input[type=search]').fill('lavar')
             await page.locator('dialog .picker button', has_text='Lavar manos').click(); await page.wait_for_timeout(200)
             await page.get_by_role('button', name='Elegir').first.click()
+            await page.locator('dialog input[type=search]').fill('jugar')
             await page.locator('dialog .picker button', has_text='Jugar').first.click(); await page.wait_for_timeout(200)
             await page.get_by_role('button', name='🔊 Decir').click()
             spoken2 = await page.evaluate('__spoken.slice(-1)[0]')
             await shot(page, '11-primero-despues')
             return 'Conseguido' in fb and 'Galleta' in spoken and spoken2 == 'Primero Lavar manos. Después Jugar', f'fichas="{fb}", voz="{spoken}", primero/después="{spoken2}"'
         await step('Motivación: economía de fichas con recompensa y tablero Primero/Después', t_motivation())
+
+        async def t_levels():
+            await go(page, 'settings'); await page.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await page.get_by_label('Nivel de lenguaje').select_option('1')
+            await go(page, 'communicate'); await page.get_by_role('tab', name='Núcleo').click()
+            pos_before = await page.evaluate("[...document.querySelectorAll('#board .picto')].findIndex(e=>e.textContent.trim().endsWith('Sí'))")
+            vis = await page.locator('#board .picto:not(.ghost)').count(); ghosts = await page.locator('#board .picto.ghost').count()
+            await go(page, 'settings'); await page.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await page.get_by_label('Nivel de lenguaje').select_option('5')
+            await go(page, 'communicate'); await page.get_by_role('tab', name='Núcleo').click()
+            pos_after = await page.evaluate("[...document.querySelectorAll('#board .picto')].findIndex(e=>e.textContent.trim().endsWith('Sí'))")
+            return vis == 7 and ghosts > 20 and pos_before >= 0 and pos_before == pos_after, f'nivel 1: {vis} visibles y {ghosts} huecos; posición de «Sí» {pos_before} → {pos_after} tras subir a nivel 5'
+        await step('Lenguaje progresivo: niveles sin mover posiciones', t_levels())
 
         async def t_persist():
             await page.wait_for_timeout(400)
@@ -263,9 +345,10 @@ async def main():
 
         async def t_vocab():
             await page.get_by_role('tab', name='📊 Actividad').click()
-            txt = await page.locator('main .card', has_text='Vocabulario').inner_text()
-            return 'expresiones distintas' in txt and 'Quiero' in txt, txt.splitlines()[1][:120]
-        await step('Panel: estadísticas de vocabulario', t_vocab())
+            txt = await page.locator('main .card', has_text='expresiones distintas').inner_text()
+            met = await page.locator('main .card', has_text='Métricas de comunicación').inner_text()
+            return 'expresiones distintas' in txt and 'Quiero' in txt and 'Palabras por frase' in met, txt.splitlines()[1][:100] + ' | ' + ' '.join(met.splitlines()[1:4])[:160]
+        await step('Panel: estadísticas de vocabulario y métricas de comunicación', t_vocab())
 
         async def t_card():
             await go(page, 'settings')
@@ -279,6 +362,17 @@ async def main():
             href = await page.locator('section[aria-label="Ficha de ayuda"] a').first.get_attribute('href')
             return 'Rubén' in card and href == 'tel:600123456', f'ficha visible, enlace={href}'
         await step('Pedir ayuda: ficha con datos de contacto y llamada', t_card())
+
+        async def t_captions():
+            await go(page, 'settings'); await page.get_by_role('tab', name='♿ Accesibilidad').click()
+            await page.locator('label.switch', has_text='Subtítulos').click()
+            await go(page, 'help')
+            await page.wait_for_timeout(600)
+            cap = await page.locator('#caption').inner_text(); vis = await page.locator('#caption').is_visible()
+            await go(page, 'settings'); await page.get_by_role('tab', name='♿ Accesibilidad').click()
+            await page.locator('label.switch', has_text='Subtítulos').click()
+            return vis and 'ayuda' in cap.lower(), f'subtítulo visible={vis}: "{cap}"'
+        await step('Accesibilidad auditiva: subtítulos de la voz', t_captions())
 
         async def t_lock():
             await go(page, 'settings')
@@ -379,6 +473,28 @@ async def main():
             fb = await page.locator('.feedback').first.inner_text()
             return 'Terminado' in fb or 'clasificado' in fb, fb
         await step('Juegos: clasificar en categorías', t_cats())
+
+        async def t_emo_game():
+            await go(page, 'games/emotions')
+            g = page.locator('.choice-grid .picto')
+            for b in await g.all():
+                if await b.is_disabled(): continue
+                await b.click(); await page.wait_for_timeout(150)
+                if 'Sí' in await page.locator('.feedback').inner_text(): break
+            fb = await page.locator('.feedback').inner_text()
+            return '⭐' in fb, f'respuesta="{fb}"'
+        await step('Juegos: reconocer emociones', t_emo_game())
+
+        async def t_situations():
+            await go(page, 'communicate')
+            await page.get_by_role('tab', name='En el médico').click()
+            await page.locator('#board .picto', has_text='Fiebre').click()
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            tabs = await page.locator('.cats [role=tab]').all_inner_texts()
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            n = sum(1 for t in tabs if any(x in t for x in ['médico', 'clase', 'tienda', 'parque', 'Comiendo']))
+            return spoken == 'Tengo fiebre' and n == 5, f'voz="{spoken}", tableros de situaciones={n}'
+        await step('Tableros por situaciones cotidianas', t_situations())
 
         async def t_emotions():
             await go(page, 'emotions')
