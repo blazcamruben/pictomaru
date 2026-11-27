@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.4.1 (27/11/2026)
+- Prueba automática de actualización en emulador Android tras cada publicación: instala la versión anterior, guarda datos, comprueba la detección de la nueva versión, la instala encima y verifica que los datos se conservan.
+
 ## 1.4.0 (27/11/2026)
 - Nivel 0 de lenguaje: cinco palabras para empezar (yo, querer, más, no, sí), sin mover posiciones.
 - Plantillas por edad: al crear un perfil se ocultan pictogramas que no encajan (p. ej. «colegio» para una persona mayor).
