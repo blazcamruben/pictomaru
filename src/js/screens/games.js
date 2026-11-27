@@ -119,7 +119,7 @@ function play(root, game) {
       grid = h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, onclick: e => {
         if (done) return;
         tries++;
-        if (o === target) { done = true; e.currentTarget.classList.add('right'); fb.textContent = tries === 1 ? '¡Correcto! ⭐' : '¡Eso es! ' + o.label; fb.className = 'feedback ok'; speech.speak((tries === 1 ? '¡Correcto! ' : '¡Eso es! ') + o.label, s); vibrate(); result('match', tries === 1); setTimeout(start, 1600); }
+        if (o === target) { done = true; e.currentTarget.classList.add('right'); fb.textContent = tries === 1 ? '¡Correcto! ⭐' : '¡Eso es! ' + o.label; fb.className = 'feedback ok'; speech.speak((tries === 1 ? '¡Correcto! ' : '¡Eso es! ') + o.label, s); vibrate(); result('match', tries === 1); cleanupTimer = setTimeout(start, 1600); }
         else { miss(e.currentTarget, fb, target, grid); }
       } }, pictoImage(o), showLabels ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     setTimeout(() => speech.speak('¿Dónde está ' + target.label + '?', s), 300);
@@ -144,7 +144,7 @@ function play(root, game) {
       pieces.replaceChildren(...rest.map(st => h('button', { type: 'button', class: 'picto', 'aria-label': st.text, onclick: () => {
         const pos = placed.length;
         if (steps[pos] === st || steps[pos].text.trim().toLowerCase() === st.text.trim().toLowerCase()) {
-          if (steps[pos] !== st) st = steps[pos]; placed.push(st); speech.speak(st.text, s); vibrate(); if (placed.length === steps.length) { fb.textContent = '¡Secuencia correcta! ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien!', s); result('sequence', errors <= 1); setTimeout(start, 2200); } draw(); }
+          if (steps[pos] !== st) st = steps[pos]; placed.push(st); speech.speak(st.text, s); vibrate(); if (placed.length === steps.length) { fb.textContent = '¡Secuencia correcta! ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien!', s); result('sequence', errors <= 1); cleanupTimer = setTimeout(start, 2200); } draw(); }
         else { errors++; fb.textContent = '¿Qué va antes? ' + tryAgain(); fb.className = 'feedback no'; speech.speak('¿Qué va antes?', s);
           if (errors % 2 === 0) { const want = [...pieces.children].find(b => b.getAttribute('aria-label') === steps[pos].text); want?.classList.add('hint'); fb.textContent = 'Ahora va: ' + steps[pos].text; speech.speak('Ahora va ' + steps[pos].text, s); } }
       } }, pictoImage(st), h('span', { class: 'plabel', text: st.text }))));
@@ -181,7 +181,7 @@ function play(root, game) {
         h('p', { class: 'step-text', style: { textAlign: 'center' }, text: '¿En qué grupo va?' }),
         h('div', { class: 'choice-grid' }, cats.map(c => h('button', { type: 'button', class: 'btn big', text: c.emoji + ' ' + c.name, 'data-ok': okFor(it, c.id) ? '1' : null, onclick: e => {
           if (answered) return;
-          if (okFor(it, c.id)) { answered = true; vibrate(); speech.speak('¡Sí! ' + it.label + ' va en ' + c.name, s); r++; setTimeout(draw, 1100); fb.textContent = '¡Correcto! ' + it.label + ' va en ' + c.name + '.'; fb.className = 'feedback ok'; }
+          if (okFor(it, c.id)) { answered = true; vibrate(); speech.speak('¡Sí! ' + it.label + ' va en ' + c.name, s); r++; cleanupTimer = setTimeout(draw, 1100); fb.textContent = '¡Correcto! ' + it.label + ' va en ' + c.name + '.'; fb.className = 'feedback ok'; }
           else { errors++; wrong++; e.currentTarget.disabled = true; fb.textContent = 'Prueba otro grupo.'; fb.className = 'feedback no'; speech.speak('Prueba otro grupo', s);
             if (wrong >= 2) { e.currentTarget.parentElement.querySelector('[data-ok]')?.classList.add('hint'); fb.textContent = 'Mira: va en el grupo que brilla.'; } }
         } }))), fb);
@@ -207,7 +207,7 @@ function play(root, game) {
       grid = h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, style: { borderColor: o.color }, onclick: e => {
         if (done) return;
         tries++;
-        if (o === target) { done = true; e.currentTarget.classList.add('right'); fb.textContent = '¡Sí! ' + o.label + ' ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien! ' + o.label, s); vibrate(); result('emotions', tries === 1); setTimeout(start, 1800); }
+        if (o === target) { done = true; e.currentTarget.classList.add('right'); fb.textContent = '¡Sí! ' + o.label + ' ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien! ' + o.label, s); vibrate(); result('emotions', tries === 1); cleanupTimer = setTimeout(start, 1800); }
         else miss(e.currentTarget, fb, target, grid, lvl < 4 ? 'Fíjate bien en la cara.' : null);
       } }, pictoImage(o), lvl < 3 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     setTimeout(() => speech.speak(prompt, s), 300);
@@ -217,7 +217,7 @@ function play(root, game) {
     const words = items.filter(i => /^[a-záéíóúüñ]{2,9}$/i.test(i.label));
     if (words.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas con nombres de una sola palabra (casa, agua, pan…).' })); return; }
     let fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
-    const win = (msg, first) => { fb.textContent = msg; fb.className = 'feedback ok'; speech.speak(msg.replace(' ⭐', ''), s); vibrate(); result('reading', first); setTimeout(start, 1700); };
+    const win = (msg, first) => { fb.textContent = msg; fb.className = 'feedback ok'; speech.speak(msg.replace(' ⭐', ''), s); vibrate(); result('reading', first); cleanupTimer = setTimeout(start, 1700); };
     if (lvl <= 3) {
       const opts = shuffle(words).slice(0, lvl === 1 ? 2 : 3), target = opts[Math.floor(Math.random() * opts.length)];
       let tries = 0, done = false, grid;
@@ -258,7 +258,7 @@ function play(root, game) {
     const tiles = lvl === 1 ? [...parts] : lvl >= 5 ? [...new Set([...parts, ...extra])].sort((a, b) => ABC.indexOf(a) - ABC.indexOf(b)) : shuffle([...parts, ...extra]);
     area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: 'Escribe tu nombre' }), h('div', { style: { fontSize: '4rem' }, 'aria-hidden': 'true', text: store.profile.avatar }),
       h('button', { type: 'button', class: 'btn', text: '🔊 Escuchar', onclick: () => speech.speak(store.profile.name, s) })));
-    builder(parts, tiles, { model: lvl <= 2, reusable: lvl >= 5, ok: first => { const m = '¡Muy bien! Has escrito ' + store.profile.name.split(/\s+/)[0]; fb2.textContent = m + (first ? ' ⭐' : ''); fb2.className = 'feedback ok'; speech.speak(m, s); vibrate(); result('name', first); setTimeout(start, 2000); }, say: store.profile.name });
+    builder(parts, tiles, { model: lvl <= 2, reusable: lvl >= 5, ok: first => { const m = '¡Muy bien! Has escrito ' + store.profile.name.split(/\s+/)[0]; fb2.textContent = m + (first ? ' ⭐' : ''); fb2.className = 'feedback ok'; speech.speak(m, s); vibrate(); result('name', first); cleanupTimer = setTimeout(start, 2000); }, say: store.profile.name });
     const fb2 = area.querySelector('.feedback');
   }
   // Construir una palabra pieza a pieza (sílabas o letras). La pieza equivocada no cuenta y tras dos fallos se resalta la buena.
