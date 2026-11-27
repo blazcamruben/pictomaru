@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.5.0 (27/11/2026)
+- Protección opcional de los datos del dispositivo: cifrado AES-256-GCM de perfiles, fotos, grabaciones y copias internas con una contraseña que se pide al abrir la app y tras 15 minutos en segundo plano.
+- Dos escenas visuales de ejemplo más: baño y parque.
+- Cuatro situaciones nuevas para practicar: consulta del médico, coger el autobús, pedir en un restaurante y esperar en una cola.
+
 ## 1.4.1 (27/11/2026)
 - Prueba automática de actualización en emulador Android tras cada publicación: instala la versión anterior, guarda datos, comprueba la detección de la nueva versión, la instala encima y verifica que los datos se conservan.
 

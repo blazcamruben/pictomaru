@@ -114,6 +114,10 @@ Ajustes → Secciones y bloqueo:
 - Ocultar secciones que la persona no necesita (familia y profesionales siguen viéndolas).
 - **Modo bloqueado**: la persona usuaria solo puede usar Comunicar y Pedir ayuda. Para salir: 🔒 y PIN. Requiere tener un PIN. Para impedir además salir de la app, usar la fijación de pantalla de Android.
 
+## 🔐 Proteger los datos (familia)
+
+Ajustes → Copias → **Activar protección con contraseña**. Todo lo guardado (perfiles, fotos, grabaciones y copias internas) se cifra y se pide la contraseña al abrir la app y tras 15 minutos en segundo plano. Si se olvida, solo queda borrar los datos y restaurar una copia exportada: exporta una antes de activarlo.
+
 ## 🔄 Actualizaciones
 
 Ajustes → Acerca de → **Buscar actualizaciones**. Si hay una versión nueva en GitHub Releases, aparece el botón **Descargar e instalar**; Android pide confirmar y los datos se conservan. La app también comprueba una vez al día (desactivable) y avisa en el inicio a familia/profesional. Solo funciona si las versiones del repositorio son públicas.

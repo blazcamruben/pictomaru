@@ -204,6 +204,28 @@ export const SITUATIONS = [
     { q: 'La persona te lo explica otra vez.', options: [['Escucho y lo intento', true], ['Me tapo los oídos', false]] },
     { q: 'Has terminado la tarea.', options: [['Aviso: «He terminado»', true], ['Me levanto y me voy', false]] }] }
 ];
+SITUATIONS.push(
+  { id: 'medico', title: 'En la consulta del médico', emoji: '🩺', steps: [
+    { q: 'La médica te pregunta qué te pasa.', options: [['Le digo o le enseño dónde me duele', true], ['Me quedo callado y me voy', false]] },
+    { q: 'Te va a mirar la garganta y estás nervioso.', options: [['Respiro despacio o pido que vaya despacio', true], ['Le empujo', false]] },
+    { q: 'No entiendes lo que te explica.', options: [['Digo «No lo entiendo, ¿me lo repite?»', true], ['Digo que sí aunque no lo entienda', false]] },
+    { q: 'Ha terminado.', options: [['Gracias, adiós', true], ['Salgo corriendo', false]] }] },
+  { id: 'autobus', title: 'Coger el autobús', emoji: '🚌', steps: [
+    { q: 'Llega el autobús a la parada.', options: [['Espero a que bajen las personas y después subo', true], ['Subo empujando', false]] },
+    { q: 'Tienes que pagar o enseñar la tarjeta.', options: [['Saludo y enseño la tarjeta', true], ['Paso sin pagar', false]] },
+    { q: 'No hay asientos libres.', options: [['Me agarro a la barra', true], ['Me siento en el suelo', false]] },
+    { q: 'Se acerca tu parada.', options: [['Pulso el botón de parada', true], ['Grito al conductor', false]] }] },
+  { id: 'restaurante', title: 'Pedir en un restaurante', emoji: '🍝', steps: [
+    { q: 'El camarero te trae la carta.', options: [['Gracias', true], ['No digo nada', false]] },
+    { q: 'Te pregunta qué quieres comer.', options: [['Señalo o digo lo que quiero, por favor', true], ['Me levanto y me voy', false]] },
+    { q: 'La comida no te gusta.', options: [['Digo con calma «no me gusta»', true], ['Tiro el plato', false]] },
+    { q: 'Has terminado y queréis pagar.', options: [['Pido la cuenta, por favor', true], ['Me voy sin esperar', false]] }] },
+  { id: 'cola', title: 'Esperar en una cola', emoji: '🧍', steps: [
+    { q: 'Hay varias personas esperando delante.', options: [['Me pongo al final de la cola', true], ['Me pongo el primero', false]] },
+    { q: 'La espera es larga y te aburres.', options: [['Miro el temporizador o pido algo para esperar', true], ['Empujo a quien tengo delante', false]] },
+    { q: 'Alguien se cuela.', options: [['Digo «perdone, la cola está aquí»', true], ['Le grito', false]] },
+    { q: 'Es tu turno.', options: [['Saludo y digo lo que necesito', true], ['Me quedo callado', false]] }] }
+);
 export function defaultRoutines() {
   return [
     { id: 'r-manos', name: 'Lavarme las manos', emoji: '🧼', steps: [

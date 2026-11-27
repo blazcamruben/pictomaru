@@ -6,6 +6,7 @@ import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 import { checkUpdate, openDownload } from '../core/updates.js';
+import { vault } from '../core/vault.js';
 import { MODULES } from '../core/validate.js';
 import { POS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
@@ -165,6 +166,23 @@ export function render(root) {
       h('div', { class: 'card stack' }, h('h2', { text: 'Importar copia' }),
         h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 60 MB) y cada imagen y audio antes de guardar nada.' }),
         h('div', { class: 'row' }, h('label', { class: 'btn', for: 'imp-file', text: '📂 Elegir archivo de copia' }), file)),
+      h('div', { class: 'card stack' }, h('h2', { text: '🔐 Proteger los datos de este dispositivo' }),
+        h('p', { text: store.meta.vault ? 'Activado: todos los perfiles, fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
+        h('p', { class: 'muted', text: 'Importante: si se olvida la contraseña, los datos no se pueden recuperar. Exporta antes una copia de seguridad. Pensado para que lo gestione un adulto.' }),
+        store.meta.vault
+          ? h('button', { type: 'button', class: 'btn', text: '🔓 Quitar la protección', onclick: async () => {
+              if (!(await confirmDialog('Quitar la protección', 'Los datos volverán a guardarse sin cifrar en este dispositivo.', 'Quitar', true))) return;
+              await store.flush(); await vault.disable(store); toast('Protección desactivada.'); draw(); } })
+          : h('button', { type: 'button', class: 'btn primary', text: '🔐 Activar protección con contraseña', onclick: async () => {
+              const a = h('input', { type: 'password', autocomplete: 'new-password', name: 'va' }), b = h('input', { type: 'password', autocomplete: 'new-password', name: 'vb' });
+              const ok = await modal('Contraseña del dispositivo', h('div', { class: 'stack' }, h('p', { text: 'Mínimo 8 caracteres. Apúntala en un lugar seguro: sin ella no se pueden abrir los datos.' }),
+                field('Contraseña', a), field('Repite la contraseña', b)), [{ label: 'Cancelar', value: null }, { label: 'Cifrar ahora', submit: true, kind: 'primary', collect: () => 'ok' }]);
+              if (!ok) return;
+              if (a.value !== b.value) return toast('Las contraseñas no coinciden.', 'warn');
+              const e = vault.validate(a.value); if (e) return toast(e, 'warn');
+              toast('Cifrando los datos…'); await store.flush();
+              try { await vault.enable(store, a.value); toast('Datos protegidos.'); } catch (er) { toast('No se pudo activar: ' + er.message, 'error'); }
+              draw(); } })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Copias internas automáticas' }),
         h('p', { class: 'muted', text: 'Se guardan en este dispositivo una vez al día y antes de eliminar perfiles, importar o restablecer. Se conservan las 4 últimas. No protegen si se desinstala la app o se pierde el dispositivo.' }),
         h('button', { type: 'button', class: 'btn', text: '📸 Crear copia interna ahora', onclick: async () => { await store.snapshot('manual'); toast('Copia interna creada.'); draw(); } }), snaps),
@@ -219,7 +237,7 @@ export function render(root) {
       h('div', { class: 'card stack' }, h('h2', { text: 'Privacidad' }),
         h('ul', {}, h('li', { text: 'Todos los datos se guardan solo en este dispositivo. La app no tiene cuentas ni servidores propios y no envía datos personales.' }),
           h('li', { text: 'Solo se conecta a Internet para buscar y descargar pictogramas de ARASAAC cuando tú lo pides.' }),
-          h('li', { text: 'Los datos no están cifrados. El PIN impide el acceso desde la app a la configuración y al seguimiento, pero no protege frente a alguien con acceso técnico al dispositivo.' }),
+          h('li', { text: store.meta.vault ? 'Los datos de este dispositivo están cifrados con contraseña (AES-256-GCM).' : 'Los datos de este dispositivo no están cifrados (se puede activar en Copias → Proteger los datos). El PIN impide entrar desde la app en la configuración y el seguimiento, pero no protege frente a alguien con acceso técnico al dispositivo.' }),
           h('li', { text: 'Las copias e informes exportados quedan fuera de la app: custódialos de forma confidencial.' }))),
       h('div', { class: 'card stack' }, h('h2', { text: 'Aviso' }), h('p', { text: 'PICTOMARU es una herramienta de apoyo. No es un producto sanitario ni sustituye la valoración profesional. La pantalla de ayuda no avisa automáticamente a nadie: en una emergencia, llama al 112.' })));
   }

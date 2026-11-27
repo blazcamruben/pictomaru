@@ -92,7 +92,7 @@ export function normProfileData(p = {}) {
     metrics[d] = Object.fromEntries(['sentences', 'words', 'taps', 'navs', 'core', 'ms', 'model'].map(k => [k, Math.round(num(m[k], 0, 1e9, 0))]));
   return {
     settings: normSettings(p.settings),
-    board, coreInit: true, sitInit: true, level0Init: true, metrics, demoSceneDone: bool(p.demoSceneDone),
+    board, coreInit: true, sitInit: true, level0Init: true, metrics, demoSceneDone: bool(p.demoSceneDone), demoScenesV: Math.round(num(p.demoScenesV, 0, 99, 0)),
     scenes: arr(p.scenes, 20).filter(x => x && typeof x === 'object').map(normScene).filter(x => x.img),
     drills: Array.isArray(p.drills) ? p.drills.slice(0, 50).map(d => ({ id: id(d?.id, gen), title: str(d?.title, 80) || 'Frase', ids: arr(d?.ids, 12).filter(idOk) })).filter(d => d.ids.length) : defaultDrills(),
     favorites: arr(p.favorites, LIMITS.favorites).map(f => ({ id: id(f?.id, gen), text: str(typeof f === 'string' ? f : f?.text, 300) })).filter(f => f.text),

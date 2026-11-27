@@ -7,7 +7,7 @@ import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -216,7 +216,7 @@ export const store = {
   async listSnapshots() {
     const keys = (await db.keys()).filter(k => typeof k === 'string' && k.startsWith(SNAP_PREFIX)).sort().reverse();
     const out = [];
-    for (const k of keys) { const s = await db.get(k); out.push({ key: k, createdAt: s?.createdAt, reason: s?.reason || '', profiles: (s?.profiles || []).map(p => p.meta?.name).filter(Boolean) }); }
+    for (const k of keys) { let s; try { s = await db.get(k); } catch { continue; } out.push({ key: k, createdAt: s?.createdAt, reason: s?.reason || '', profiles: (s?.profiles || []).map(p => p.meta?.name).filter(Boolean) }); }
     return out;
   },
   async restoreSnapshot(key) {
@@ -230,10 +230,11 @@ export const store = {
   },
   async resetAll() {
     await this.snapshot('antes de restablecer la aplicación');
+    const keepVault = this.meta.vault;   // si los datos están protegidos, la protección se mantiene
     const keys = (await db.keys()).filter(k => typeof k === 'string' && !k.startsWith(SNAP_PREFIX));
     await db.batch({}, keys);
     this.meta = null; this.data = null; mediaCache.clear();
-    await this.init(); this.meta.legacyMigrated = true; await this.saveMeta(); this.emit();
+    await this.init(); this.meta.legacyMigrated = true; if (keepVault) this.meta.vault = keepVault; await this.saveMeta(); this.emit();
   }
 };
 
