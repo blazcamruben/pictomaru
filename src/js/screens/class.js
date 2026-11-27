@@ -57,6 +57,7 @@ export function render(root) {
     students().length ? h('button', { type: 'button', class: 'btn', text: '✅ Pasar lista', onclick: roll }) : null,
     cur() && auth.can('manage-goals') ? h('button', { type: 'button', class: 'btn', text: '🎯 Objetivo para el aula', onclick: groupGoal }) : null,
     cur() && auth.can('evaluate-goals') ? h('button', { type: 'button', class: 'btn', text: '📝 Evaluar en rejilla', onclick: gridEval }) : null,
+    auth.can('edit-content') ? h('a', { class: 'btn', href: '#/transfer', text: '📦 Pasar a otra tablet' }) : null,
     cur() && auth.can('edit-content') ? h('button', { type: 'button', class: 'btn', text: '📤 Repartir al aula', onclick: () => shareToClass(cur()) }) : null);
   const grid = h('div', { class: 'tiles', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))' } });
   const per = select([[1, 'Hoy'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [90, 'Trimestre (90 días)']], days, { 'aria-label': 'Periodo', onchange: e => { days = Number(e.target.value); draw(); } });

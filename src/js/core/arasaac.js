@@ -5,6 +5,8 @@ import { store } from './store.js';
 import { slug } from '../data/defaults.js';
 
 const API = 'https://api.arasaac.org/v1/pictograms/es';
+// La búsqueda de pictogramas usa el idioma de comunicación del perfil (ARASAAC está en ca, gl, eu, en…).
+const searchAPI = () => 'https://api.arasaac.org/v1/pictograms/' + (store.settings?.lang || 'es');
 const IMG = id => `https://static.arasaac.org/pictograms/${id}/${id}_500.png`;
 let bundled = {};
 
@@ -31,7 +33,7 @@ export async function search(q) {
   q = String(q || '').trim().slice(0, 60);
   if (!q) return [];
   let items;
-  try { items = await fetchJSON(`${API}/search/${encodeURIComponent(q)}`); }
+  try { items = await fetchJSON(`${searchAPI()}/search/${encodeURIComponent(q)}`); }
   catch (e) { if (String(e).includes('404')) return []; throw e; }
   if (!Array.isArray(items)) return [];
   return items.filter(x => Number.isInteger(x?._id)).slice(0, 30).map(x => ({

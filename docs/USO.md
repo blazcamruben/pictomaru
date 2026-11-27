@@ -71,6 +71,8 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
 
+**Leer**: niveles 1-2 leer una palabra y tocar su dibujo, 3 elegir la palabra de un dibujo, 4 formarla con sílabas, 5 con letras. **Mi nombre**: escribir el nombre con letras; en los niveles 1-2 se ve el modelo, en el 5 aparece todo el abecedario.
+
 **Sin frustración:** en una ronda nunca hay dos opciones con el mismo dibujo, ni emociones que también valdrían para la situación. Si la persona falla, esa opción se apaga; tras dos intentos se resalta la correcta para que termine con éxito. «¿Dónde está…?» y «Categorías» usan los tableros concretos (comida, personas, lugares, acciones, emociones y los creados por la familia), no el núcleo ni las frases.
 
 ## 😊 Emociones
@@ -98,6 +100,17 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - **Actividad**: vocabulario más usado y pictogramas aún sin usar, y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
+
+## 📦 Pasar a otra tablet (sin internet)
+
+- **Enviar materiales**: marca rutinas, historias, actividades de agenda o categorías del perfil en uso y pulsa «Crear archivo». Lleva sus fotos y audios, no datos de seguimiento.
+- **Enviar alumnos** (solo familia): perfiles completos en un archivo **cifrado con contraseña**. Di la contraseña en persona.
+- **Recibir**: en la otra tablet, «📂 Elegir archivo». Los materiales se añaden al perfil en uso (si ya se recibieron, se actualizan) y los alumnos se añaden como perfiles nuevos.
+- El archivo se puede pasar por Bluetooth, Quick Share, cable, correo o una memoria USB.
+
+## 🌍 Idioma de comunicación
+
+En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català, galego, euskara o English. Cambia la voz, la búsqueda de pictogramas en ARASAAC y, si lo aceptas, traduce el vocabulario núcleo (solo las palabras que no hayas cambiado). Los pictogramas no cambian. La conjugación automática solo funciona en español, y los menús y mensajes de los juegos siguen en español. Necesitas tener instalada en la tablet una voz de ese idioma.
 
 ## 📒 Cuaderno casa‑colegio («Hoy he…»)
 

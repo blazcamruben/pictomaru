@@ -53,6 +53,7 @@ export function render(root) {
     h('div', { class: 'tiles' },
       tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
       tile('class', '🏫', 'Panel de clase', 'Crea aulas y sigue a tus alumnos', 'var(--green)'),
+      tile('transfer', '📦', 'Pasar a otra tablet', 'Materiales y alumnos sin internet', 'var(--purple)'),
       tile('profiles', '👥', 'Perfiles', store.meta.profiles.length + ' en este dispositivo', 'var(--blue)'),
       tile('settings', '⚙️', 'Ajustes', 'Accesibilidad, voz, PIN y copias', 'var(--muted)')),
     !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : null);

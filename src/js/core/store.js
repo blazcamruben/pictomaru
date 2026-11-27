@@ -7,7 +7,7 @@ import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.9.0';
+export const APP_VERSION = '1.10.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -142,7 +142,7 @@ export const store = {
       const { data, media: m2 } = rekeyMedia(tid, obj, media, null);
       let ok = true;
       await this.updateProfileData(tid, d => {
-        const list = d[key], i = list.findIndex(x => x.shared === origin || x.id === origin);
+        const list = d[key], i = list.findIndex(x => x.shared === origin);
         if (i < 0 && list.length >= max) { ok = false; return; }
         const copy = norm({ ...data, id: i >= 0 ? list[i].id : uid(), shared: origin });
         if (i >= 0) list[i] = copy; else list.push(copy);
@@ -152,6 +152,38 @@ export const store = {
       n++;
     }
     return { n, full };
+  },
+  // Paquete de materiales para otra tablet: rutinas, historias, actividades de agenda y categorías con sus medios.
+  async exportMaterials(sel) {
+    await this.flush();
+    const d = this.data, pick = { routine: d.routines, story: d.stories, agenda: d.agenda, category: d.board.filter(c => !c.core) };
+    const items = [];
+    for (const [kind, ids] of Object.entries(sel)) for (const id of ids) { const o = pick[kind]?.find(x => x.id === id); if (o) items.push({ kind, data: o }); }
+    const media = await this._collectMedia(this.meta.active, items);
+    return { format: 'pictomaru-materiales', version: 1, app: APP_VERSION, createdAt: new Date().toISOString(), items, media };
+  },
+  parseMaterials(obj) {
+    if (!obj || obj.format !== 'pictomaru-materiales' || !Array.isArray(obj.items)) return { ok: false, error: 'No es un archivo de materiales de PICTOMARU.' };
+    const NORM = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0] };
+    const items = obj.items.slice(0, 300).filter(i => i && NORM[i.kind] && i.data && typeof i.data === 'object' && !(i.kind === 'category' && i.data.core)).map(i => ({ kind: i.kind, data: NORM[i.kind](i.data) }));
+    const media = {}; let rejected = 0;
+    for (const [k, v] of Object.entries(obj.media || {})) { if (refOk(k) && (k.startsWith('img:') ? isImageDataURL(v) : isAudioDataURL(v))) media[k] = v; else rejected++; }
+    return items.length ? { ok: true, items, media, rejected } : { ok: false, error: 'El archivo no contiene materiales válidos.' };
+  },
+  // Añade los materiales al perfil activo. Si ya se importaron antes (mismo origen), se actualizan.
+  async importMaterials(parsed) {
+    const KEY = { routine: 'routines', story: 'stories', agenda: 'agenda', category: 'board' }, MAX = { routine: LIMITS.routines, story: LIMITS.stories, agenda: LIMITS.agenda, category: LIMITS.categories };
+    const { data, media } = rekeyMedia(this.meta.active, parsed.items, parsed.media, null);
+    let added = 0, updated = 0, full = 0;
+    for (const it of data) {
+      const list = this.data[KEY[it.kind]], origin = it.data.shared || it.data.id, i = list.findIndex(x => x.shared === origin);
+      if (i < 0 && list.length >= MAX[it.kind]) { full++; continue; }
+      const copy = { ...it.data, id: i >= 0 ? list[i].id : uid(), shared: origin };
+      if (i >= 0) { list[i] = copy; updated++; } else { list.push(copy); added++; }
+    }
+    if (Object.keys(media).length) await db.batch(media);
+    this.save(); await this.flush(); this.emit();
+    return { added, updated, full };
   },
   async deleteClass(id) { this.meta.classes = this.meta.classes.filter(c => c.id !== id); await this.saveMeta(); this.emit(); },
 
@@ -215,7 +247,8 @@ export const store = {
     }
     // Los PIN no se incluyen en la copia.
     const ids = new Set(profiles.map(p => p.meta.id));
-    const classes = (this.meta.classes || []).map(c => ({ ...c, students: c.students.filter(s => ids.has(s)) }));
+    const all = ids.size === this.meta.profiles.length;
+    const classes = (this.meta.classes || []).map(c => ({ ...c, students: c.students.filter(s => ids.has(s)) })).filter(c => all || c.students.length);
     return { format: 'pictomaru-backup', version: 3, app: APP_VERSION, createdAt: new Date().toISOString(), profiles, media, classes };
   },
   parseBackup(text) {

@@ -26,7 +26,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es' };
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -40,6 +40,7 @@ export function normSettings(s = {}) {
     home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple),
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
     locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
+    lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(s.lang) ? s.lang : 'es',
     fitzgerald: bool(s.fitzgerald, true), langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
     coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
   };
@@ -50,10 +51,15 @@ const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin
   img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0 });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
-  return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => ({
-    id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden), core: bool(c.core), shared: shared(c.shared),
-    items: arr(c.items, LIMITS.items).filter(x => x && typeof x === 'object').map(normItem)
-  }));
+  return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => {
+    // Ids repetidos dentro de una categoría (versiones antiguas tenían «El» y «Él» con el mismo id): se corrigen.
+    const seen = new Set();
+    const items = arr(c.items, LIMITS.items).filter(x => x && typeof x === 'object').map(normItem).map(it => {
+      if (seen.has(it.id)) it.id = it.id === 'nucleo-el' ? 'nucleo-el-pron' : gen();
+      seen.add(it.id); return it;
+    });
+    return { id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden), core: bool(c.core), shared: shared(c.shared), items };
+  });
 }
 const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
 export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', shared: shared(r?.shared), steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
@@ -116,8 +122,8 @@ export function normProfileData(p = {}) {
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0) },
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
 }

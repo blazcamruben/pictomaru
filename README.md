@@ -22,12 +22,14 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
 | 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor; **9 plantillas de rutinas de clase** (asamblea, recreo, comedor, simulacro…) |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
-| 🧩 Juegos | Memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones); 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
+| 🧩 Juegos | **Leer** (palabra, sílabas, letras), **Mi nombre**, memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones); 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
 | 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |
 | 📖 Historias sociales | Lectura página a página con voz o **narración grabada** por una persona de confianza; creación con fotos reales o pictogramas |
 | 🛒 Practicar | Situaciones reales con opciones y refuerzo |
 | 🆘 Pedir ayuda | Mensajes grandes con voz, **ficha para quien ayude** (nombre, contacto, botón de llamar, cómo ayudarme) y compartir (no avisa automáticamente; no sustituye al 112) |
 | ↔️ Elegir | Tablero de 2–4 opciones |
+| 📦 Pasar a otra tablet | Materiales (con fotos y audios) y alumnos (cifrados) en un archivo, sin internet |
+| 🌍 Idiomas | Voz, búsqueda de pictogramas y vocabulario núcleo en español, català, galego, euskara o English |
 | 📒 Cuaderno | **«Hoy he…»** con pictogramas generado de la actividad del día, voz, nota del colegio y mensaje de casa; se comparte como imagen o PDF |
 | 🏅 Motivación | Tablero **Primero / Después** y **economía de fichas** con recompensa |
 | 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, **estadísticas de vocabulario**, evolución semanal, informes **PDF**/HTML/TXT/CSV |
