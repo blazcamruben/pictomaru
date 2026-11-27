@@ -23,6 +23,7 @@ export function isImageDataURL(v) { return typeof v === 'string' && v.length <= 
 export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 4e6 && /^data:audio\/(webm|ogg|mp4|mpeg|wav|aac|x-m4a)(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+/]+=*$/.test(v); }
 
 // Módulos que se pueden ocultar por perfil.
+const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
   holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true };
@@ -39,12 +40,12 @@ export function normSettings(s = {}) {
     home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple),
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
     locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
-    fitzgerald: bool(s.fitzgerald, true), langLevel: Math.round(num(s.langLevel, 1, 5, 5)), keepSlots: bool(s.keepSlots, true),
+    fitzgerald: bool(s.fitzgerald, true), langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
     coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
   };
 }
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
-  img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 1, 5, 1)), pinned: bool(it?.pinned) });
+  img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0 });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
   return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => ({
@@ -82,6 +83,8 @@ export function normProfileData(p = {}) {
   // Perfiles anteriores a la 1.2 reciben el vocabulario núcleo una sola vez (si después lo borran, no vuelve).
   const board = normBoard(p.board);
   if (!p.coreInit && !board.some(c => c.core)) board.unshift(normBoard([defaultCore()])[0]);
+  // Nivel 0 (1.4): las 5 primeras palabras del núcleo pasan a nivel 0 en perfiles anteriores (sin mover posiciones).
+  if (!p.level0Init) for (const c of board) if (c.core) for (const it of c.items) if (LEVEL0.includes(it.id) && it.level === 1) it.level = 0;
   // Tableros por situaciones: se añaden una vez a perfiles anteriores a la 1.3.
   if (!p.sitInit && Array.isArray(p.board)) for (const sc of normBoard(defaultSituations())) if (!board.some(c => c.id === sc.id) && board.length < LIMITS.categories) board.push(sc);
   const metrics = {};
@@ -89,7 +92,7 @@ export function normProfileData(p = {}) {
     metrics[d] = Object.fromEntries(['sentences', 'words', 'taps', 'navs', 'core', 'ms', 'model'].map(k => [k, Math.round(num(m[k], 0, 1e9, 0))]));
   return {
     settings: normSettings(p.settings),
-    board, coreInit: true, sitInit: true, metrics, demoSceneDone: bool(p.demoSceneDone),
+    board, coreInit: true, sitInit: true, level0Init: true, metrics, demoSceneDone: bool(p.demoSceneDone),
     scenes: arr(p.scenes, 20).filter(x => x && typeof x === 'object').map(normScene).filter(x => x.img),
     drills: Array.isArray(p.drills) ? p.drills.slice(0, 50).map(d => ({ id: id(d?.id, gen), title: str(d?.title, 80) || 'Frase', ids: arr(d?.ids, 12).filter(idOk) })).filter(d => d.ids.length) : defaultDrills(),
     favorites: arr(p.favorites, LIMITS.favorites).map(f => ({ id: id(f?.id, gen), text: str(typeof f === 'string' ? f : f?.text, 300) })).filter(f => f.text),

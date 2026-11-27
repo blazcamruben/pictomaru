@@ -1,6 +1,6 @@
 // Asistente de primer uso: perfil principal, voz, PIN de familia y módulos. Todo se puede cambiar después.
 import { h, field, select, toast } from '../core/ui.js';
-import { store } from '../core/store.js';
+import { store, applyAgeContent } from '../core/store.js';
 import { auth } from '../core/auth.js';
 import { speech } from '../core/speech.js';
 import { AGE_PRESETS, AVATARS } from '../data/defaults.js';
@@ -37,6 +37,7 @@ export function render(root) {
           await store.updateProfileMeta(store.meta.active, { name: st.name.trim() || 'Principal', avatar: st.avatar, ageGroup: st.ageGroup }, { silent: true });
           const p = AGE_PRESETS[st.ageGroup];
           Object.assign(store.settings, { columns: p.columns, textScale: p.textScale, rate: p.rate, contrast: !!p.contrast });
+          applyAgeContent(store.data, st.ageGroup);
           store.save(); applySettings();
         }));
     } else if (step === 1) {

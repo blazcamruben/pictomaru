@@ -3,11 +3,11 @@
 // de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
 import { db } from './db.js';
 import { normProfileData, normProfileMeta, validateBackup, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
-import { AGE_PRESETS } from '../data/defaults.js';
+import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -95,6 +95,7 @@ export const store = {
     }
     const preset = AGE_PRESETS[meta.ageGroup];
     if (preset) Object.assign(data.settings, { columns: preset.columns, textScale: preset.textScale, rate: preset.rate, contrast: !!preset.contrast });
+    if (!copyFrom) applyAgeContent(data, meta.ageGroup);
     const m = await this._writeNewProfile(meta, data, media);
     await this.saveMeta();
     return m;
@@ -236,6 +237,12 @@ export const store = {
   }
 };
 
+// Oculta los pictogramas que no encajan con la edad (p. ej. «colegio» para una persona mayor).
+export function applyAgeContent(data, ageGroup) {
+  const cfg = AGE_CONTENT[ageGroup]; if (!cfg) return;
+  const hide = new Set(cfg.hide);
+  for (const c of data.board) for (const it of c.items) if (hide.has(it.id)) it.hidden = true;
+}
 async function mediaFor(p, media) {
   const refs = new Set(JSON.stringify({ d: p.data, m: p.meta.photo }).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
   const out = {}; for (const r of refs) if (media[r]) out[r] = media[r];

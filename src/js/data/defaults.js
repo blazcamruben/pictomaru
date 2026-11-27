@@ -45,11 +45,11 @@ export function defaultCore() {
   const W = (label, emoji, pos, level, pinned = false, kw, text) => ({ id: 'nucleo-' + slug(label), label, emoji, pos, level, pinned, kw: kw || label.toLowerCase(), text: text || label.toLowerCase() });
   // Rejilla pensada para 6 columnas: cada fila agrupa funciones parecidas y las posiciones no cambian entre niveles.
   return { id: 'nucleo', name: 'Núcleo', emoji: '🎯', core: true, items: [
-    W('Yo', '🙋', 'persona', 1, true), W('Querer', '🤲', 'verbo', 1, true, 'querer'), W('Más', '➕', 'adverbio', 1, true, 'más'), W('No', '🚫', 'negacion', 1, true, 'no'),
+    W('Yo', '🙋', 'persona', 0, true), W('Querer', '🤲', 'verbo', 0, true, 'querer'), W('Más', '➕', 'adverbio', 0, true, 'más'), W('No', '🚫', 'negacion', 0, true, 'no'),
     W('Ayudar', '🆘', 'verbo', 1, true, 'ayudar'), W('Parar', '✋', 'verbo', 1, true, 'parar'),
     W('Tú', '👉', 'persona', 2), W('Ir', '🚶', 'verbo', 2, false, 'ir'), W('Gustar', '😍', 'verbo', 2, false, 'gustar'), W('Comer', '🍽️', 'verbo', 2, false, 'comer'),
     W('Beber', '🥤', 'verbo', 2, false, 'beber'), W('Jugar', '🎲', 'verbo', 2, false, 'jugar'),
-    W('Sí', '👍', 'social', 1, false, 'sí'), W('Hola', '👋', 'social', 2, false, 'hola'), W('Gracias', '💐', 'social', 2, false, 'gracias'), W('Otra vez', '🔁', 'adverbio', 2, false, 'otra vez'),
+    W('Sí', '👍', 'social', 0, false, 'sí'), W('Hola', '👋', 'social', 2, false, 'hola'), W('Gracias', '💐', 'social', 2, false, 'gracias'), W('Otra vez', '🔁', 'adverbio', 2, false, 'otra vez'),
     W('Eso', '👇', 'determinante', 2, false, 'eso'), W('Mío', '🫵', 'determinante', 3, false, 'mío'),
     W('Bien', '👌', 'adjetivo', 2, false, 'bien'), W('Mal', '👎', 'adjetivo', 2, false, 'mal'), W('El', '🔤', 'determinante', 3, false, 'el'), W('La', '🔡', 'determinante', 3, false, 'la'),
     W('A', '➡️', 'conector', 3, false, 'a'), W('De', '🔗', 'conector', 3, false, 'de'),
@@ -238,5 +238,12 @@ export const AGE_PRESETS = {
   adolescente: { label: 'Adolescente', columns: 4, textScale: 1, rate: 1 },
   adulto: { label: 'Adulto', columns: 5, textScale: 1, rate: 1 },
   mayor: { label: 'Persona mayor', columns: 3, textScale: 1.3, rate: 0.85, contrast: true }
+};
+// Ajustes de contenido inicial por edad (solo ocultan pictogramas; se pueden volver a mostrar en el editor).
+export const AGE_CONTENT = {
+  infantil: { hide: ['lugares-trabajo', 'sit-comer-sin-picante'], langLevel: 5 },
+  adolescente: { hide: [], langLevel: 5 },
+  adulto: { hide: ['lugares-colegio', 'personas-profesor', 'sit-parque-columpio', 'sit-parque-tobogan', 'sit-parque-empujame'], langLevel: 5 },
+  mayor: { hide: ['lugares-colegio', 'lugares-trabajo', 'personas-profesor', 'sit-parque-columpio', 'sit-parque-tobogan', 'sit-parque-empujame', 'sit-clase-lapiz'], langLevel: 5 }
 };
 export const AVATARS = ['🙂', '😀', '🧒', '👧', '👦', '🧑', '👩', '👨', '👵', '👴', '🦊', '🐼', '🐱', '🐶', '🦁', '🐢', '🌟', '🌈', '🚀', '⚽'];

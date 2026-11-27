@@ -29,6 +29,10 @@ export function render(root) {
   if (auth.can('backup') && Date.now() - lastExport > 30 * 864e5) root.append(h('div', { class: 'lock-banner' },
     h('span', { text: lastExport ? '💾 Hace más de 30 días que no exportas una copia de seguridad.' : '💾 Todavía no has exportado ninguna copia de seguridad.' }),
     h('a', { class: 'btn small', href: '#/settings', text: 'Hacer copia' })));
+  // Aviso de versión nueva (lo atiende un adulto).
+  const up = store.meta.updateAvailable;
+  if (up && auth.role !== 'usuario') root.append(h('div', { class: 'lock-banner' }, h('span', { text: '⬆️ Hay una versión nueva de PICTOMARU (' + up.version + ').' }),
+    h('a', { class: 'btn small', href: '#/settings', text: 'Ver' })));
   const hidden = auth.role === 'usuario' ? new Set(store.settings.hiddenModules) : new Set();
   const show = t => (hidden.has(t.getAttribute('href').slice(2)) ? null : t);
   root.append(h('div', { class: 'tiles' }, [

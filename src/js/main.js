@@ -6,6 +6,7 @@ import { speech } from './core/speech.js';
 import { onBackButton, isNative, minimizeApp } from './core/native.js';
 import { startScanner, stopScanner } from './core/scanner.js';
 import { startInAppReminders, syncReminders } from './screens/agenda.js';
+import { autoCheck } from './core/updates.js';
 
 const SCREENS = {
   home: { title: 'Inicio', load: () => import('./screens/home.js') },
@@ -200,6 +201,7 @@ async function boot() {
   $('#app-version').textContent = 'v' + APP_VERSION + (isNative() ? ' · Android' : '');
   await route();
   startInAppReminders();
+  autoCheck(() => { if (parseHash().name === 'home') route(); }).catch(() => {});
   if (isNative()) syncReminders(true);
   if (store.meta.firstRun && !store.meta.onboarded) go('welcome');
   if (store.meta.migratedCount) { toast('Se han recuperado los datos de la versión anterior (' + store.meta.migratedCount + ' perfil/es).'); delete store.meta.migratedCount; store.saveMeta(); }

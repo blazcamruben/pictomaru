@@ -5,6 +5,7 @@ import { speech } from '../core/speech.js';
 import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
+import { checkUpdate, openDownload } from '../core/updates.js';
 import { MODULES } from '../core/validate.js';
 import { POS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
@@ -63,7 +64,7 @@ export function render(root) {
         toggle('Modo sencillo (menos opciones en Comunicar)', s.simple, v => set('simple', v))),
       h('div', { class: 'card stack' }, h('h2', { text: 'Lenguaje y vocabulario núcleo' }),
         h('p', { class: 'muted', text: 'Buenas prácticas de CAA: palabras núcleo siempre en el mismo sitio, colores por tipo de palabra y vocabulario que crece sin cambiar de posición.' }),
-        field('Nivel de lenguaje', select([[1, 'Nivel 1 · primeras palabras'], [2, 'Nivel 2'], [3, 'Nivel 3'], [4, 'Nivel 4'], [5, 'Nivel 5 · todo el vocabulario']], s.langLevel, { onchange: e => set('langLevel', Number(e.target.value)) }),
+        field('Nivel de lenguaje', select([[0, 'Nivel 0 · 5 palabras para empezar (yo, querer, más, no, sí)'], [1, 'Nivel 1 · primeras palabras'], [2, 'Nivel 2'], [3, 'Nivel 3'], [4, 'Nivel 4'], [5, 'Nivel 5 · todo el vocabulario']], s.langLevel, { onchange: e => set('langLevel', Number(e.target.value)) }),
           'Muestra solo las palabras hasta ese nivel. Al subir de nivel aparecen nuevas palabras en huecos que ya estaban reservados.'),
         toggle('Conservar los huecos de las palabras ocultas (recomendado)', s.keepSlots, v => set('keepSlots', v)),
         toggle('Barra núcleo fija en todas las categorías', s.coreBar, v => set('coreBar', v)),
@@ -196,6 +197,21 @@ export function render(root) {
       inp('notes', 'Cómo ayudarme', { multi: true, max: 600, hint: 'Ej.: Me comunico con pictogramas. Háblame despacio. Tengo alergia a… (opcional).' })));
   }
   function acerca() {
+    const upMsg = h('p', { role: 'status', class: 'muted' });
+    const upBtn = h('button', { type: 'button', class: 'btn primary', text: '🔄 Buscar actualizaciones', onclick: async () => {
+      upMsg.textContent = 'Comprobando…'; upBtn.disabled = true;
+      const r = await checkUpdate(); upBtn.disabled = false;
+      store.meta.lastUpdateCheck = new Date().toISOString(); store.meta.updateAvailable = r.status === 'available' ? { version: r.version, url: r.url } : null; store.saveMeta();
+      upMsg.replaceChildren();
+      if (r.status === 'available') upMsg.append('Hay una versión nueva: ' + r.version + '. ', h('button', { type: 'button', class: 'btn small primary', text: '⬇️ Descargar e instalar', onclick: () => openDownload(r.url) }),
+        h('span', { class: 'hint', text: ' Android pedirá confirmar la instalación. Los datos se conservan.' }));
+      else upMsg.textContent = ({ current: 'Tienes la última versión (' + APP_VERSION + ').', offline: 'Sin conexión: no se ha podido comprobar.',
+        private: 'No se puede comprobar automáticamente porque las versiones del proyecto no son públicas. Descarga la nueva APK desde GitHub Releases.', error: 'No se pudo comprobar ahora. Inténtalo más tarde.' })[r.status];
+    } });
+    const autoT = toggle('Comprobar una vez al día y avisar en el inicio', store.meta.updateCheck !== false, v => { store.meta.updateCheck = v; store.saveMeta(); });
+    body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Actualizaciones' }),
+      h('p', { class: 'muted', text: 'Versión instalada: ' + APP_VERSION + '. Fuera de Google Play, Android no deja que una app se actualice sola: PICTOMARU avisa, descarga la nueva versión y tú confirmas la instalación. Los datos se conservan.' }),
+      h('div', { class: 'row' }, upBtn), upMsg, autoT));
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'PICTOMARU ' + APP_VERSION }), h('p', { text: 'Cada imagen, una voz. Comunicación aumentativa, rutinas, emociones y aprendizaje para todas las edades.' }),
       h('p', { class: 'muted', text: 'Plataforma: ' + (isNative() ? 'Android' : 'navegador') + ' · Voz: ' + speech.engine + ' · Recordatorios del sistema: ' + (notifications.available() ? 'sí' : 'no') + ' · Pictogramas incluidos: ' + bundledCount() })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Pictogramas ARASAAC' }),
