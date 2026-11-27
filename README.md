@@ -29,13 +29,14 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 | 🆘 Pedir ayuda | Mensajes grandes con voz, **ficha para quien ayude** (nombre, contacto, botón de llamar, cómo ayudarme) y compartir (no avisa automáticamente; no sustituye al 112) |
 | ↔️ Elegir | Tablero de 2–4 opciones |
 | 🏅 Motivación | Tablero **Primero / Después** y **economía de fichas** con recompensa |
-| 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, **estadísticas de vocabulario**, evolución semanal, informes HTML/TXT/CSV |
+| 📈 Seguimiento | Objetivos con criterio y registro por nivel de apoyo, observaciones, actividad, **estadísticas de vocabulario**, evolución semanal, informes **PDF**/HTML/TXT/CSV |
+| 🏫 Panel de clase | **Aulas creadas por el profesor** (alta rápida de alumnos), varios alumnos en una tablet: resumen de cada uno, cambio rápido, **registro rápido** de objetivos y observaciones, **informe de la clase en PDF y CSV** |
 | 👥 Perfiles | Hasta 20 personas por dispositivo, preajustes por edad, datos totalmente separados, **secciones visibles por perfil** y **modo bloqueado** (solo Comunicar y Ayuda, salir con PIN) |
 | ⚙️ Ajustes | Accesibilidad, voz, roles y PIN, **copias de seguridad cifradas con contraseña** (AES-256) y aviso si no hay copia reciente |
 
 Al abrir la app por primera vez, un **asistente** guía la configuración (persona usuaria, voz, PIN y secciones).
 
-**Roles:** usuario (uso diario), familia (edita contenidos, perfiles y copias) y profesional (objetivos, evaluación e informes), con PIN guardado como hash PBKDF2 y bloqueo tras intentos fallidos.
+**Roles:** usuario (uso diario), familia (edita contenidos, perfiles y copias) profesional (objetivos, evaluación e informes) y **profesor** (panel de clase, objetivos e informes; no borra perfiles ni hace copias), con PIN guardado como hash PBKDF2 y bloqueo tras intentos fallidos.
 
 **Accesibilidad:** subtítulos de la voz, botones grandes, tamaño de texto ajustable, alto contraste, tema oscuro, menos animaciones, pulsación mantenida contra toques accidentales, barrido para pulsadores, nombres accesibles para TalkBack, diseño para tablet y móvil.
 

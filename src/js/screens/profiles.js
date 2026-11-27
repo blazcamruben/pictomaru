@@ -7,7 +7,7 @@ import { requestRole } from '../main.js';
 export function render(root) {
   const manage = auth.can('manage-profiles');
   root.append(pageHeader('Perfiles', 'Cada persona tiene su tablero, agenda, juegos, emociones y seguimiento por separado',
-    h('button', { type: 'button', class: 'btn primary', text: '➕ Nuevo perfil', onclick: async () => { if (await requestRole('manage-profiles')) editProfile(); } })));
+    h('button', { type: 'button', class: 'btn primary', text: '➕ Nuevo perfil', onclick: async () => { if (await requestRole('create-profiles')) editProfile(); } })));
   const list = h('div', { class: 'profile-pick' });
   for (const p of store.meta.profiles) {
     const current = p.id === store.meta.active;

@@ -13,13 +13,16 @@ export function hasPlugin(name) {
 // Guardar/compartir un archivo. En Android se escribe en caché y se abre el menú «Compartir»
 // (permite guardarlo en Drive, Archivos, correo, etc.). En navegador se descarga.
 export async function saveFile(filename, text, mime = 'application/json') {
+  const binary = text instanceof Uint8Array;
   if (isNative() && hasPlugin('Filesystem') && hasPlugin('Share')) {
     const fs = plugin('Filesystem'), share = plugin('Share');
-    const res = await fs.writeFile({ path: filename, data: text, directory: 'CACHE', encoding: 'utf8' });
+    let data = text;
+    if (binary) { let b = ''; for (let i = 0; i < text.length; i += 0x8000) b += String.fromCharCode.apply(null, text.subarray(i, i + 0x8000)); data = btoa(b); }
+    const res = await fs.writeFile(binary ? { path: filename, data, directory: 'CACHE' } : { path: filename, data, directory: 'CACHE', encoding: 'utf8' });
     await share.share({ title: filename, url: res.uri, dialogTitle: 'Guardar o enviar ' + filename });
     return 'shared';
   }
-  const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([text], { type: binary ? mime : mime + ';charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   return 'downloaded';

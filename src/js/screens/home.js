@@ -51,6 +51,7 @@ export function render(root) {
   root.append(h('h2', { class: 'section-title', text: 'Familia y profesionales' }),
     h('div', { class: 'tiles' },
       tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
+      tile('class', '🏫', 'Panel de clase', 'Crea aulas y sigue a tus alumnos', 'var(--green)'),
       tile('profiles', '👥', 'Perfiles', store.meta.profiles.length + ' en este dispositivo', 'var(--blue)'),
       tile('settings', '⚙️', 'Ajustes', 'Accesibilidad, voz, PIN y copias', 'var(--muted)')),
     !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : null);
