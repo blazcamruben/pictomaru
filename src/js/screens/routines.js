@@ -5,6 +5,9 @@ import { pictoImage } from '../core/picto.js';
 import { pictoEditor } from '../core/editor.js';
 import { keepAwake, vibrate } from '../core/native.js';
 import { requestRole, go } from '../main.js';
+import { auth } from '../core/auth.js';
+import { classRoutines } from '../data/defaults.js';
+import { normRoutine } from '../core/validate.js';
 
 export function render(root, [mode, id]) {
   const d = store.data;
@@ -28,6 +31,29 @@ export function render(root, [mode, id]) {
         h('button', { type: 'button', class: 'btn', text: '✏️ Editar', onclick: async () => { if (await requestRole('edit-content')) go('routines/edit/' + r.id); } }))));
   }
   root.append(grid);
+  if (auth.role !== 'usuario') root.append(templates(d));
+}
+// Plantillas de clase: solo las ven los adultos; añadirlas no cambia nada de lo que ya hay.
+let tplOpen = false;
+function templates(d) {
+  const list = classRoutines(), has = t => d.routines.some(r => r.id === t.id || r.shared === t.id);
+  const box = h('details', { class: 'card', style: { marginTop: '18px' }, ontoggle: e => { tplOpen = e.target.open; } });
+  box.open = tplOpen;
+  const add = async ts => {
+    if (!(await requestRole('edit-content'))) return 0;
+    let n = 0;
+    for (const t of ts) { if (has(t)) continue; if (d.routines.length >= 60) { toast('Máximo de 60 rutinas.', 'warn'); break; } d.routines.push(normRoutine(t)); n++; }
+    store.save(); if (n) store.emit(); toast(n ? (n === 1 ? 'Rutina añadida.' : n + ' rutinas añadidas.') + ' Puedes repartirlas al aula desde el Panel de clase.' : 'Ya estaban añadidas.');
+    return n;
+  };
+  box.append(h('summary', { style: { fontWeight: 700, cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }, text: '🏫 Plantillas de rutinas de clase (' + list.length + ')' }),
+    h('p', { class: 'muted', text: 'Rutinas del colegio con pictogramas y tiempos. Añádelas y cámbialas como quieras.' }),
+    h('div', { class: 'row', style: { marginBottom: '10px' } }, h('button', { type: 'button', class: 'btn primary', text: '➕ Añadir todas', onclick: () => add(list) })),
+    h('div', { class: 'stack' }, list.map(t => h('div', { class: 'list-item' },
+      h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: t.emoji }),
+      h('div', { class: 'grow' }, h('strong', { text: t.name }), h('div', { class: 'muted', text: t.steps.map(s => s.text).join(' → ') })),
+      has(t) ? h('span', { class: 'badge ok', text: '✔ Añadida' }) : h('button', { type: 'button', class: 'btn small', text: '➕ Añadir', 'aria-label': 'Añadir ' + t.name, onclick: () => add([t]) })))));
+  return box;
 }
 
 function play(root, r) {

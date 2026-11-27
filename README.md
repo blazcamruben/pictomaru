@@ -20,7 +20,7 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 |---|---|
 | 💬 Comunicar | **Vocabulario núcleo en posiciones fijas** (primera página y barra fija en todas las categorías), **colores Fitzgerald** por tipo de palabra, **lenguaje progresivo** por niveles sin mover posiciones, **conjugación básica** (yo + querer → «yo quiero»), **modo modelado** para el adulto, **escenas visuales** con zonas táctiles, **práctica de frases** con el tablero real; tablero de pictogramas ARASAAC por categorías y **por situaciones** (médico, clase, tienda, parque, comer fuera), frase con voz, sugerencias según el uso, frases favoritas, **buscador**, **teclado para escribir con predicción**, **respuesta rápida Sí/No**, compartir, modo sencillo, **tablero imprimible en papel**, editor (ARASAAC, fotos propias, emoji, mensajes grabados con tu voz) |
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
-| 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor |
+| 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor; **9 plantillas de rutinas de clase** (asamblea, recreo, comedor, simulacro…) |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
 | 🧩 Juegos | Memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones); 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
 | 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |

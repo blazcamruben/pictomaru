@@ -55,6 +55,8 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 
 **▶ Empezar** muestra un paso cada vez, lo dice en voz alta y, si tiene tiempo asignado, ofrece un temporizador. Al terminar se gana una estrella y queda registrado. **✏️ Editar** permite añadir, ordenar y modificar pasos.
 
+**Plantillas de clase (adultos):** al final de «Rutinas», «🏫 Plantillas de rutinas de clase» ofrece 9 rutinas del colegio (llegar a clase, asamblea, trabajar en la mesa, baño, recreo, comedor, cambiar de actividad, irme a casa y simulacro). «➕ Añadir» o «➕ Añadir todas»; después se pueden editar y repartir al aula desde el Panel de clase. La persona usuaria no ve las plantillas.
+
 ## ⏳ Temporizador
 
 Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y pulsa **Empezar**. El anillo pasa de verde a amarillo y rojo; al terminar avisa con voz y vibración.

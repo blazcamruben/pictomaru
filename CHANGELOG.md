@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.8.0 (27/11/2026)
+- **Plantillas de rutinas de clase** (9): llegar a clase, asamblea, trabajar en la mesa, ir al baño en el cole, recreo, comedor, cambiar de actividad, irme a casa y simulacro de evacuación, con pictogramas y tiempos. Las ven solo los adultos en «Rutinas»; se añaden de una en una o todas, sin duplicarse, y se reparten al aula desde el Panel de clase.
+
 ## 1.7.0 (27/11/2026)
 - **Cuaderno casa‑colegio («Hoy he…»)**: cada día reúne con pictogramas lo que ha hecho la persona (agenda, rutinas, historias, juegos, frases y emociones). Botón «Contar mi día» con voz, **nota del colegio** (queda firmada con el rol) y **mensaje de casa**. Se comparte como **imagen con los pictogramas** o PDF, generados en el dispositivo. Se puede ver cualquier día anterior y abrir el cuaderno de cada alumno desde el panel de clase.
 - **Repartir al aula**: una rutina, historia social, actividad de la agenda o categoría del tablero se copia de una vez a todos los alumnos del aula, con sus fotos y audios. Si se vuelve a repartir, se actualiza en lugar de duplicarse.

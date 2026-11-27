@@ -840,6 +840,27 @@ async def main():
             return ok, f'pictogramas={n}, voz="{said[:90]}", nota="{note[:60]}", PNG={len(png)} B, PDF={pdf[:5]!r}, reparto="{t1}"/"{t2}", copias en Leo={cnt} de {total} historias, título igual={same}, cuaderno de otro alumno="{leo_title}", errores={errs7[:2]}'
         await step('Cuaderno casa-colegio (pictogramas, voz, nota, imagen y PDF) y repartir al aula sin duplicar', t_diary())
 
+        async def t_class_routines():
+            c8, p8 = await new_page(browser)
+            CURRENT['page'] = p8
+            await go(p8, 'routines')
+            hidden_for_user = await p8.locator('summary', has_text='Plantillas de rutinas de clase').count() == 0
+            await go(p8, 'profiles'); await p8.get_by_role('button', name='➕ Nuevo perfil').click(); await unlock_family_no_pin(p8)
+            await p8.get_by_role('button', name='Cancelar').click()
+            await go(p8, 'routines')
+            await p8.locator('summary', has_text='Plantillas de rutinas de clase').click()
+            await p8.get_by_role('button', name='Añadir Recreo').click(); await p8.wait_for_timeout(400)
+            badge = await p8.locator('.list-item', has_text='Recreo').locator('.badge').count()
+            await p8.get_by_role('button', name='➕ Añadir todas').click(); await p8.wait_for_timeout(400)
+            n = await p8.evaluate("import('./js/core/store.js').then(({store})=>store.data.routines.length)")
+            await p8.locator('.card', has_text='Recreo').get_by_role('link', name='▶ Empezar').first.click(); await p8.wait_for_timeout(300)
+            step = await p8.locator('.step-text').first.inner_text()
+            await shot(p8, '16-rutina-recreo')
+            errs8 = [e for e in p8.errors if 'ServiceWorker' not in e]
+            await c8.close(); CURRENT['page'] = page
+            return hidden_for_user and badge == 1 and n == 12 and 'fila' in step and not errs8, f'oculto al usuario={hidden_for_user}, Recreo añadida={badge == 1}, rutinas tras añadir todas={n}, primer paso="{step}", errores={errs8[:2]}'
+        await step('Plantillas de rutinas de clase: ocultas al usuario, añadir una y todas sin duplicar', t_class_routines())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()
