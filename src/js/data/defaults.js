@@ -244,6 +244,29 @@ export function defaultRoutines() {
       { text: 'Apagar la luz', emoji: '💡', kw: 'apagar la luz', seconds: 0 }] }
   ];
 }
+// Plantillas de rutinas para el colegio: el profesorado las añade con un toque y las reparte al aula.
+export function classRoutines() {
+  return [
+    { id: 'rc-llegar', name: 'Llegar a clase', emoji: '🎒', steps: [
+      { text: 'Saludar', emoji: '👋', kw: 'saludar', seconds: 0 }, { text: 'Colgar la mochila', emoji: '🎒', kw: 'mochila', seconds: 0 }, { text: 'Colgar el abrigo', emoji: '🧥', kw: 'abrigo', seconds: 0 }, { text: 'Dejar la agenda en la bandeja', emoji: '📒', kw: 'agenda', seconds: 0 }, { text: 'Sentarme en mi sitio', emoji: '🪑', kw: 'sentarse', seconds: 0 }] },
+    { id: 'rc-asamblea', name: 'Asamblea', emoji: '🗓️', steps: [
+      { text: 'Sentarme en el corro', emoji: '⭕', kw: 'sentarse', seconds: 0 }, { text: 'Decir qué día es', emoji: '📅', kw: 'calendario', seconds: 0 }, { text: 'Mirar qué tiempo hace', emoji: '🌤️', kw: 'tiempo atmosférico', seconds: 0 }, { text: 'Ver quién ha venido', emoji: '🙋', kw: 'compañeros', seconds: 0 }, { text: 'Ver qué vamos a hacer hoy', emoji: '📋', kw: 'agenda', seconds: 0 }] },
+    { id: 'rc-mesa', name: 'Trabajar en la mesa', emoji: '✏️', steps: [
+      { text: 'Sacar el material', emoji: '🖍️', kw: 'material escolar', seconds: 0 }, { text: 'Hacer la tarea', emoji: '✏️', kw: 'escribir', seconds: 600 }, { text: 'Levantar la mano si necesito ayuda', emoji: '✋', kw: 'levantar la mano', seconds: 0 }, { text: 'Terminar', emoji: '✅', kw: 'terminar', seconds: 0 }, { text: 'Guardar el material', emoji: '🗃️', kw: 'guardar', seconds: 0 }] },
+    { id: 'rc-bano', name: 'Ir al baño en el cole', emoji: '🚽', steps: [
+      { text: 'Pedir permiso', emoji: '🙋', kw: 'pedir permiso', seconds: 0 }, { text: 'Ir al baño', emoji: '🚽', kw: 'váter', seconds: 0 }, { text: 'Tirar de la cadena', emoji: '💦', kw: 'tirar de la cadena', seconds: 0 }, { text: 'Lavarme las manos', emoji: '🧼', kw: 'lavarse las manos', seconds: 0 }, { text: 'Volver a clase', emoji: '🏫', kw: 'clase', seconds: 0 }] },
+    { id: 'rc-recreo', name: 'Recreo', emoji: '🌳', steps: [
+      { text: 'Ponerme en la fila', emoji: '🧍', kw: 'fila', seconds: 0 }, { text: 'Salir al patio', emoji: '🌳', kw: 'patio', seconds: 0 }, { text: 'Jugar', emoji: '⚽', kw: 'jugar', seconds: 1500 }, { text: 'Suena el timbre', emoji: '🔔', kw: 'timbre', seconds: 0 }, { text: 'Volver a la fila', emoji: '🧍', kw: 'fila', seconds: 0 }] },
+    { id: 'rc-comedor', name: 'Comedor', emoji: '🍽️', steps: [
+      { text: 'Lavarme las manos', emoji: '🧼', kw: 'lavarse las manos', seconds: 0 }, { text: 'Coger la bandeja', emoji: '🍱', kw: 'bandeja', seconds: 0 }, { text: 'Comer sentado', emoji: '🍽️', kw: 'comer', seconds: 1200 }, { text: 'Recoger la bandeja', emoji: '🧽', kw: 'recoger', seconds: 0 }, { text: 'Salir del comedor', emoji: '🚪', kw: 'salir', seconds: 0 }] },
+    { id: 'rc-cambio', name: 'Cambiar de actividad', emoji: '🔄', steps: [
+      { text: 'Quedan 2 minutos', emoji: '⏳', kw: 'reloj', seconds: 120 }, { text: 'Terminar lo que hago', emoji: '✅', kw: 'terminar', seconds: 0 }, { text: 'Recoger', emoji: '🧺', kw: 'recoger', seconds: 0 }, { text: 'Mirar qué toca ahora en la agenda', emoji: '📋', kw: 'agenda', seconds: 0 }] },
+    { id: 'rc-casa', name: 'Irme a casa', emoji: '🏠', steps: [
+      { text: 'Recoger mis cosas', emoji: '🧺', kw: 'recoger', seconds: 0 }, { text: 'Ponerme el abrigo', emoji: '🧥', kw: 'abrigo', seconds: 0 }, { text: 'Coger la mochila', emoji: '🎒', kw: 'mochila', seconds: 0 }, { text: 'Despedirme', emoji: '👋', kw: 'adiós', seconds: 0 }, { text: 'Esperar a mi familia', emoji: '👨‍👩‍👧', kw: 'familia', seconds: 0 }] },
+    { id: 'rc-simulacro', name: 'Simulacro de evacuación', emoji: '🚨', steps: [
+      { text: 'Dejar todo como está', emoji: '✋', kw: 'parar', seconds: 0 }, { text: 'Ponerme en la fila', emoji: '🧍', kw: 'fila', seconds: 0 }, { text: 'Seguir al profe', emoji: '🧑‍🏫', kw: 'profesor', seconds: 0 }, { text: 'Salir sin correr', emoji: '🚶', kw: 'andar', seconds: 0 }, { text: 'Esperar en el punto de encuentro', emoji: '📍', kw: 'punto de encuentro', seconds: 0 }] }
+  ];
+}
 export function defaultAgenda() {
   const all = [0, 1, 2, 3, 4, 5, 6], week = [1, 2, 3, 4, 5];
   return [

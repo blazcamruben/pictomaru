@@ -32,3 +32,11 @@ test('cuaderno: notas normalizadas y contenido repartido conserva su origen', ()
   assert.equal(d.routines[0].shared, 'orig-1');
   assert.deepEqual(diaryEntries(normProfileData({}), key), []);
 });
+import { classRoutines } from '../../src/js/data/defaults.js';
+import { normRoutine } from '../../src/js/core/validate.js';
+test('plantillas de clase: 9 rutinas válidas, ids únicos y sin perder pasos al normalizar', () => {
+  const r = classRoutines();
+  assert.equal(r.length, 9);
+  assert.equal(new Set(r.map(x => x.id)).size, 9);
+  for (const t of r) { const n = normRoutine(t); assert.equal(n.id, t.id); assert.equal(n.steps.length, t.steps.length); assert.ok(n.steps.length >= 4); }
+});
