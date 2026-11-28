@@ -1,7 +1,8 @@
 # Cambios
 
 ## 1.10.1 (28/11/2026)
-- **Nueva clave de firma privada** del proyecto (guardada solo en los secretos de GitHub y en poder de la responsable del proyecto). Las versiones anteriores estaban firmadas con una clave de pruebas pública. **Esta versión no se instala encima de las anteriores**: haz una copia de seguridad (Ajustes → Copias), desinstala PICTOMARU, instala la 1.10.1 y restaura la copia. A partir de aquí, las actualizaciones vuelven a instalarse encima.
+- **Nueva clave de firma privada** del proyecto (solo en los secretos de GitHub y en poder de la responsable). Las versiones anteriores estaban firmadas con una clave de pruebas pública.
+- **Rotación de clave (APK Signature Scheme v3)**: la APK lleva la prueba de que la clave nueva sustituye a la antigua, así que **se instala encima de las versiones anteriores sin desinstalar ni perder datos**. En Android 9 o superior, la clave antigua deja de poder publicar actualizaciones; en Android 6-8 el sistema solo entiende la firma antigua.
 - Las APK de pruebas también se firman con la clave privada cuando está disponible.
 
 ## 1.10.0 (28/11/2026)

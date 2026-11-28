@@ -77,9 +77,14 @@ jobs:
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Nombrar APK
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/PICTOMARU-pruebas-debug-${{ github.run_number }}.apk
+          if [ -n "${PICTOMARU_KEYSTORE_FILE:-}" ]; then bash scripts/sign-rotated.sh dist/PICTOMARU-pruebas-debug-${{ github.run_number }}.apk | tee -a $GITHUB_STEP_SUMMARY; fi
           echo "### APK de depuración" >> $GITHUB_STEP_SUMMARY
           ls -la dist >> $GITHUB_STEP_SUMMARY
       - name: Inspeccionar APK (paquete, versión, permisos, contenido)

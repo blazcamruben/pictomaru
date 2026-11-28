@@ -72,6 +72,10 @@ jobs:
           if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
           else ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace; fi
       - name: Reunir archivos
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
           mkdir -p dist
           V=$(node -p "require('./package.json').version")
@@ -79,6 +83,8 @@ jobs:
           if [ "$SIGNED" = "si" ]; then
             cp android/app/build/outputs/apk/release/*.apk "dist/PICTOMARU-$V-instalable.apk"
             cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-google-play.aab"
+            # Firma con rotación desde la clave de pruebas: las instalaciones anteriores actualizan sin desinstalar.
+            bash scripts/sign-rotated.sh "dist/PICTOMARU-$V-instalable.apk" | tee -a $GITHUB_STEP_SUMMARY
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk "dist/PICTOMARU-$V-instalable.apk"
             cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-SIN-FIRMAR.aab"
