@@ -31,11 +31,20 @@ gradle = gradle.replace(/versionCode \d+/, 'versionCode ' + versionCode).replace
 if (!gradle.includes('signingConfigs')) {
   gradle = gradle.replace(/buildTypes \{/, `signingConfigs {
         debug {
-            // Clave de depuración fija del repositorio: las APK de pruebas de cualquier compilación se actualizan entre sí.
-            storeFile file("../../resources/android/debug.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
+            // Si hay clave privada del proyecto (secretos de GitHub), también las APK de pruebas se firman con ella y se
+            // pueden instalar encima de las versiones publicadas. Si no (copias del repositorio), clave de depuración pública.
+            def pks = System.getenv("PICTOMARU_KEYSTORE_FILE")
+            if (pks) {
+                storeFile file(pks)
+                storePassword System.getenv("PICTOMARU_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("PICTOMARU_KEY_ALIAS")
+                keyPassword System.getenv("PICTOMARU_KEY_PASSWORD")
+            } else {
+                storeFile file("../../resources/android/debug.keystore")
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
         }
         release {
             def ks = System.getenv("PICTOMARU_KEYSTORE_FILE")

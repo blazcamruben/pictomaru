@@ -44,3 +44,11 @@ Nunca subas el `.jks` ni las contraseñas al repositorio (`.gitignore` ya excluy
 - Licencia ARASAAC CC BY-NC-SA: distribución **no comercial** y con atribución (ya incluida en la app).
 - Probar en al menos una tablet y un móvil reales (ver checklist en INFORME_PRUEBAS.md).
 - Si va dirigida a menores en Google Play, revisar la política de Familias.
+
+
+## Clave de firma (desde 1.10.1)
+
+- La app se firma con una **clave privada** (`pictomaru-release.jks`, alias `pictomaru`, RSA 4096, válida hasta 2054). No está en el repositorio: va en los secretos de GitHub `PICTOMARU_KEYSTORE_BASE64`, `PICTOMARU_KEYSTORE_PASSWORD`, `PICTOMARU_KEY_ALIAS` y `PICTOMARU_KEY_PASSWORD` (Settings → Secrets and variables → Actions).
+- **Guarda una copia del archivo y de la contraseña fuera de GitHub.** Si se pierde, ninguna versión futura podrá instalarse encima de las tablets que ya la tengan, ni actualizarse en Google Play.
+- `resources/android/debug.keystore` es una clave de pruebas pública: solo se usa si faltan los secretos (por ejemplo, en una copia del repositorio). Las APK firmadas con ella no se instalan encima de las oficiales.
+- Cambio de clave (1.10.0 → 1.10.1): copia de seguridad → desinstalar → instalar → restaurar. La prueba de actualización en emulador detecta el cambio de firma y se omite en esa versión.

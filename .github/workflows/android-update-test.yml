@@ -24,11 +24,20 @@ jobs:
           [ -n "$OLDT" ] || { echo "Hace falta al menos dos versiones publicadas"; exit 1; }
           gh release download "$OLDT" -p '*instalable.apk' -D old
           gh release download "$NEWT" -p '*instalable.apk' -D new
+      - name: Comparar firmas
+        run: |
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          A=$($AS verify --print-certs old/*.apk | grep -m1 'SHA-256'); B=$($AS verify --print-certs new/*.apk | grep -m1 'SHA-256')
+          echo "Firma anterior: $A" | tee -a $GITHUB_STEP_SUMMARY; echo "Firma nueva: $B" | tee -a $GITHUB_STEP_SUMMARY
+          if [ "$A" = "$B" ]; then echo "MISMA=si" >> $GITHUB_ENV
+          else echo "MISMA=no" >> $GITHUB_ENV; echo "**Cambio de clave de firma**: esta versión no se puede instalar encima de la anterior (hay que desinstalar y restaurar una copia). Se omite la prueba de actualización." | tee -a $GITHUB_STEP_SUMMARY; fi
       - name: Habilitar KVM
+        if: env.MISMA == 'si'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Actualizar en emulador (Android 12)
+        if: env.MISMA == 'si'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 31

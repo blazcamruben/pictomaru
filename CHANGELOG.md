@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.10.1 (28/11/2026)
+- **Nueva clave de firma privada** del proyecto (guardada solo en los secretos de GitHub y en poder de la responsable del proyecto). Las versiones anteriores estaban firmadas con una clave de pruebas pública. **Esta versión no se instala encima de las anteriores**: haz una copia de seguridad (Ajustes → Copias), desinstala PICTOMARU, instala la 1.10.1 y restaura la copia. A partir de aquí, las actualizaciones vuelven a instalarse encima.
+- Las APK de pruebas también se firman con la clave privada cuando está disponible.
+
 ## 1.10.0 (28/11/2026)
 - **Pasar a otra tablet** sin internet: archivo de **materiales** (rutinas, historias, actividades de agenda y categorías, con sus fotos y audios; al recibirlo otra vez se actualiza sin duplicar) y archivo de **alumnos** completos, siempre cifrado con contraseña (solo rol familia).
 - **Juegos de lectura y escritura**: «Leer» (palabra → dibujo, dibujo → palabra, formar la palabra con sílabas y con letras) y «Mi nombre» (escribir el nombre con letras, con modelo en los primeros niveles). Se adaptan solos y usan pistas tras dos intentos.

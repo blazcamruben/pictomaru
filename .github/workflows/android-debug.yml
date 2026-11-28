@@ -58,8 +58,23 @@ jobs:
           npx cap add android
           node scripts/patch-android.mjs
           npx cap sync android
+      - name: Clave de firma privada (si está configurada)
+        env:
+          KEYSTORE_B64: ${{ secrets.PICTOMARU_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pictomaru.jks"
+            echo "PICTOMARU_KEYSTORE_FILE=$RUNNER_TEMP/pictomaru.jks" >> $GITHUB_ENV
+            echo "Firma: clave privada del proyecto" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "Firma: clave de depuración pública del repositorio (sin secretos)" >> $GITHUB_STEP_SUMMARY
+          fi
       - name: Compilar APK de depuración
         working-directory: android
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Nombrar APK
         run: |
