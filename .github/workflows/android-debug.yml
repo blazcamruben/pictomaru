@@ -85,8 +85,21 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/PICTOMARU-pruebas-debug-${{ github.run_number }}.apk
           if [ -n "${PICTOMARU_KEYSTORE_FILE:-}" ]; then bash scripts/sign-rotated.sh dist/PICTOMARU-pruebas-debug-${{ github.run_number }}.apk | tee -a $GITHUB_STEP_SUMMARY; fi
+          # APK para comprobar en el emulador que una versión firmada con rotación se instala encima de la última publicada.
+          # Sin secretos (p. ej. en un PR de otra persona) se usa una clave temporal: se prueba el mecanismo, no la clave real.
+          mkdir -p rot
+          cp dist/PICTOMARU-pruebas-debug-${{ github.run_number }}.apk rot/rotacion.apk
+          if [ -z "${PICTOMARU_KEYSTORE_FILE:-}" ]; then
+            keytool -genkeypair -keystore "$RUNNER_TEMP/temporal.jks" -storetype PKCS12 -alias temporal -keyalg RSA -keysize 2048 -validity 30 -storepass temporal -keypass temporal -dname "CN=Prueba" >/dev/null 2>&1
+            PICTOMARU_KEYSTORE_FILE="$RUNNER_TEMP/temporal.jks" PICTOMARU_KEYSTORE_PASSWORD=temporal PICTOMARU_KEY_PASSWORD=temporal PICTOMARU_KEY_ALIAS=temporal bash scripts/sign-rotated.sh rot/rotacion.apk
+          fi
           echo "### APK de depuración" >> $GITHUB_STEP_SUMMARY
           ls -la dist >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PICTOMARU-apk-rotacion
+          path: rot/rotacion.apk
+          retention-days: 7
       - name: Inspeccionar APK (paquete, versión, permisos, contenido)
         run: |
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
@@ -124,6 +137,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: PICTOMARU-apk-debug, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: PICTOMARU-apk-rotacion, path: rot }
+      - name: Descargar la última versión publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old
+          T=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+          gh release download "$T" -p '*instalable.apk' -D old && echo "Versión publicada para la prueba de actualización: $T" >> $GITHUB_STEP_SUMMARY
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -139,7 +161,10 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: bash tests/android/smoke.sh dist
+          script: |
+            bash tests/android/smoke.sh dist
+            adb uninstall es.pictomaru.app >/dev/null 2>&1 || true
+            bash tests/android/update.sh "$(ls old/*.apk)" rot/rotacion.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
