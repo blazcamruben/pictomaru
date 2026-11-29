@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.10.3 (29/11/2026)
+- **Voz más robusta en tablets reales**: si la voz es-ES no está instalada se usa la variante disponible (es-US, es…); reintentos automáticos cuando el motor de voz tarda en arrancar o la voz elegida ya no existe.
+- **Ajustes → Voz**: diagnóstico (motor, idioma que se usará, idiomas instalados) y botón **«Instalar voces»**, que abre la descarga de voces de Android. Mensajes de ayuda más claros (volumen multimedia, motor de voz de Google).
+
 ## 1.10.2 (29/11/2026)
 - **Enlace de descarga directa** que siempre baja la última versión: https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk
 - La publicación ya no incluye el archivo `.idsig`, que no sirve para instalar.

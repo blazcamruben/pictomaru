@@ -25,6 +25,8 @@ check('Plataforma nativa Capacitor', 'window.Capacitor?.isNativePlatform?.() ===
 check('Motor de voz de la app', "import('./js/core/speech.js').then(m=>m.speech.engine)", lambda v: v == 'native')
 check('Idiomas del motor de voz incluyen español', "Capacitor.Plugins.TextToSpeech.getSupportedLanguages().then(r=>r.languages.filter(l=>/^es/i.test(l)).slice(0,5))", lambda v: isinstance(v, list) and len(v) > 0)
 check('Decir una frase con la voz nativa', "Capacitor.Plugins.TextToSpeech.speak({text:'Hola, soy PICTOMARU',lang:'es-ES',rate:1}).then(()=>true)")
+check('Voz de la app: diagnóstico elige idioma español', "import('./js/core/speech.js').then(m=>m.speech.diagnose({lang:'es'})).then(r=>r.using)", lambda v: isinstance(v, str) and v.lower().startswith('es'))
+check('Voz de la app: speech.speak devuelve éxito', "import('./js/core/speech.js').then(m=>m.speech.speak('Probando la voz de la aplicación',{})).then(r=>r===true)")
 check('Comunicador: tocar «Sí» y «No» añade 2 pictogramas a la frase',
       f"(async()=>{{location.hash='#/communicate'; await {sleep(1500)}; const b=[...document.querySelectorAll('#board .picto')]; b.find(x=>x.textContent.trim()==='Sí').click(); await {sleep(400)}; b.find(x=>x.textContent.trim()==='No').click(); await {sleep(400)}; return document.querySelectorAll('.sentence .sword').length}})()", lambda v: v == 2)
 check('Imágenes ARASAAC cargadas en el tablero', "(()=>{const i=[...document.querySelectorAll('#board .picto img')];return i.length>0&&i.every(x=>x.complete&&x.naturalWidth>0)?i.length:0})()", lambda v: isinstance(v, int) and v > 0)
