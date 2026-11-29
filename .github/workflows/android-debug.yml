@@ -21,6 +21,7 @@ jobs:
         run: npm run check
       - name: Pruebas unitarias
         run: npm test
+      - uses: ./.github/actions/espeak
       - name: Preparar www (con pictogramas ARASAAC)
         run: npm run android:prepare
       - name: Pruebas de extremo a extremo (Chrome)
@@ -52,6 +53,7 @@ jobs:
       # ubuntu-latest ya incluye Android SDK (ANDROID_HOME). No se usa setup-android: fallaba con el paquete obsoleto "tools".
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
+      - uses: ./.github/actions/espeak
       - name: Preparar proyecto Android
         env:
           PICTOMARU_DEBUG_BUILD: '1'

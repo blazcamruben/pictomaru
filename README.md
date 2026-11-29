@@ -68,6 +68,10 @@ npm run android:prepare && npm run test:e2e   # pruebas de extremo a extremo en 
 
 ## Créditos y licencias
 
+Código de PICTOMARU: **GNU GPL v3 o posterior** (archivo `LICENSE`). Es software libre: se puede usar, estudiar, compartir y mejorar, y las versiones modificadas que se distribuyan deben seguir siendo libres.
+
+Voz incluida: [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL v3 o posterior), compilado desde su código oficial por `scripts/build-espeak.sh`; se usa cuando la tablet no tiene ninguna voz instalada.
+
 Pictogramas: los símbolos pictográficos utilizados son propiedad del Gobierno de Aragón y han sido creados por Sergio Palao para [ARASAAC](https://arasaac.org), que los distribuye bajo licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Por esta licencia, PICTOMARU no puede usarse con fines comerciales mientras incluya pictogramas ARASAAC.
 
 PICTOMARU es una herramienta de apoyo; no es un producto sanitario ni sustituye la valoración profesional.

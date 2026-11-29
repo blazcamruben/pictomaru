@@ -1,0 +1,19 @@
+name: Voz incluida (eSpeak NG)
+description: Compila (o recupera de la caché) eSpeak NG para el WebView en src/vendor/espeak
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: src/vendor/espeak
+        key: espeak-ng-ee9fa7c-es-ca-eu-en-v1-${{ hashFiles('scripts/build-espeak.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: mymindstorm/setup-emsdk@v14
+      with:
+        version: 3.1.45
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/build-espeak.sh
+    - shell: bash
+      run: ls -la src/vendor/espeak && du -sh src/vendor/espeak

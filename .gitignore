@@ -11,3 +11,4 @@ tests/e2e/resultados/
 !.env.example
 # Clave de DEPURACIÓN compartida (pública a propósito: permite actualizar la APK de pruebas sin desinstalar)
 !resources/android/debug.keystore
+src/vendor/espeak/

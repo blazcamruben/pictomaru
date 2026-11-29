@@ -38,7 +38,8 @@ async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome
     page.on('pageerror', lambda e: page.errors.append(str(e)))
     page.on('console', lambda m: page.errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
     # Sin voz en el entorno de pruebas: se registra lo que se habría dicho.
-    await ctx.add_init_script("window.__spoken=[];window.speechSynthesis&&(speechSynthesis.speak=u=>__spoken.push(u.text));")
+    # Se registra lo que la app manda decir (evento de la app), sea cual sea el motor de voz (navegador o voz incluida).
+    await ctx.add_init_script("window.__spoken=[];document.addEventListener('pictomaru:spoken',e=>{const t=e.detail&&e.detail.text;if(t&&!t.startsWith('🎙️'))__spoken.push(t)});window.speechSynthesis&&(speechSynthesis.speak=()=>{});")
     await page.goto(BASE)
     await page.wait_for_selector('#main[data-screen]', timeout=10000)
     await page.wait_for_timeout(300)
@@ -204,6 +205,18 @@ async def main():
             ok = 'Català' in t and 'veu' in test_voice and said == 'jo voler' and st == 'ca|querer' and back == 'Querer' and not errsl
             return ok, f'"{t}", prueba de voz="{test_voice}", frase="{said}" (sin conjugar), ajuste={st}, vuelta al español={back}, errores={errsl[:2]}'
         await step('Idiomas: catalán en voz y núcleo (pictogramas iguales) y vuelta al español', t_langs())
+
+        async def t_espeak():
+            have = await page.evaluate("fetch('./vendor/espeak/espeakng.worker.data',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)")
+            if not have:
+                return (not os.environ.get('CI')), 'voz incluida no compilada en este equipo (se compila y prueba en GitHub Actions)'
+            n = await page.evaluate("import('./js/core/espeak.js').then(m=>m.espeakSpeak('Hola, quiero agua, por favor',{play:false}))")
+            n_ca = await page.evaluate("import('./js/core/espeak.js').then(m=>m.espeakSpeak('Bon dia',{lang:'ca',play:false}))")
+            spoke = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.speak('Probando la voz incluida',{voice:'espeak'}))")
+            diag = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.diagnose({voice:'espeak'})).then(r=>r.engine)")
+            ok = n > 20000 and n_ca > 5000 and spoke is True and 'incluida' in diag
+            return ok, f'muestras español={n} (~{n/22050:.1f} s), catalán={n_ca}, speak con voz incluida={spoke}, diagnóstico="{diag}"'
+        await step('Voz incluida (eSpeak NG): genera audio en español y catalán sin voces del sistema', t_espeak())
 
         async def t_modeling():
             await page.get_by_role('button', name='🧑‍🏫 Modelar').click()
