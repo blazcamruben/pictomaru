@@ -22,7 +22,7 @@ async function load() {
   if (!loading) loading = (async () => {
     await loadScript(ORT + 'ort.wasm.min.js');
     const ort = window.ort;
-    ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = 1;
+    ort.env.wasm.wasmPaths = new URL(ORT, location.href).href; ort.env.wasm.numThreads = 1;
     cfg = await (await fetch(VOZ + 'voz.onnx.json')).json();
     const model = await (await fetch(VOZ + 'voz.onnx')).arrayBuffer();
     session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
