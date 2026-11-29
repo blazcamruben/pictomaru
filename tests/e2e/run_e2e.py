@@ -222,6 +222,12 @@ async def main():
             have = await page.evaluate("fetch('./vendor/piper/voz.onnx.json',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)")
             if not have:
                 return (not os.environ.get('CI')), 'voz natural no descargada en este equipo (se prepara y prueba en GitHub Actions)'
+            logs = []
+            page.on('console', lambda m: logs.append(m.text) if ('natural' in m.text.lower() or 'worker' in m.text.lower() or 'ort' in m.text.lower()) else None)
+            try:
+                await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola',{play:false}))")
+            except Exception as ex:
+                return False, f'error={str(ex)[:300]} consola={logs[:6]}'
             ipa = await page.evaluate("import('./js/core/espeak.js').then(m=>m.phonemize('Quiero agua','es'))")
             t0 = time.time()
             n = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, quiero agua, por favor.',{play:false}))")
