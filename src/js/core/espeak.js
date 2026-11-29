@@ -3,7 +3,7 @@
 // Los archivos (src/vendor/espeak) se compilan desde el código oficial en la integración continua.
 const BASE = './vendor/espeak/';
 const VOICE = { es: 'es', ca: 'ca', gl: 'es', eu: 'eu', en: 'en' };
-let tts = null, readyP = null, ctx = null, current = null, avail = null;
+let tts = null, readyP = null, ctx = null, current = null, avail = null, workerError = null;
 
 export async function espeakAvailable() {
   if (avail !== null) return avail;
@@ -17,7 +17,7 @@ function load() {
     const t = setTimeout(() => fail(new Error('La voz incluida tarda demasiado en cargar')), 30000);
     const s = document.createElement('script');
     s.src = BASE + 'espeakng.js';
-    s.onload = () => { try { tts = new window.eSpeakNG(BASE + 'espeakng.worker.js', () => { clearTimeout(t); res(tts); }); } catch (e) { clearTimeout(t); fail(e); } };
+    s.onload = () => { try { tts = new window.eSpeakNG(BASE + 'espeakng.worker.js', () => { clearTimeout(t); res(tts); }); tts.worker.addEventListener('error', e => { workerError = e.message || 'error en la voz incluida'; console.warn('Voz incluida:', workerError); }); } catch (e) { clearTimeout(t); fail(e); } };
     s.onerror = () => { clearTimeout(t); fail(new Error('No se encuentra la voz incluida')); };
     document.head.append(s);
   });
@@ -30,13 +30,14 @@ export async function espeakSpeak(text, { lang = 'es', rate = 1, pitch = 1, play
   t.set_rate(Math.max(80, Math.min(450, Math.round(160 * rate))));
   t.set_pitch(Math.max(0, Math.min(99, Math.round(50 * pitch))));
   const chunks = [];
-  await new Promise(res => {
-    let idle = setTimeout(res, 8000);
+  workerError = null;
+  await new Promise((res, rej) => {
+    let idle = setTimeout(() => (workerError ? rej(new Error(workerError)) : res()), 8000);
     t.synthesize(String(text).slice(0, 1000), samples => {
       clearTimeout(idle);
       if (!samples) return res();
       chunks.push(new Float32Array(samples));
-      idle = setTimeout(res, 1200);
+      idle = setTimeout(res, 1500);
     });
   });
   const total = chunks.reduce((a, c) => a + c.length / 2, 0);

@@ -21,7 +21,10 @@ for l in es ca eu en; do cp "build/espeak-ng-data/${l}_dict" "$DATA/"; done
 # 3. Biblioteca con emscripten y trabajador JS
 emcmake cmake -S . -B build-em -DBUILD_SHARED_LIBS=OFF -DUSE_ASYNC=OFF -DUSE_MBROLA=OFF -DUSE_LIBSONIC=OFF -DUSE_LIBPCAUDIO=OFF -DENABLE_TESTS=OFF >/dev/null
 cmake --build build-em --target espeak-ng -j"$(nproc)" >/dev/null
-cd emscripten && emmake make EM_DATA_DIR="$DATA" EM_BUILD_DIR="$WORK/build-em" EM_WEBIDL_BINDER='python3 $(EMSCRIPTEN)/tools/webidl_binder.py' EM_FILE_PACKAGER='python3 $(EMSCRIPTEN)/tools/file_packager.py'
+# Emscripten moderno exige la firma en addFunction (callback int(short*, int, espeak_EVENT*)) y tabla ampliable.
+sed -i "s/addFunction(cb)/addFunction(cb, 'iiii')/" emscripten/post.js
+grep -q "addFunction(cb, 'iiii')" emscripten/post.js
+cd emscripten && emmake make EM_CXXFLAGS="-s ALLOW_TABLE_GROWTH=1 --memory-init-file 0 -s FORCE_FILESYSTEM=1 -s WASM=0 -s ERROR_ON_UNDEFINED_SYMBOLS=0 -s EXPORTED_RUNTIME_METHODS=['addFunction','removeFunction','getValue']" EM_DATA_DIR="$DATA" EM_BUILD_DIR="$WORK/build-em" EM_WEBIDL_BINDER='python3 $(EMSCRIPTEN)/tools/webidl_binder.py' EM_FILE_PACKAGER='python3 $(EMSCRIPTEN)/tools/file_packager.py'
 mkdir -p "$OUT"
 cp js/espeakng.js js/espeakng.worker.js js/espeakng.worker.data "$OUT/"
 cp "$WORK/COPYING" "$OUT/COPYING"
