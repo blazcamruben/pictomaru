@@ -4,6 +4,9 @@
 
 Todo funciona en el propio dispositivo, sin cuentas ni servidores. Los datos de cada persona se guardan por separado.
 
+
+**📲 Descargar la app (Android 6 o superior):** https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk — siempre la última versión.
+
 ## Descargar la APK
 
 | Qué | Dónde |

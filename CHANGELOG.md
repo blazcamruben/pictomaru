@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.10.2 (29/11/2026)
+- **Enlace de descarga directa** que siempre baja la última versión: https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk
+- La publicación ya no incluye el archivo `.idsig`, que no sirve para instalar.
+
 ## 1.10.1 (28/11/2026)
 - **Nueva clave de firma privada** del proyecto (solo en los secretos de GitHub y en poder de la responsable). Las versiones anteriores estaban firmadas con una clave de pruebas pública.
 - **Rotación de clave (APK Signature Scheme v3)**: la APK lleva la prueba de que la clave nueva sustituye a la antigua, así que **se instala encima de las versiones anteriores sin desinstalar ni perder datos**. En Android 9 o superior, la clave antigua deja de poder publicar actualizaciones; en Android 6-8 el sistema solo entiende la firma antigua.
