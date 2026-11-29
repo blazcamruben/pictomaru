@@ -4,7 +4,7 @@ import json, sys, time, urllib.request, websocket
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 9222
 targets = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'))
 page = next(t for t in targets if t.get('type') == 'page')
-ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60)
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=240)
 mid = 0
 def ev(expr):
     global mid; mid += 1
@@ -42,6 +42,7 @@ check('Copia cifrada (WebCrypto AES-GCM) en el WebView', "import('./js/core/cryp
 check('Asistente de primer uso se muestra', f"(async()=>{{location.hash='#/welcome'; await {sleep(1000)}; return document.querySelector('main h1')?.textContent}})()", lambda v: v == 'Bienvenido a PICTOMARU')
 check('Comunicador: teclado y predicción', f"(async()=>{{location.hash='#/communicate'; await {sleep(1200)}; document.querySelector('.quickbar .btn').click(); const t=document.querySelector('textarea'); t.value='quie'; t.dispatchEvent(new Event('input')); await {sleep(300)}; return [...document.querySelectorAll('[aria-label=\"Palabras sugeridas\"] .chip')].map(c=>c.textContent)}})()", lambda v: isinstance(v, list) and 'quiero' in v)
 check('Voz incluida (eSpeak) genera audio en el WebView de Android', "import('./js/core/espeak.js').then(m=>m.espeakSpeak('Hola, soy PICTOMARU',{play:false}))", lambda v: isinstance(v, (int, float)) and v > 10000)
+check('Voz natural con IA (Piper) genera audio en el WebView de Android', "import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, soy PICTOMARU',{play:false}))", lambda v: isinstance(v, (int, float)) and v > 11025)
 check('Complemento de actualización: permiso para instalar', "Capacitor.Plugins.ApkInstaller.canInstall().then(r=>r.allowed)")
 check('Complemento de actualización: rechaza direcciones que no son de PICTOMARU', "Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:'https://example.com/x.apk'}).then(()=>'aceptada',e=>'rechazada')", lambda v: v == 'rechazada')
 check('Complemento de actualización: descarga la versión publicada y abre el instalador', "fetch('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest').then(r=>r.json()).then(j=>j.assets.find(a=>/instalable\\.apk$/.test(a.name)).browser_download_url).then(u=>Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:u})).then(r=>r.bytes>1000000)")

@@ -6,6 +6,7 @@ import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { LANGS, translateCore } from '../data/languages.js';
 import { espeakAvailable } from '../core/espeak.js';
+import { piperSpeakers, piperAvailable } from '../core/piper.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 import { checkUpdate, installUpdate } from '../core/updates.js';
 import { vault } from '../core/vault.js';
@@ -61,7 +62,7 @@ export function render(root) {
     } });
     const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
     speech.diagnose(s).then(r => { voiceDiag.textContent = r.included ? r.engine : r.engine + ' · ' + (r.using ? 'usará ' + r.using + (r.voice && !s.voice ? ' · voz predeterminada: ' + r.voice : '') : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
-    speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz incluida en PICTOMARU (eSpeak, sin instalar nada)' })); voiceSel.value = s.voice; });
+    speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await piperAvailable()) for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA (incluida, sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz robótica incluida (eSpeak)' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),
       h('p', { class: 'muted', text: 'Motor de voz: ' + ({ native: 'voz del sistema Android', web: 'voz del navegador', none: 'no disponible' })[speech.engine] }),
@@ -246,7 +247,7 @@ export function render(root) {
       h('div', { class: 'row' }, upBtn), upMsg, autoT));
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'PICTOMARU ' + APP_VERSION }), h('p', { text: 'Cada imagen, una voz. Comunicación aumentativa, rutinas, emociones y aprendizaje para todas las edades.' }),
       h('p', { class: 'muted', text: 'Plataforma: ' + (isNative() ? 'Android' : 'navegador') + ' · Voz: ' + speech.engine + ' · Recordatorios del sistema: ' + (notifications.available() ? 'sí' : 'no') + ' · Pictogramas incluidos: ' + bundledCount() })),
-      h('div', { class: 'card stack' }, h('h2', { text: 'Software libre' }), h('p', { text: 'PICTOMARU es software libre con licencia GNU GPL v3 o posterior. Código fuente: https://github.com/blazcamruben/pictomaru. Voz incluida: eSpeak NG (GPL v3 o posterior), https://github.com/espeak-ng/espeak-ng.' })),
+      h('div', { class: 'card stack' }, h('h2', { text: 'Software libre' }), h('p', { text: 'PICTOMARU es software libre con licencia GNU GPL v3 o posterior. Código fuente: https://github.com/blazcamruben/pictomaru. Voz natural incluida: modelo Piper «es_ES-sharvard-medium» (MIT) con grabaciones del corpus Sharvard de la Universidad de Edimburgo (CC BY 3.0) y ONNX Runtime Web (MIT). Voz robótica y fonemas: eSpeak NG (GPL v3 o posterior), https://github.com/espeak-ng/espeak-ng.' })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Pictogramas ARASAAC' }),
         h('p', { text: 'Los símbolos pictográficos utilizados son propiedad del Gobierno de Aragón y han sido creados por Sergio Palao para ARASAAC (https://arasaac.org), que los distribuye bajo Licencia Creative Commons BY-NC-SA 4.0.' })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Privacidad' }),

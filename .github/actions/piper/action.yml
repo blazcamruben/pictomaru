@@ -1,0 +1,17 @@
+name: Voz natural (Piper + ONNX Runtime Web)
+description: Descarga (o recupera de la caché) el modelo de voz y el motor ONNX en src/vendor
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          src/vendor/piper
+          src/vendor/ort
+        key: piper-sharvard-v1.0.0-ort-1.20.1-${{ hashFiles('scripts/fetch-piper.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/fetch-piper.sh
+    - shell: bash
+      run: du -sh src/vendor/piper src/vendor/ort && ls -la src/vendor/ort src/vendor/piper

@@ -22,6 +22,7 @@ jobs:
       - name: Pruebas unitarias
         run: npm test
       - uses: ./.github/actions/espeak
+      - uses: ./.github/actions/piper
       - name: Preparar www (con pictogramas ARASAAC)
         run: npm run android:prepare
       - name: Pruebas de extremo a extremo (Chrome)
@@ -54,6 +55,7 @@ jobs:
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
       - uses: ./.github/actions/espeak
+      - uses: ./.github/actions/piper
       - name: Preparar proyecto Android
         env:
           PICTOMARU_DEBUG_BUILD: '1'

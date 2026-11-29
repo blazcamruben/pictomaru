@@ -45,6 +45,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check && npm test
       - uses: ./.github/actions/espeak
+      - uses: ./.github/actions/piper
       - name: Preparar proyecto Android
         run: |
           npm run android:prepare
