@@ -59,8 +59,10 @@ if [ -n "$SOCK" ]; then
   grep -q "^OK" /tmp/cdp.txt || { log "FALLO: no se pudieron ejecutar las comprobaciones"; fail=1; }
 else log "FALLO: no se encontró el socket de depuración del WebView"; fail=1; fi
 adb exec-out screencap -p > "$OUT/05-tras-comprobaciones.png"
-log "== Ventana tras abrir el instalador: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' ')"
-adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -qi packageinstaller && log "OK: se abre el instalador de Android con la actualización" || { log "FALLO: no se abrió el instalador de Android"; fail=1; }
+# El instalador tarda en tener el foco: se espera hasta 15 s.
+INST=""; for i in $(seq 1 15); do F=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' '); echo "$F" | grep -qi packageinstaller && { INST=$F; break; }; sleep 1; done
+log "== Ventana tras abrir el instalador: ${INST:-$F}"
+[ -n "$INST" ] && log "OK: se abre el instalador de Android con la actualización" || { log "FALLO: no se abrió el instalador de Android"; fail=1; }
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
 adb logcat -d > "$OUT/logcat.txt"
