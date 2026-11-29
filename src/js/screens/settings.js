@@ -52,7 +52,7 @@ export function render(root) {
   function voz() {
     const rate = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.rate, 'aria-label': 'Velocidad de la voz', onchange: e => set('rate', Number(e.target.value)) });
     const pitch = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.pitch, 'aria-label': 'Tono de la voz', onchange: e => set('pitch', Number(e.target.value)) });
-    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Automática: la mejor voz en ' + LANGS[s.lang || 'es'].name }));
+    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: (s.lang || 'es') === 'es' ? 'Automática: castellano de España' : 'Automática: la mejor voz en ' + LANGS[s.lang || 'es'].name }));
     const langSel = select(Object.entries(LANGS).map(([k, v]) => [k, v.name]), s.lang || 'es', { 'aria-label': 'Idioma de comunicación', onchange: async e => {
       const lang = e.target.value; s.voice = ''; set('lang', lang);
       if (await confirmDialog('Idioma: ' + LANGS[lang].name, 'La voz y la búsqueda de pictogramas pasan a ' + LANGS[lang].name + '. ¿Traducir también las palabras del vocabulario núcleo que no hayas cambiado? Tus pictogramas propios no se tocan.', 'Traducir núcleo')) {
