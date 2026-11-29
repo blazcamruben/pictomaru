@@ -14,12 +14,37 @@ await cp(join(root, 'resources', 'android', 'res'), join(app, 'src', 'main', 're
 // 2. Permisos y consultas en AndroidManifest.xml
 const manifestPath = join(app, 'src', 'main', 'AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'];
+const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.REQUEST_INSTALL_PACKAGES'];
 for (const p of perms) if (!manifest.includes(`"${p}"`)) manifest = manifest.replace('</manifest>', `    <uses-permission android:name="${p}" />\n</manifest>`);
 if (!manifest.includes('android.intent.action.TTS_SERVICE')) manifest = manifest.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>');
 // Evitar que Android restaure copias en la nube de datos personales sin control del usuario.
 manifest = manifest.replace(/android:allowBackup="true"/, 'android:allowBackup="false"');
 await writeFile(manifestPath, manifest);
+
+// 2b. Complemento nativo de actualización (ApkInstaller): copia la clase, la registra en MainActivity y se asegura
+// de que el FileProvider de Capacitor comparte la caché (donde se descarga la APK).
+const javaDir = join(app, 'src', 'main', 'java', 'es', 'pictomaru', 'app');
+await cp(join(root, 'resources', 'android', 'java', 'ApkInstallerPlugin.java'), join(javaDir, 'ApkInstallerPlugin.java'));
+const mainPath = join(javaDir, 'MainActivity.java');
+let mainAct = await readFile(mainPath, 'utf8');
+if (!mainAct.includes('ApkInstallerPlugin')) {
+  mainAct = mainAct.replace(/public class MainActivity extends BridgeActivity \{\s*\}/, `public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(ApkInstallerPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}`);
+  if (!mainAct.includes('ApkInstallerPlugin')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
+  await writeFile(mainPath, mainAct);
+}
+const fpPath = join(app, 'src', 'main', 'res', 'xml', 'file_paths.xml');
+let fp = await readFile(fpPath, 'utf8').catch(() => '');
+if (!fp.includes('<cache-path')) {
+  fp = fp ? fp.replace('</paths>', '    <cache-path name="cache" path="." />\n</paths>') : '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <cache-path name="cache" path="." />\n</paths>\n';
+  await writeFile(fpPath, fp);
+}
+if (!manifest.includes('.fileprovider')) { console.error('patch-android: falta el FileProvider de Capacitor en el manifiesto'); process.exit(1); }
 
 // 3. Versión y firma
 const gradlePath = join(app, 'build.gradle');

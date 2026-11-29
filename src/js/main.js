@@ -3,10 +3,10 @@ import { auth, ROLES } from './core/auth.js';
 import { h, $, toast, modal } from './core/ui.js';
 import { loadBundled } from './core/arasaac.js';
 import { speech } from './core/speech.js';
-import { onBackButton, isNative, minimizeApp } from './core/native.js';
+import { onBackButton, isNative, minimizeApp, plugin, hasPlugin } from './core/native.js';
 import { startScanner, stopScanner } from './core/scanner.js';
 import { startInAppReminders, syncReminders } from './screens/agenda.js';
-import { autoCheck } from './core/updates.js';
+import { autoCheck, installUpdate } from './core/updates.js';
 import { db } from './core/db.js';
 import { vault } from './core/vault.js';
 
@@ -241,7 +241,25 @@ async function boot() {
   $('#app-version').textContent = 'v' + APP_VERSION + (isNative() ? ' · Android' : '');
   await route();
   startInAppReminders();
-  autoCheck(() => { if (parseHash().name === 'home') route(); }).catch(() => {});
+  const offerUpdate = async up => {
+    if (parseHash().name === 'home') route();
+    if (offerUpdate.shown === up.version || store.meta.firstRun && !store.meta.onboarded) return;
+    offerUpdate.shown = up.version;
+    const r = await modal('Hay una versión nueva', h('div', { class: 'stack' }, h('p', { text: 'PICTOMARU ' + up.version + ' está disponible (tienes la ' + APP_VERSION + ').' }),
+      h('p', { class: 'muted', text: 'Se descarga y Android te pedirá confirmar la instalación. Los datos se conservan.' })),
+      [{ label: 'Más tarde', value: null }, { label: '⬇️ Actualizar ahora', value: 'ok', kind: 'primary' }]);
+    if (r !== 'ok') return;
+    const bar = h('div', { class: 'toast', role: 'status', style: { position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', zIndex: 9999 }, text: 'Descargando la actualización…' });
+    document.body.append(bar);
+    try {
+      const res = await installUpdate(up.url, pct => { if (pct >= 0) bar.textContent = 'Descargando la actualización… ' + pct + ' %'; });
+      if (res.mode === 'permission') toast('Activa «Permitir de esta fuente» para PICTOMARU, vuelve y pulsa otra vez «Actualizar ahora».', 'warn');
+      offerUpdate.shown = res.mode === 'permission' ? null : offerUpdate.shown;
+    } catch (e) { toast(e.message || 'No se pudo descargar la actualización.', 'error'); offerUpdate.shown = null; }
+    finally { bar.remove(); }
+  };
+  autoCheck(offerUpdate).catch(() => {});
+  if (isNative() && hasPlugin('App')) plugin('App').addListener('resume', () => autoCheck(offerUpdate, { minGapMs: 3600e3 }).catch(() => {}));
   if (isNative()) syncReminders(true);
   if (store.meta.firstRun && !store.meta.onboarded) go('welcome');
   if (store.meta.migratedCount) { toast('Se han recuperado los datos de la versión anterior (' + store.meta.migratedCount + ' perfil/es).'); delete store.meta.migratedCount; store.saveMeta(); }

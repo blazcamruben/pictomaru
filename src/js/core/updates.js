@@ -26,15 +26,26 @@ export function openDownload(url) {
   if (isNative()) { location.href = url; return; }
   window.open(url, '_blank', 'noopener');
 }
-// Comprobación automática como mucho una vez al día, solo con conexión y solo para avisar.
-export async function autoCheck(onAvailable) {
+// Descarga e instalación desde la propia app (complemento nativo ApkInstaller). Android pide confirmar; la primera vez
+// hay que permitir que PICTOMARU instale apps. Sin el complemento (navegador o versiones antiguas) se abre la descarga.
+export async function installUpdate(url, onProgress) {
+  if (!(isNative() && hasPlugin('ApkInstaller'))) { openDownload(url); return { mode: 'browser' }; }
+  const P = plugin('ApkInstaller');
+  const { allowed } = await P.canInstall();
+  if (!allowed) { await P.openInstallSettings(); return { mode: 'permission' }; }
+  const h = onProgress ? await P.addListener('progress', e => onProgress(e.percent)) : null;
+  try { await P.downloadAndInstall({ url }); return { mode: 'installer' }; }
+  finally { h?.remove?.(); }
+}
+// Al abrir la app (y al volver a ella tras un rato) se comprueba si hay versión nueva, solo con conexión.
+export async function autoCheck(onAvailable, { minGapMs = 0 } = {}) {
   if (!navigator.onLine || store.meta.updateCheck === false) return;
   const last = Date.parse(store.meta.lastUpdateCheck || 0);
-  if (Date.now() - last < 864e5) { if (store.meta.updateAvailable && newer(store.meta.updateAvailable.version, APP_VERSION)) onAvailable(store.meta.updateAvailable); return; }
+  if (Date.now() - last < minGapMs) return;
   const res = await checkUpdate();
+  if (res.status === 'offline' || res.status === 'error') return;
   store.meta.lastUpdateCheck = new Date().toISOString();
   store.meta.updateAvailable = res.status === 'available' ? { version: res.version, url: res.url } : null;
   await store.saveMeta();
   if (res.status === 'available') onAvailable(res);
 }
-void plugin;

@@ -21,6 +21,9 @@ launch
 VER=$(python3 tests/android/cdp.py 9222 verify); log "Tras actualizar: $VER"
 echo "$VER" | grep -q '"favorita": true' && log "OK: los datos se conservan tras la actualización" || { log "FALLO: se han perdido datos"; fail=1; }
 echo "$VER" | grep -q '"nucleo": true' && log "OK: el perfil recibe el contenido nuevo (núcleo)" || { log "FALLO: falta el núcleo"; fail=1; }
-adb logcat -d | grep -E "FATAL EXCEPTION" && { log "FALLO: cierre de la app"; fail=1; } || log "OK: sin cierres"
+adb logcat -d > "$OUT/logcat.txt"
+# Solo cuenta un cierre de PICTOMARU (en el emulador a veces fallan servicios del sistema que no son de la app).
+if grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG"; then log "FALLO: cierre de la app"; grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -A25 -B1 "Process: $PKG" | head -40 | tee -a "$OUT/actualizacion.txt"; fail=1
+else grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && log "Aviso: cierre de otro proceso: $(grep -A2 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep -o 'Process: [^,]*' | sort -u | tr '\n' ' ')"; log "OK: sin cierres de PICTOMARU"; fi
 cat "$OUT/actualizacion.txt" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 exit $fail

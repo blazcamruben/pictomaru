@@ -1,6 +1,11 @@
 # Cambios
 
-## 1.10.4 (29/11/2026)
+## 1.11.0 (29/11/2026)
+- **Actualización al abrir la app**: cada vez que se abre (y al volver a ella tras una hora) PICTOMARU busca si hay versión nueva; si la hay, ofrece «Actualizar ahora», la **descarga dentro de la app** (con porcentaje) y abre el instalador de Android, que solo pide confirmar. La primera vez hay que permitir que PICTOMARU instale apps. Los datos se conservan. Funciona desde esta versión en adelante.
+- **Voz predeterminada automática**: si no se ha elegido ninguna voz, se usa la mejor voz instalada del idioma (primero la de España, y la que funciona sin internet antes que la de red). En Ajustes → Voz se ve cuál es.
+- Prueba de actualización en emulador: solo cuenta los cierres de PICTOMARU y muestra el detalle si ocurre alguno.
+
+## 1.10.4 (sin publicar, incluida en 1.11.0)
 - **Voz predeterminada automática**: si no se ha elegido ninguna voz, PICTOMARU usa la mejor voz instalada del idioma (primero la de España, y la que funciona sin internet antes que la de red). En Ajustes → Voz se ve cuál es y se puede cambiar.
 
 ## 1.10.3 (29/11/2026)
