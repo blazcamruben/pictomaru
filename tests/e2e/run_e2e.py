@@ -39,7 +39,7 @@ async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome
     page.on('console', lambda m: page.errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
     # Sin voz en el entorno de pruebas: se registra lo que se habría dicho.
     # Se registra lo que la app manda decir (evento de la app), sea cual sea el motor de voz (navegador o voz incluida).
-    await ctx.add_init_script("window.__spoken=[];document.addEventListener('pictomaru:spoken',e=>{const t=e.detail&&e.detail.text;if(t&&!t.startsWith('🎙️'))__spoken.push(t)});window.speechSynthesis&&(speechSynthesis.speak=()=>{});")
+    await ctx.add_init_script("window.__spoken=[];document.addEventListener('pictomaru:spoken',e=>{const t=e.detail&&e.detail.text;if(t&&!t.startsWith('🎙️'))__spoken.push(t)});window.speechSynthesis&&(speechSynthesis.speak=()=>{});window.__pictomaruNoIncludedVoice=true;")
     await page.goto(BASE)
     await page.wait_for_selector('#main[data-screen]', timeout=10000)
     await page.wait_for_timeout(300)
@@ -217,6 +217,34 @@ async def main():
             ok = n > 20000 and n_ca > 5000 and spoke is True and 'incluida' in diag
             return ok, f'muestras español={n} (~{n/22050:.1f} s), catalán={n_ca}, speak con voz incluida={spoke}, diagnóstico="{diag}"'
         await step('Voz incluida (eSpeak NG): genera audio en español y catalán sin voces del sistema', t_espeak())
+
+        async def t_piper():
+            have = await page.evaluate("fetch('./vendor/piper/voz.onnx.json',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)")
+            if not have:
+                return (not os.environ.get('CI')), 'voz natural no descargada en este equipo (se prepara y prueba en GitHub Actions)'
+            logs = []
+            page.on('console', lambda m: logs.append(m.text) if ('natural' in m.text.lower() or 'worker' in m.text.lower() or 'ort' in m.text.lower()) else None)
+            try:
+                await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola',{play:false}))")
+            except Exception as ex:
+                dbg = await page.evaluate("""new Promise(res=>{const w=new Worker('./js/core/piper-worker.js');const out=[];
+                  w.onerror=e=>{out.push('onerror:'+[e.message,e.filename,e.lineno,e.colno,String(e.error)].join('|'));e.preventDefault&&e.preventDefault();};
+                  w.onmessage=e=>{out.push('msg:'+JSON.stringify(e.data).slice(0,300));};
+                  w.postMessage({id:1,type:'piper-init',ortUrl:new URL('./vendor/ort/',location.href).href,modelUrl:new URL('./vendor/piper/voz.onnx',location.href).href});
+                  setTimeout(()=>res(out),20000);})""")
+                return False, f'error={str(ex)[:200]} consola={logs[:6]} trabajador={dbg}'
+            ipa = await page.evaluate("import('./js/core/espeak.js').then(m=>m.phonemize('Quiero agua','es'))")
+            t0 = time.time()
+            n = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, quiero agua, por favor.',{play:false}))")
+            t1 = time.time()
+            n2 = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('¿Vamos al parque?',{play:false,speaker:'M'}))")
+            t2 = time.time()
+            spoke = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.speak('Probando la voz natural',{voice:'piper:F'}))")
+            diag = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.diagnose({voice:'piper:F'})).then(r=>r.engine)")
+            spk = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeakers()).then(a=>a.map(x=>x.key).join(','))")
+            ok = 'ˈ' in ipa and n > 22050 and n2 > 11025 and spoke is True and 'natural' in diag
+            return ok, f'fonemas="{ipa}", audio={n/22050:.1f} s (primera vez con carga del modelo {t1-t0:.1f} s), segunda frase {n2/22050:.1f} s en {t2-t1:.1f} s, voces={spk}, speak={spoke}, diagnóstico="{diag}"'
+        await step('Voz natural con IA (Piper): fonemas, síntesis de dos voces y uso desde la app', t_piper())
 
         async def t_modeling():
             await page.get_by_role('button', name='🧑‍🏫 Modelar').click()

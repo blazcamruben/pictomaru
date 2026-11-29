@@ -24,6 +24,32 @@ cmake --build build-em --target espeak-ng -j"$(nproc)" >/dev/null
 # Emscripten moderno exige la firma en addFunction (callback int(short*, int, espeak_EVENT*)) y tabla ampliable.
 sed -i "s/addFunction(cb)/addFunction(cb, 'iiii')/" emscripten/post.js
 grep -q "addFunction(cb, 'iiii')" emscripten/post.js
+# Fonemas IPA por cláusula (como piper-phonemize) para la voz natural (Piper): método text_to_phonemes en el trabajador.
+python3 - <<'PY'
+import re
+c = open('emscripten/espeakng_glue.cpp').read()
+if 'text_to_phonemes' not in c:
+    c = c.replace('#include <emscripten.h>', '#include <emscripten.h>\n#include <string>', 1)
+    c = c.replace('  int getSizeOfEventStruct_() {', """  const char* text_to_phonemes(const char* aText) {
+    static std::string out;
+    out.clear();
+    if (current_voice) espeak_SetVoiceByProperties(current_voice); else espeak_SetVoiceByName("default");
+    const void* p = aText;
+    while (p != NULL) {
+      const char* ph = espeak_TextToPhonemes(&p, espeakCHARS_UTF8, espeakPHONEMES_IPA);
+      if (ph && *ph) { if (!out.empty()) out += " "; out += ph; }
+    }
+    return out.c_str();
+  }
+
+  int getSizeOfEventStruct_() {""", 1)
+    open('emscripten/espeakng_glue.cpp', 'w').write(c)
+i = open('emscripten/espeakng_glue.idl').read()
+if 'text_to_phonemes' not in i:
+    i = i.replace('  long getSizeOfEventStruct_();', '  [Const] DOMString text_to_phonemes(DOMString aText);\n  long getSizeOfEventStruct_();', 1)
+    open('emscripten/espeakng_glue.idl', 'w').write(i)
+PY
+grep -q text_to_phonemes emscripten/espeakng_glue.idl
 cd emscripten && emmake make EM_CXXFLAGS="-s ALLOW_TABLE_GROWTH=1 --memory-init-file 0 -s FORCE_FILESYSTEM=1 -s WASM=0 -s ERROR_ON_UNDEFINED_SYMBOLS=0 -s EXPORTED_RUNTIME_METHODS=['addFunction','removeFunction','getValue']" EM_DATA_DIR="$DATA" EM_BUILD_DIR="$WORK/build-em" EM_WEBIDL_BINDER='python3 $(EMSCRIPTEN)/tools/webidl_binder.py' EM_FILE_PACKAGER='python3 $(EMSCRIPTEN)/tools/file_packager.py'
 mkdir -p "$OUT"
 cp js/espeakng.js js/espeakng.worker.js js/espeakng.worker.data "$OUT/"

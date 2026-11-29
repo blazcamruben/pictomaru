@@ -12,3 +12,5 @@ tests/e2e/resultados/
 # Clave de DEPURACIÓN compartida (pública a propósito: permite actualizar la APK de pruebas sin desinstalar)
 !resources/android/debug.keystore
 src/vendor/espeak/
+src/vendor/piper/
+src/vendor/ort/

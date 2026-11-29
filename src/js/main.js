@@ -259,6 +259,7 @@ async function boot() {
     finally { bar.remove(); }
   };
   autoCheck(offerUpdate).catch(() => {});
+  setTimeout(() => speech.warmup(store.settings).catch(() => {}), 2500);
   if (isNative() && hasPlugin('App')) plugin('App').addListener('resume', () => autoCheck(offerUpdate, { minGapMs: 3600e3 }).catch(() => {}));
   if (isNative()) syncReminders(true);
   if (store.meta.firstRun && !store.meta.onboarded) go('welcome');

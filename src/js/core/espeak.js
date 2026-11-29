@@ -52,3 +52,10 @@ export async function espeakSpeak(text, { lang = 'es', rate = 1, pitch = 1, play
   return total;
 }
 export function espeakStop() { try { current?.stop(); } catch { /* ya parado */ } current = null; }
+// Fonemas IPA (para la voz natural Piper), con el método text_to_phonemes añadido al trabajador en la compilación.
+export async function phonemize(text, lang = 'es') {
+  const t = await load();
+  if (!t.text_to_phonemes) window.eSpeakNG.prototype.text_to_phonemes = window._createAsyncMethod('text_to_phonemes');
+  t.set_voice(VOICE[lang] || 'es');
+  return new Promise((res, rej) => { const k = setTimeout(() => rej(new Error('Sin fonemas')), 8000); t.text_to_phonemes(String(text), r => { clearTimeout(k); res(r || ''); }); });
+}

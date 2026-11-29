@@ -3,6 +3,7 @@
 import { plugin, hasPlugin, isNative } from './native.js';
 import { LANGS } from '../data/languages.js';
 import { espeakAvailable, espeakSpeak, espeakStop } from './espeak.js';
+import { piperAvailable, piperSpeak, piperStop, piperWarmup } from './piper.js';
 const tts = s => LANGS[s?.lang]?.tts || 'es-ES';
 
 let current = null;
@@ -60,12 +61,19 @@ export const speech = {
     if (!text) return;
     this.stop();
     document.dispatchEvent(new CustomEvent('pictomaru:spoken', { detail: { text } }));
-    // Voz incluida (eSpeak): si se ha elegido, o si la tablet no tiene ninguna voz del idioma.
-    const included = async () => {
+    // Voces incluidas en la app: la natural (IA, Piper) y, como último recurso, la robótica (eSpeak).
+    const natural = async () => {
+      if (!['es', 'gl'].includes(s.lang || 'es') || !(await piperAvailable())) return false;
+      try { await piperSpeak(text, { lang: 'es', rate: s.rate ?? 1, speaker: String(s.voice || '').split(':')[1] }); return true; } catch (e) { console.warn('Voz natural:', e?.message || e); return false; }
+    };
+    const robotic = async () => {
       if (!(await espeakAvailable())) return false;
       try { await espeakSpeak(text, { lang: s.lang || 'es', rate: s.rate ?? 1, pitch: s.pitch ?? 1 }); return true; } catch (e) { console.warn('Voz incluida:', e?.message || e); return false; }
     };
-    if (s.voice === 'espeak') { if (await included()) return true; }
+    // Las pruebas automáticas pueden desactivar el uso automático de las voces incluidas (cargar el modelo es lento).
+    const included = async () => !window.__pictomaruNoIncludedVoice && ((await natural()) || (await robotic()));
+    if (String(s.voice || '').startsWith('piper')) { if ((await natural()) || (await robotic())) return true; }
+    if (s.voice === 'espeak') { if (await robotic()) return true; }
     if (this.engine === 'native') {
       const P = plugin('TextToSpeech'), langs = await nativeLanguages();
       const lang = pickLang(tts(s), langs);
@@ -112,8 +120,9 @@ export const speech = {
   },
   // Diagnóstico para Ajustes: motor, idiomas instalados y el idioma que se usará.
   async diagnose(s = {}) {
-    const inc = await espeakAvailable();
-    if (s.voice === 'espeak' && inc) return { engine: 'Voz incluida en PICTOMARU (eSpeak)', langs: [], using: tts(s), voice: 'eSpeak NG', included: true };
+    const nat = ['es', 'gl'].includes(s.lang || 'es') && await piperAvailable(), inc = nat || await espeakAvailable();
+    if (String(s.voice || '').startsWith('piper') && nat) return { engine: 'Voz natural con IA incluida en PICTOMARU (sin internet)', langs: [], using: tts(s), voice: 'Piper', included: true };
+    if (s.voice === 'espeak' && await espeakAvailable()) return { engine: 'Voz incluida en PICTOMARU (eSpeak, robótica)', langs: [], using: tts(s), voice: 'eSpeak NG', included: true };
     let r = { engine: 'Ninguno', langs: [], using: null };
     if (this.engine === 'native') {
       nativeLangs = null; nativeVoices = null; delete autoPick[tts(s)];
@@ -121,13 +130,19 @@ export const speech = {
       r = { engine: 'Motor de voz de Android', langs, using: pickLang(tts(s), langs), voice: i >= 0 ? (vs[i].name || vs[i].voiceURI) + ' (' + vs[i].lang + ')' : '' };
     } else if (this.engine === 'web') { loadVoices(); const langs = [...new Set(webVoices.map(v => v.lang))]; r = { engine: 'Voz del navegador', langs, using: pickLang(tts(s), langs) }; }
     // Sin voz del idioma en la tablet: se usará la incluida.
-    if (!r.using && inc) return { engine: 'Voz incluida en PICTOMARU (eSpeak), porque la tablet no tiene voz en este idioma', langs: r.langs, using: tts(s), voice: 'eSpeak NG', included: true };
+    if (!r.using && inc) return { engine: (nat ? 'Voz natural con IA incluida en PICTOMARU' : 'Voz incluida en PICTOMARU (eSpeak)') + ', porque la tablet no tiene voz en este idioma', langs: r.langs, using: tts(s), voice: nat ? 'Piper' : 'eSpeak NG', included: true };
     return { ...r, includedAvailable: inc };
+  },
+  // Precarga la voz natural si es la que se va a usar (la primera frase sale antes).
+  async warmup(s = {}) {
+    if (window.__pictomaruNoIncludedVoice) return;
+    const d = await this.diagnose(s);
+    if (d.voice === 'Piper') piperWarmup();
   },
   async openInstall() { if (this.engine === 'native') { try { await plugin('TextToSpeech').openInstall(); return true; } catch { return false; } } return false; },
   stop() {
     try { current?.pause(); current = null; } catch { /* nada */ }
-    espeakStop();
+    espeakStop(); piperStop();
     if (this.engine === 'native') { plugin('TextToSpeech').stop().catch(() => {}); }
     else if (this.engine === 'web') speechSynthesis.cancel();
   }

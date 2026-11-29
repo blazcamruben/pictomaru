@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.13.0 (29/11/2026)
+- **Voz natural con inteligencia artificial, incluida y sin internet**: modelo neuronal Piper (voz de España, de mujer y de hombre) que funciona dentro de la app. Se usa automáticamente cuando la tablet no tiene voz en español, y se puede elegir en Ajustes → Voz. La app pesa unos 70 MB más. La voz robótica (eSpeak) queda como último recurso.
+- La voz natural se precarga al abrir la app para que la primera frase salga antes, y las frases repetidas salen al instante.
+
 ## 1.12.0 (29/11/2026)
 - **Voz incluida en PICTOMARU** (eSpeak NG, libre y sin internet): si la tablet no tiene ninguna voz instalada en el idioma, la app habla igualmente con su propia voz. También se puede elegir en Ajustes → Voz («Voz incluida en PICTOMARU»). Suena más robótica que la voz de Google, que se sigue usando cuando está instalada.
 - PICTOMARU pasa a publicarse como **software libre con licencia GNU GPL v3 o posterior** (necesaria para incluir eSpeak NG).
