@@ -216,6 +216,21 @@ async def main():
             diag = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.diagnose({voice:'espeak'})).then(r=>r.engine)")
             ok = n > 20000 and n_ca > 5000 and spoke is True and 'incluida' in diag
             return ok, f'muestras español={n} (~{n/22050:.1f} s), catalán={n_ca}, speak con voz incluida={spoke}, diagnóstico="{diag}"'
+
+        async def t_audio_unlock():
+            before = await page.evaluate("import('./js/core/audio.js').then(m=>m.audioState())")
+            await page.mouse.click(5, 5); await page.wait_for_timeout(300)
+            after = await page.evaluate("import('./js/core/audio.js').then(m=>m.audioState())")
+            # WAV de 0,3 s generado en la página, reproducido como un mensaje grabado (tras leer «la base de datos»).
+            played = await page.evaluate("""(async()=>{const sr=8000,n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+              w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+              for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(i/5)*8000,true);
+              const u='data:audio/wav;base64,'+btoa(String.fromCharCode(...new Uint8Array(b)));
+              await new Promise(r=>setTimeout(r,200));
+              const {speech}=await import('./js/core/speech.js');const ok=await speech.play(u);const {audioState}=await import('./js/core/audio.js');return ok+'|'+audioState()})()""")
+            ok = after == 'running' and played == 'true|running'
+            return ok, f'antes del toque={before}, tras el toque={after}, mensaje grabado={played}'
+        await step('Audio: se desbloquea con el primer toque y los mensajes grabados suenan por el contexto compartido', t_audio_unlock())
         await step('Voz incluida (eSpeak NG): genera audio en español y catalán sin voces del sistema', t_espeak())
 
         async def t_piper():
@@ -239,11 +254,13 @@ async def main():
             t1 = time.time()
             n2 = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('¿Vamos al parque?',{play:false,speaker:'M'}))")
             t2 = time.time()
+            await page.mouse.click(5, 5)
+            played = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Reproducción real',{})).then(n=>import('./js/core/audio.js').then(a=>n+'|'+a.audioState()))")
             spoke = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.speak('Probando la voz natural',{voice:'piper:F'}))")
             diag = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.diagnose({voice:'piper:F'})).then(r=>r.engine)")
             spk = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeakers()).then(a=>a.map(x=>x.key).join(','))")
-            ok = 'ˈ' in ipa and n > 22050 and n2 > 11025 and spoke is True and 'natural' in diag
-            return ok, f'fonemas="{ipa}", audio={n/22050:.1f} s (primera vez con carga del modelo {t1-t0:.1f} s), segunda frase {n2/22050:.1f} s en {t2-t1:.1f} s, voces={spk}, speak={spoke}, diagnóstico="{diag}"'
+            ok = 'ˈ' in ipa and n > 22050 and n2 > 11025 and spoke is True and 'natural' in diag and played.endswith('|running')
+            return ok, f'fonemas="{ipa}", audio={n/22050:.1f} s (primera vez con carga del modelo {t1-t0:.1f} s), segunda frase {n2/22050:.1f} s en {t2-t1:.1f} s, voces={spk}, reproducción real={played}, speak={spoke}, diagnóstico="{diag}"'
         await step('Voz natural con IA (Piper): fonemas, síntesis de dos voces y uso desde la app', t_piper())
 
         async def t_modeling():

@@ -75,7 +75,7 @@ export function render(root) {
       return h('div', { class: 'card stack', style: { marginTop: '12px' } }, h('h3', { style: { margin: 0 }, text: '🎙️ Voz de Google (la más natural)' }),
         h('p', { class: 'muted', text: 'Gratis. Después de instalarla funciona sin internet.' }), st,
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn', text: '1️⃣ Instalar «Servicios de voz de Google»', onclick: () => { location.href = 'https://play.google.com/store/apps/details?id=com.google.android.tts'; } }),
+          h('button', { type: 'button', class: 'btn', text: '1️⃣ Instalar «Servicios de voz de Google»', onclick: async () => { if (!(await speech.openGoogleTts())) toast('No se pudo abrir Play Store. Búscala allí como «Servicios de voz de Google».', 'warn'); } }),
           h('button', { type: 'button', class: 'btn', text: '2️⃣ Descargar la voz en castellano', onclick: async () => { if (!(await speech.openInstall())) speech.openTtsSettings(); } }),
           h('button', { type: 'button', class: 'btn', text: '⚙️ Ajustes de voz de Android', onclick: () => speech.openTtsSettings() })),
         h('div', { class: 'row' }, useBtn, h('button', { type: 'button', class: 'btn small', text: '🔄 Comprobar de nuevo', onclick: refresh })),

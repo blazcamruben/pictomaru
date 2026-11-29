@@ -1,14 +1,16 @@
 // Voz natural con IA, sin internet: modelo neuronal Piper «es_ES-davefx-medium» (castellano) con ONNX Runtime Web.
 // Los fonemas (IPA) los calcula eSpeak NG, igual que hace Piper. Archivos en src/vendor (los prepara la integración continua).
 import { phonemize } from './espeak.js';
+import { playSamples, stopAudio } from './audio.js';
 const ORT = './vendor/ort/', VOZ = './vendor/piper/';
-let worker = null, ready = false, cfg = null, loading = null, avail = null, ctx = null, current = null, seq = 0;
+let worker = null, ready = false, cfg = null, loading = null, avail = false, seq = 0;
 const pending = new Map();
 const cache = new Map();
 
 export async function piperAvailable() {
-  if (avail !== null) return avail;
-  try { const r = await fetch(VOZ + 'voz.onnx.json', { method: 'HEAD' }); avail = r.ok; } catch { avail = false; }
+  // GET de un archivo pequeño (el servidor local de Android no siempre admite HEAD). Solo se recuerda el «sí».
+  if (avail) return true;
+  try { const r = await fetch(VOZ + 'voz.onnx.json', { cache: 'no-store' }); avail = r.ok; if (r.ok) cfg ||= await r.json(); } catch { avail = false; }
   return avail;
 }
 function call(msg, transfer) {
@@ -71,12 +73,7 @@ export async function piperSynth(text, { lang = 'es', rate = 1, speaker } = {}) 
 export async function piperSpeak(text, opts = {}) {
   const audio = await piperSynth(text, opts);
   if (opts.play === false) return audio.length;
-  ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
-  const buf = ctx.createBuffer(1, audio.length, cfg.audio?.sample_rate || 22050);
-  buf.getChannelData(0).set(audio);
-  piperStop();
-  current = ctx.createBufferSource(); current.buffer = buf; current.connect(ctx.destination); current.start();
+  await playSamples(audio, cfg.audio?.sample_rate || 22050);
   return audio.length;
 }
-export function piperStop() { try { current?.stop(); } catch { /* ya parado */ } current = null; }
+export const piperStop = stopAudio;
