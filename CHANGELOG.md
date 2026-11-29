@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.12.0 (29/11/2026)
+- **Voz incluida en PICTOMARU** (eSpeak NG, libre y sin internet): si la tablet no tiene ninguna voz instalada en el idioma, la app habla igualmente con su propia voz. También se puede elegir en Ajustes → Voz («Voz incluida en PICTOMARU»). Suena más robótica que la voz de Google, que se sigue usando cuando está instalada.
+- PICTOMARU pasa a publicarse como **software libre con licencia GNU GPL v3 o posterior** (necesaria para incluir eSpeak NG).
+
 ## 1.11.0 (29/11/2026)
 - **Actualización al abrir la app**: cada vez que se abre (y al volver a ella tras una hora) PICTOMARU busca si hay versión nueva; si la hay, ofrece «Actualizar ahora», la **descarga dentro de la app** (con porcentaje) y abre el instalador de Android, que solo pide confirmar. La primera vez hay que permitir que PICTOMARU instale apps. Los datos se conservan. Funciona desde esta versión en adelante.
 - **Voz predeterminada automática**: si no se ha elegido ninguna voz, se usa la mejor voz instalada del idioma (primero la de España, y la que funciona sin internet antes que la de red). En Ajustes → Voz se ve cuál es.

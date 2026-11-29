@@ -44,6 +44,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - run: npm install --no-audit --no-fund
       - run: npm run check && npm test
+      - uses: ./.github/actions/espeak
       - name: Preparar proyecto Android
         run: |
           npm run android:prepare

@@ -205,6 +205,18 @@ async def main():
             return ok, f'"{t}", prueba de voz="{test_voice}", frase="{said}" (sin conjugar), ajuste={st}, vuelta al español={back}, errores={errsl[:2]}'
         await step('Idiomas: catalán en voz y núcleo (pictogramas iguales) y vuelta al español', t_langs())
 
+        async def t_espeak():
+            have = await page.evaluate("fetch('./vendor/espeak/espeakng.worker.data',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)")
+            if not have:
+                return (not os.environ.get('CI')), 'voz incluida no compilada en este equipo (se compila y prueba en GitHub Actions)'
+            n = await page.evaluate("import('./js/core/espeak.js').then(m=>m.espeakSpeak('Hola, quiero agua, por favor',{play:false}))")
+            n_ca = await page.evaluate("import('./js/core/espeak.js').then(m=>m.espeakSpeak('Bon dia',{lang:'ca',play:false}))")
+            spoke = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.speak('Probando la voz incluida',{voice:'espeak'}))")
+            diag = await page.evaluate("import('./js/core/speech.js').then(m=>m.speech.diagnose({voice:'espeak'})).then(r=>r.engine)")
+            ok = n > 20000 and n_ca > 5000 and spoke is True and 'incluida' in diag
+            return ok, f'muestras español={n} (~{n/22050:.1f} s), catalán={n_ca}, speak con voz incluida={spoke}, diagnóstico="{diag}"'
+        await step('Voz incluida (eSpeak NG): genera audio en español y catalán sin voces del sistema', t_espeak())
+
         async def t_modeling():
             await page.get_by_role('button', name='🧑‍🏫 Modelar').click()
             await page.locator('#board .picto', has_text='Más').first.click()

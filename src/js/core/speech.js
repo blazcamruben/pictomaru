@@ -2,6 +2,7 @@
 // no garantiza speechSynthesis. En navegador usa la Web Speech API. Los audios grabados se reproducen tal cual.
 import { plugin, hasPlugin, isNative } from './native.js';
 import { LANGS } from '../data/languages.js';
+import { espeakAvailable, espeakSpeak, espeakStop } from './espeak.js';
 const tts = s => LANGS[s?.lang]?.tts || 'es-ES';
 
 let current = null;
@@ -59,10 +60,16 @@ export const speech = {
     if (!text) return;
     this.stop();
     document.dispatchEvent(new CustomEvent('pictomaru:spoken', { detail: { text } }));
+    // Voz incluida (eSpeak): si se ha elegido, o si la tablet no tiene ninguna voz del idioma.
+    const included = async () => {
+      if (!(await espeakAvailable())) return false;
+      try { await espeakSpeak(text, { lang: s.lang || 'es', rate: s.rate ?? 1, pitch: s.pitch ?? 1 }); return true; } catch (e) { console.warn('Voz incluida:', e?.message || e); return false; }
+    };
+    if (s.voice === 'espeak') { if (await included()) return true; }
     if (this.engine === 'native') {
       const P = plugin('TextToSpeech'), langs = await nativeLanguages();
       const lang = pickLang(tts(s), langs);
-      if (!lang) { notify('No hay voz en ' + (LANGS[s.lang]?.name || 'español') + ' en esta tablet. Ve a Ajustes → Voz y pulsa «Instalar voces».'); return false; }
+      if (!lang) { if (await included()) return true; notify('No hay voz en ' + (LANGS[s.lang]?.name || 'español') + ' en esta tablet. Ve a Ajustes → Voz y pulsa «Instalar voces».'); return false; }
       const opts = { text, lang, rate: s.rate ?? 1, pitch: s.pitch ?? 1, volume: 1, category: 'playback' };
       if (s.voice !== undefined && s.voice !== '' && /^\d+$/.test(s.voice)) opts.voice = Number(s.voice);
       else {
@@ -80,9 +87,12 @@ export const speech = {
           await wait(700);
         }
       }
+      if (await included()) return true;
       notify(); return false;
     }
     if (this.engine === 'web') {
+      loadVoices();
+      if (!webVoices.some(v => v.lang.toLowerCase().startsWith(tts(s).slice(0, 2))) && await included()) return true;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = tts(s); u.rate = s.rate ?? 1; u.pitch = s.pitch ?? 1;
       if (!webVoices.length) loadVoices();
@@ -91,6 +101,7 @@ export const speech = {
       speechSynthesis.speak(u);
       return true;
     }
+    if (await included()) return true;
     notify();
     return false;
   },
@@ -101,17 +112,22 @@ export const speech = {
   },
   // Diagnóstico para Ajustes: motor, idiomas instalados y el idioma que se usará.
   async diagnose(s = {}) {
+    const inc = await espeakAvailable();
+    if (s.voice === 'espeak' && inc) return { engine: 'Voz incluida en PICTOMARU (eSpeak)', langs: [], using: tts(s), voice: 'eSpeak NG', included: true };
+    let r = { engine: 'Ninguno', langs: [], using: null };
     if (this.engine === 'native') {
       nativeLangs = null; nativeVoices = null; delete autoPick[tts(s)];
       const langs = await nativeLanguages(), vs = await nativeVoiceList(), i = bestVoice(vs, tts(s));
-      return { engine: 'Motor de voz de Android', langs, using: pickLang(tts(s), langs), voice: i >= 0 ? (vs[i].name || vs[i].voiceURI) + ' (' + vs[i].lang + ')' : '' };
-    }
-    if (this.engine === 'web') { loadVoices(); const langs = [...new Set(webVoices.map(v => v.lang))]; return { engine: 'Voz del navegador', langs, using: pickLang(tts(s), langs) }; }
-    return { engine: 'Ninguno', langs: [], using: null };
+      r = { engine: 'Motor de voz de Android', langs, using: pickLang(tts(s), langs), voice: i >= 0 ? (vs[i].name || vs[i].voiceURI) + ' (' + vs[i].lang + ')' : '' };
+    } else if (this.engine === 'web') { loadVoices(); const langs = [...new Set(webVoices.map(v => v.lang))]; r = { engine: 'Voz del navegador', langs, using: pickLang(tts(s), langs) }; }
+    // Sin voz del idioma en la tablet: se usará la incluida.
+    if (!r.using && inc) return { engine: 'Voz incluida en PICTOMARU (eSpeak), porque la tablet no tiene voz en este idioma', langs: r.langs, using: tts(s), voice: 'eSpeak NG', included: true };
+    return { ...r, includedAvailable: inc };
   },
   async openInstall() { if (this.engine === 'native') { try { await plugin('TextToSpeech').openInstall(); return true; } catch { return false; } } return false; },
   stop() {
     try { current?.pause(); current = null; } catch { /* nada */ }
+    espeakStop();
     if (this.engine === 'native') { plugin('TextToSpeech').stop().catch(() => {}); }
     else if (this.engine === 'web') speechSynthesis.cancel();
   }
