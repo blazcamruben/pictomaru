@@ -25,7 +25,7 @@ async function load() {
     worker = new Worker('./js/core/piper-worker.js');
     worker.onmessage = e => { if (e.data.id === -1) console.warn('Voz natural (trabajador):', e.data.error); const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.ok ? p.res(e.data) : p.rej(new Error(e.data.error)); };
     worker.onerror = e => { const m = (e.message || 'Error en la voz natural') + (e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : ''); for (const p of pending.values()) p.rej(new Error(m)); pending.clear(); };
-    await call({ type: 'init', ortUrl: new URL(ORT, location.href).href, modelUrl: new URL(VOZ + 'voz.onnx', location.href).href });
+    await call({ type: 'piper-init', ortUrl: new URL(ORT, location.href).href, modelUrl: new URL(VOZ + 'voz.onnx', location.href).href });
     ready = true;
   })();
   try { await loading; } catch (e) { loading = null; worker?.terminate(); worker = null; throw e; }
@@ -64,7 +64,7 @@ export async function piperSynth(text, { lang = 'es', rate = 1, speaker } = {}) 
   const ids = await textToIds(text.slice(0, 600), lang);
   if (ids.length < 4) throw new Error('No hay nada que decir');
   const scales = [inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / Math.max(0.5, Math.min(2, rate)), inf.noise_w ?? 0.8];
-  const { audio } = await call({ type: 'run', ids, scales, sid: (cfg.num_speakers || 1) > 1 ? sid : null });
+  const { audio } = await call({ type: 'piper-run', ids, scales, sid: (cfg.num_speakers || 1) > 1 ? sid : null });
   cache.set(key, audio); if (cache.size > 60) cache.delete(cache.keys().next().value);
   return audio;
 }
