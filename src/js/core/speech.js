@@ -36,6 +36,9 @@ export function bestVoice(voices, want) {
   });
   return best;
 }
+const sameVariant = (a, b) => String(a).replace('_', '-').toLowerCase() === String(b).replace('_', '-').toLowerCase();
+// Una voz del sistema elegida a mano en Ajustes se respeta aunque sea de otra variante.
+const explicitNative = s => s.voice !== undefined && s.voice !== '' && !/^(piper|espeak)/.test(String(s.voice));
 // El idioma pedido (es-ES) puede no estar instalado: se usa la variante disponible más parecida (es-US, es…).
 export function pickLang(want, available) {
   if (!available?.length) return want;
@@ -77,6 +80,8 @@ export const speech = {
     if (this.engine === 'native') {
       const P = plugin('TextToSpeech'), langs = await nativeLanguages();
       const lang = pickLang(tts(s), langs);
+      // Castellano en toda la app: si la tablet solo tiene otra variante de español (p. ej. es-US), se usa la voz castellana incluida.
+      if (lang && !sameVariant(lang, tts(s)) && !explicitNative(s) && await included()) return true;
       if (!lang) { if (await included()) return true; notify('No hay voz en ' + (LANGS[s.lang]?.name || 'español') + ' en esta tablet. Ve a Ajustes → Voz y pulsa «Instalar voces».'); return false; }
       const opts = { text, lang, rate: s.rate ?? 1, pitch: s.pitch ?? 1, volume: 1, category: 'playback' };
       if (s.voice !== undefined && s.voice !== '' && /^\d+$/.test(s.voice)) opts.voice = Number(s.voice);
@@ -100,7 +105,7 @@ export const speech = {
     }
     if (this.engine === 'web') {
       loadVoices();
-      if (!webVoices.some(v => v.lang.toLowerCase().startsWith(tts(s).slice(0, 2))) && await included()) return true;
+      if (!explicitNative(s) && !webVoices.some(v => sameVariant(v.lang, tts(s))) && await included()) return true;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = tts(s); u.rate = s.rate ?? 1; u.pitch = s.pitch ?? 1;
       if (!webVoices.length) loadVoices();
@@ -130,6 +135,7 @@ export const speech = {
       r = { engine: 'Motor de voz de Android', langs, using: pickLang(tts(s), langs), voice: i >= 0 ? (vs[i].name || vs[i].voiceURI) + ' (' + vs[i].lang + ')' : '' };
     } else if (this.engine === 'web') { loadVoices(); const langs = [...new Set(webVoices.map(v => v.lang))]; r = { engine: 'Voz del navegador', langs, using: pickLang(tts(s), langs) }; }
     // Sin voz del idioma en la tablet: se usará la incluida.
+    if (r.using && !sameVariant(r.using, tts(s)) && !explicitNative(s) && nat) return { engine: 'Voz natural con IA incluida en PICTOMARU (castellano), porque la voz de la tablet es de otra variante (' + r.using + ')', langs: r.langs, using: tts(s), voice: 'Piper', included: true };
     if (!r.using && inc) return { engine: (nat ? 'Voz natural con IA incluida en PICTOMARU' : 'Voz incluida en PICTOMARU (eSpeak)') + ', porque la tablet no tiene voz en este idioma', langs: r.langs, using: tts(s), voice: nat ? 'Piper' : 'eSpeak NG', included: true };
     return { ...r, includedAvailable: inc };
   },

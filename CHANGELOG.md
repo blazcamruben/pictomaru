@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.13.2 (29/11/2026)
+- **Castellano en toda la app**: con la voz en «Automática», PICTOMARU habla siempre en castellano de España. Si la tablet solo tiene voces de otra variante de español (por ejemplo, de Estados Unidos o México), usa su voz castellana incluida en lugar de esas. Una voz elegida a mano en Ajustes se sigue respetando. El vocabulario ya era peninsular (zumo, vosotros…).
+
 ## 1.13.1 (29/11/2026)
 - **Voz natural en castellano peninsular**: se cambia el modelo por «davefx» (voz de hombre, España), con un acento más natural que el anterior, que se entrenó partiendo de una voz en inglés. Grabaciones con licencia CC0. La app pesa unos 13 MB menos.
 
