@@ -58,6 +58,8 @@ export function render(root) {
       }
       draw();
     } });
+    const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
+    speech.diagnose(s).then(r => { voiceDiag.textContent = r.engine + ' · ' + (r.using ? 'usará ' + r.using : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
     speech.voices(s.lang || 'es').then(vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),
@@ -68,7 +70,9 @@ export function render(root) {
       toggle('Borrar la frase después de decirla', s.clearAfterSpeak, v => set('clearAfterSpeak', v)),
       toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
       h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU' })[s.lang || 'es'], s) }),
-      speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada, instala o activa un motor de voz en ' + LANGS[s.lang || 'es'].name + ' en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
+      voiceDiag,
+      speech.engine === 'native' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '⬇️ Instalar voces', onclick: async () => { if (!(await speech.openInstall())) toast('Abre Ajustes de Android → Accesibilidad → Salida de texto a voz.', 'warn'); } })) : null,
+      speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada: sube el volumen multimedia (no el del timbre), pulsa «Instalar voces» y descarga la voz en ' + LANGS[s.lang || 'es'].name + ', o elige «Servicios de voz de Google» en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Tablero' }), field('Tamaño de la cuadrícula', cols),
         field('Pantalla al abrir la app', select([['home', 'Inicio'], ['communicate', 'Comunicar directamente']], s.home, { onchange: e => set('home', e.target.value) })),
         toggle('Modo sencillo (menos opciones en Comunicar)', s.simple, v => set('simple', v))),
