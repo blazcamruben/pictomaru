@@ -40,6 +40,44 @@ public class ApkInstallerPlugin extends Plugin {
         } catch (Exception e) { call.reject("No se pudo abrir el ajuste: " + e.getMessage()); }
     }
 
+    // Abre los ajustes de «Salida de texto a voz» de Android (elegir el motor de voz preferido, p. ej. el de Google).
+    @PluginMethod
+    public void openTtsSettings(PluginCall call) {
+        try {
+            Intent i = new Intent("com.android.settings.TTS_SETTINGS");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e2) { call.reject("No se pudieron abrir los ajustes de voz"); }
+        }
+    }
+
+    // Abre la ficha de una app en Play Store (intent market://) sin sacar la web de PICTOMARU fuera del WebView.
+    @PluginMethod
+    public void openPlayStore(PluginCall call) {
+        String id = call.getString("id", "com.google.android.tts");
+        if (id == null || !id.matches("[A-Za-z0-9_.]+")) { call.reject("Aplicación no válida"); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + id));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e2) { call.reject("No hay Play Store en este dispositivo"); }
+        }
+    }
+
     @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         String url = call.getString("url", "");

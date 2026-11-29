@@ -60,6 +60,27 @@ export function render(root) {
       }
       draw();
     } });
+    // Voz de Google (la más natural): instalarla, descargar el castellano y usarla, paso a paso.
+    const googleCard = () => {
+      const st = h('p', { role: 'status', class: 'muted', text: 'Comprobando…' });
+      const useBtn = h('button', { type: 'button', class: 'btn primary', text: '✅ Usar la voz de Google', hidden: true });
+      const refresh = async () => {
+        const g = await speech.googleStatus();
+        st.textContent = !g.installed ? 'No está instalada. Sigue los pasos 1 y 2.' : !g.castellano ? 'Instalada, pero falta la voz en castellano. Haz el paso 2.' : (String(s.voice) === String(g.index) ? 'En uso: ' : 'Lista para usar: ') + g.name + '.';
+        st.className = g.castellano ? 'muted' : 'error';
+        useBtn.hidden = !g.castellano || String(s.voice) === String(g.index);
+        useBtn.onclick = () => { set('voice', String(g.index)); speech.speak('Hola, ahora hablo con la voz de Google.', { ...s, voice: String(g.index) }); toast('Voz de Google activada.'); refresh(); };
+      };
+      refresh();
+      return h('div', { class: 'card stack', style: { marginTop: '12px' } }, h('h3', { style: { margin: 0 }, text: '🎙️ Voz de Google (la más natural)' }),
+        h('p', { class: 'muted', text: 'Gratis. Después de instalarla funciona sin internet.' }), st,
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn', text: '1️⃣ Instalar «Servicios de voz de Google»', onclick: async () => { if (!(await speech.openGoogleTts())) toast('No se pudo abrir Play Store. Búscala allí como «Servicios de voz de Google».', 'warn'); } }),
+          h('button', { type: 'button', class: 'btn', text: '2️⃣ Descargar la voz en castellano', onclick: async () => { if (!(await speech.openInstall())) speech.openTtsSettings(); } }),
+          h('button', { type: 'button', class: 'btn', text: '⚙️ Ajustes de voz de Android', onclick: () => speech.openTtsSettings() })),
+        h('div', { class: 'row' }, useBtn, h('button', { type: 'button', class: 'btn small', text: '🔄 Comprobar de nuevo', onclick: refresh })),
+        h('p', { class: 'muted', text: 'En el paso 2 elige «Español (España)». En «Ajustes de voz de Android» pon «Servicios de voz de Google» como motor preferido.' }));
+    };
     const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
     speech.diagnose(s).then(r => { voiceDiag.textContent = r.included ? r.engine : r.engine + ' · ' + (r.using ? 'usará ' + r.using + (r.voice && !s.voice ? ' · voz predeterminada: ' + r.voice : '') : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
     speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await piperAvailable()) for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (incluida, sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz robótica incluida (eSpeak)' })); voiceSel.value = s.voice; });
@@ -73,6 +94,7 @@ export function render(root) {
       toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
       h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU' })[s.lang || 'es'], s) }),
       voiceDiag,
+      speech.engine === 'native' ? googleCard() : null,
       speech.engine === 'native' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '⬇️ Instalar voces', onclick: async () => { if (!(await speech.openInstall())) toast('Abre Ajustes de Android → Accesibilidad → Salida de texto a voz.', 'warn'); } })) : null,
       speech.engine === 'native' ? h('p', { class: 'muted', text: 'Si no se oye nada: sube el volumen multimedia (no el del timbre), pulsa «Instalar voces» y descarga la voz en ' + LANGS[s.lang || 'es'].name + ', o elige «Servicios de voz de Google» en Ajustes de Android → Accesibilidad → Salida de texto a voz.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Tablero' }), field('Tamaño de la cuadrícula', cols),

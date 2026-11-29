@@ -7,6 +7,7 @@ import { onBackButton, isNative, minimizeApp, plugin, hasPlugin } from './core/n
 import { startScanner, stopScanner } from './core/scanner.js';
 import { startInAppReminders, syncReminders } from './screens/agenda.js';
 import { autoCheck, installUpdate } from './core/updates.js';
+import { installAudioUnlock } from './core/audio.js';
 import { db } from './core/db.js';
 import { vault } from './core/vault.js';
 
@@ -258,6 +259,7 @@ async function boot() {
     } catch (e) { toast(e.message || 'No se pudo descargar la actualización.', 'error'); offerUpdate.shown = null; }
     finally { bar.remove(); }
   };
+  installAudioUnlock();
   autoCheck(offerUpdate).catch(() => {});
   setTimeout(() => speech.warmup(store.settings).catch(() => {}), 2500);
   if (isNative() && hasPlugin('App')) plugin('App').addListener('resume', () => autoCheck(offerUpdate, { minGapMs: 3600e3 }).catch(() => {}));

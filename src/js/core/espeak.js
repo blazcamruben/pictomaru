@@ -3,11 +3,12 @@
 // Los archivos (src/vendor/espeak) se compilan desde el código oficial en la integración continua.
 const BASE = './vendor/espeak/';
 const VOICE = { es: 'es', ca: 'ca', gl: 'es', eu: 'eu', en: 'en' };
-let tts = null, readyP = null, ctx = null, current = null, avail = null, workerError = null;
+import { playSamples, stopAudio } from './audio.js';
+let tts = null, readyP = null, avail = false, workerError = null;
 
 export async function espeakAvailable() {
-  if (avail !== null) return avail;
-  try { const r = await fetch(BASE + 'espeakng.worker.data', { method: 'HEAD' }); avail = r.ok; } catch { avail = false; }
+  if (avail) return true;
+  try { const r = await fetch(BASE + 'LEEME.txt', { cache: 'no-store' }); avail = r.ok; } catch { avail = false; }
   return avail;
 }
 function load() {
@@ -43,15 +44,12 @@ export async function espeakSpeak(text, { lang = 'es', rate = 1, pitch = 1, play
   const total = chunks.reduce((a, c) => a + c.length / 2, 0);
   if (!total) throw new Error(workerError || 'La voz incluida no generó audio');
   if (!play) return total;
-  ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
-  const buf = ctx.createBuffer(1, total, 22050), ch = buf.getChannelData(0);
-  let o = 0; for (const c of chunks) for (let i = 0; i < c.length; i += 2) ch[o++] = c[i];
-  espeakStop();
-  current = ctx.createBufferSource(); current.buffer = buf; current.connect(ctx.destination); current.start();
+  const mono = new Float32Array(total);
+  let o = 0; for (const c of chunks) for (let i = 0; i < c.length; i += 2) mono[o++] = c[i];
+  await playSamples(mono, 22050);
   return total;
 }
-export function espeakStop() { try { current?.stop(); } catch { /* ya parado */ } current = null; }
+export const espeakStop = stopAudio;
 // Fonemas IPA (para la voz natural Piper), con el método text_to_phonemes añadido al trabajador en la compilación.
 export async function phonemize(text, lang = 'es') {
   const t = await load();
