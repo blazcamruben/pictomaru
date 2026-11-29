@@ -35,7 +35,7 @@ jobs:
     needs: comprobar
     if: needs.comprobar.outputs.publicar != 'ya'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,11 +92,41 @@ jobs:
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
           $AAPT2 dump badging dist/*.apk | grep -E "^(package|targetSdkVersion)" | tee -a $GITHUB_STEP_SUMMARY
           ls -la dist | tee -a $GITHUB_STEP_SUMMARY
+      # Antes de publicar: la APK nueva se instala encima de la última versión publicada en un emulador Android 12
+      # y los datos se conservan. Si falla, no se publica nada.
+      - name: Descargar la última versión publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old
+          T=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+          gh release download "$T" -p '*instalable.apk' -D old
+          echo "Prueba de actualización: $T → $VERSION" | tee -a $GITHUB_STEP_SUMMARY
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Actualizar encima de la versión publicada (emulador Android 12)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: bash tests/android/update.sh "$(ls old/*.apk)" "$(ls dist/*instalable.apk)"
+      - name: Resultado de la prueba de actualización
+        if: always()
+        run: cat emulador/actualizacion.txt >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: PICTOMARU-release
           path: dist/*
-          retention-days: 90
+          retention-days: 14
       - name: Publicar en GitHub Releases
         if: needs.comprobar.outputs.publicar == 'si'
         env:

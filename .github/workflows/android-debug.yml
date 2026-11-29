@@ -38,7 +38,7 @@ jobs:
         with:
           name: resultados-pruebas
           path: tests/e2e/resultados/
-          retention-days: 30
+          retention-days: 5
 
   apk:
     runs-on: ubuntu-latest
@@ -117,7 +117,7 @@ jobs:
           name: PICTOMARU-apk-debug
           path: dist/*.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 5
       - name: Actualizar descarga directa «apk-pruebas» (solo main)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
@@ -166,8 +166,9 @@ jobs:
             adb uninstall es.pictomaru.app >/dev/null 2>&1 || true
             bash tests/android/update.sh "$(ls old/*.apk)" rot/rotacion.apk
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: emulador-capturas
           path: emulador/
-          retention-days: 30
+          retention-days: 5
