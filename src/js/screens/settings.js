@@ -50,7 +50,7 @@ export function render(root) {
   function voz() {
     const rate = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.rate, 'aria-label': 'Velocidad de la voz', onchange: e => set('rate', Number(e.target.value)) });
     const pitch = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.pitch, 'aria-label': 'Tono de la voz', onchange: e => set('pitch', Number(e.target.value)) });
-    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Predeterminada (' + LANGS[s.lang || 'es'].name + ')' }));
+    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Automática: la mejor voz en ' + LANGS[s.lang || 'es'].name }));
     const langSel = select(Object.entries(LANGS).map(([k, v]) => [k, v.name]), s.lang || 'es', { 'aria-label': 'Idioma de comunicación', onchange: async e => {
       const lang = e.target.value; s.voice = ''; set('lang', lang);
       if (await confirmDialog('Idioma: ' + LANGS[lang].name, 'La voz y la búsqueda de pictogramas pasan a ' + LANGS[lang].name + '. ¿Traducir también las palabras del vocabulario núcleo que no hayas cambiado? Tus pictogramas propios no se tocan.', 'Traducir núcleo')) {
@@ -59,7 +59,7 @@ export function render(root) {
       draw();
     } });
     const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
-    speech.diagnose(s).then(r => { voiceDiag.textContent = r.engine + ' · ' + (r.using ? 'usará ' + r.using : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
+    speech.diagnose(s).then(r => { voiceDiag.textContent = r.engine + ' · ' + (r.using ? 'usará ' + r.using + (r.voice && !s.voice ? ' · voz predeterminada: ' + r.voice : '') : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
     speech.voices(s.lang || 'es').then(vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),

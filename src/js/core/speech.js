@@ -12,6 +12,28 @@ async function nativeLanguages() {
   try { nativeLangs = ((await plugin('TextToSpeech').getSupportedLanguages()).languages || []).map(String); } catch { nativeLangs = []; }
   return nativeLangs;
 }
+// Voz predeterminada: si la familia no ha elegido ninguna, se usa la mejor voz instalada del idioma
+// (mismo país antes que otra variante, voz sin internet antes que la de red). Se elige una vez por idioma.
+let nativeVoices = null; const autoPick = {};
+async function nativeVoiceList() {
+  if (nativeVoices?.length) return nativeVoices;
+  try { nativeVoices = ((await plugin('TextToSpeech').getSupportedVoices()).voices || []); } catch { nativeVoices = []; }
+  return nativeVoices;
+}
+export function bestVoice(voices, want) {
+  const norm = x => String(x || '').replace('_', '-').toLowerCase(), w = norm(want), pre = w.slice(0, 2);
+  let best = -1, score = -1;
+  voices.forEach((v, i) => {
+    const l = norm(v.lang), name = String(v.name || v.voiceURI || '').toLowerCase();
+    if (!(l === w || l.startsWith(pre + '-') || l === pre)) return;
+    let sc = l === w ? 100 : 50;
+    if (v.localService === true || /local/.test(name)) sc += 20;
+    if (/network|red/.test(name) || v.localService === false) sc -= 15;
+    if (v.default) sc += 5;
+    if (sc > score) { score = sc; best = i; }
+  });
+  return best;
+}
 // El idioma pedido (es-ES) puede no estar instalado: se usa la variante disponible más parecida (es-US, es…).
 export function pickLang(want, available) {
   if (!available?.length) return want;
@@ -43,6 +65,11 @@ export const speech = {
       if (!lang) { notify('No hay voz en ' + (LANGS[s.lang]?.name || 'español') + ' en esta tablet. Ve a Ajustes → Voz y pulsa «Instalar voces».'); return false; }
       const opts = { text, lang, rate: s.rate ?? 1, pitch: s.pitch ?? 1, volume: 1, category: 'playback' };
       if (s.voice !== undefined && s.voice !== '' && /^\d+$/.test(s.voice)) opts.voice = Number(s.voice);
+      else {
+        const key = tts(s);
+        if (autoPick[key] === undefined) autoPick[key] = bestVoice(await nativeVoiceList(), key);
+        if (autoPick[key] >= 0) opts.voice = autoPick[key];
+      }
       // Reintentos: sin la voz elegida (puede haber cambiado) y tras una pausa (el motor tarda en arrancar la primera vez).
       for (const attempt of [0, 1, 2]) {
         try { await P.speak(opts); return true; }
@@ -74,7 +101,11 @@ export const speech = {
   },
   // Diagnóstico para Ajustes: motor, idiomas instalados y el idioma que se usará.
   async diagnose(s = {}) {
-    if (this.engine === 'native') { nativeLangs = null; const langs = await nativeLanguages(); return { engine: 'Motor de voz de Android', langs, using: pickLang(tts(s), langs) }; }
+    if (this.engine === 'native') {
+      nativeLangs = null; nativeVoices = null; delete autoPick[tts(s)];
+      const langs = await nativeLanguages(), vs = await nativeVoiceList(), i = bestVoice(vs, tts(s));
+      return { engine: 'Motor de voz de Android', langs, using: pickLang(tts(s), langs), voice: i >= 0 ? (vs[i].name || vs[i].voiceURI) + ' (' + vs[i].lang + ')' : '' };
+    }
     if (this.engine === 'web') { loadVoices(); const langs = [...new Set(webVoices.map(v => v.lang))]; return { engine: 'Voz del navegador', langs, using: pickLang(tts(s), langs) }; }
     return { engine: 'Ninguno', langs: [], using: null };
   },

@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.10.4 (29/11/2026)
+- **Voz predeterminada automática**: si no se ha elegido ninguna voz, PICTOMARU usa la mejor voz instalada del idioma (primero la de España, y la que funciona sin internet antes que la de red). En Ajustes → Voz se ve cuál es y se puede cambiar.
+
 ## 1.10.3 (29/11/2026)
 - **Voz más robusta en tablets reales**: si la voz es-ES no está instalada se usa la variante disponible (es-US, es…); reintentos automáticos cuando el motor de voz tarda en arrancar o la voz elegida ya no existe.
 - **Ajustes → Voz**: diagnóstico (motor, idioma que se usará, idiomas instalados) y botón **«Instalar voces»**, que abre la descarga de voces de Android. Mensajes de ayuda más claros (volumen multimedia, motor de voz de Google).
