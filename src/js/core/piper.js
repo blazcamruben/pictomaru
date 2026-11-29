@@ -23,8 +23,8 @@ async function load() {
   if (!loading) loading = (async () => {
     cfg = await (await fetch(VOZ + 'voz.onnx.json')).json();
     worker = new Worker('./js/core/piper-worker.js');
-    worker.onmessage = e => { const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.ok ? p.res(e.data) : p.rej(new Error(e.data.error)); };
-    worker.onerror = e => { for (const p of pending.values()) p.rej(new Error(e.message || 'Error en la voz natural')); pending.clear(); };
+    worker.onmessage = e => { if (e.data.id === -1) console.warn('Voz natural (trabajador):', e.data.error); const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.ok ? p.res(e.data) : p.rej(new Error(e.data.error)); };
+    worker.onerror = e => { const m = (e.message || 'Error en la voz natural') + (e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : ''); for (const p of pending.values()) p.rej(new Error(m)); pending.clear(); };
     await call({ type: 'init', ortUrl: new URL(ORT, location.href).href, modelUrl: new URL(VOZ + 'voz.onnx', location.href).href });
     ready = true;
   })();
