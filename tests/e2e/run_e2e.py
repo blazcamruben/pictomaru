@@ -227,7 +227,12 @@ async def main():
             try:
                 await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola',{play:false}))")
             except Exception as ex:
-                return False, f'error={str(ex)[:300]} consola={logs[:6]}'
+                dbg = await page.evaluate("""new Promise(res=>{const w=new Worker('./js/core/piper-worker.js');const out=[];
+                  w.onerror=e=>{out.push('onerror:'+[e.message,e.filename,e.lineno,e.colno,String(e.error)].join('|'));e.preventDefault&&e.preventDefault();};
+                  w.onmessage=e=>{out.push('msg:'+JSON.stringify(e.data).slice(0,300));};
+                  w.postMessage({id:1,type:'init',ortUrl:new URL('./vendor/ort/',location.href).href,modelUrl:new URL('./vendor/piper/voz.onnx',location.href).href});
+                  setTimeout(()=>res(out),20000);})""")
+                return False, f'error={str(ex)[:200]} consola={logs[:6]} trabajador={dbg}'
             ipa = await page.evaluate("import('./js/core/espeak.js').then(m=>m.phonemize('Quiero agua','es'))")
             t0 = time.time()
             n = await page.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, quiero agua, por favor.',{play:false}))")
