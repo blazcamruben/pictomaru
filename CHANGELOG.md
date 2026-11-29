@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.13.1 (29/11/2026)
+- **Voz natural en castellano peninsular**: se cambia el modelo por «davefx» (voz de hombre, España), con un acento más natural que el anterior, que se entrenó partiendo de una voz en inglés. Grabaciones con licencia CC0. La app pesa unos 13 MB menos.
+
 ## 1.13.0 (29/11/2026)
 - **Voz natural con inteligencia artificial, incluida y sin internet**: modelo neuronal Piper (voz de España, de mujer y de hombre) que funciona dentro de la app. Se usa automáticamente cuando la tablet no tiene voz en español, y se puede elegir en Ajustes → Voz. La app pesa unos 70 MB más. La voz robótica (eSpeak) queda como último recurso.
 - La voz natural se precarga al abrir la app para que la primera frase salga antes, y las frases repetidas salen al instante.

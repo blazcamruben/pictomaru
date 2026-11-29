@@ -70,7 +70,7 @@ npm run android:prepare && npm run test:e2e   # pruebas de extremo a extremo en 
 
 Código de PICTOMARU: **GNU GPL v3 o posterior** (archivo `LICENSE`). Es software libre: se puede usar, estudiar, compartir y mejorar, y las versiones modificadas que se distribuyan deben seguir siendo libres.
 
-Voz natural (IA) incluida: modelo [Piper](https://github.com/rhasspy/piper) «es_ES-sharvard-medium» (pesos MIT; grabaciones del corpus Sharvard, Universidad de Edimburgo, [CC BY 3.0](https://datashare.ed.ac.uk/handle/10283/574)) ejecutado con [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT); `scripts/fetch-piper.sh`.
+Voz natural (IA) incluida: modelo [Piper](https://github.com/rhasspy/piper) «es_ES-davefx-medium» en castellano (pesos MIT; grabaciones del proyecto [OHF-Voice voice-datasets](https://github.com/OHF-Voice/voice-datasets), CC0) ejecutado con [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT); `scripts/fetch-piper.sh`.
 
 Voz robótica incluida: [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL v3 o posterior), compilado desde su código oficial por `scripts/build-espeak.sh`; se usa cuando la tablet no tiene ninguna voz instalada.
 
