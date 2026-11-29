@@ -26,6 +26,7 @@ check('Motor de voz de la app', "import('./js/core/speech.js').then(m=>m.speech.
 check('Idiomas del motor de voz incluyen español', "Capacitor.Plugins.TextToSpeech.getSupportedLanguages().then(r=>r.languages.filter(l=>/^es/i.test(l)).slice(0,5))", lambda v: isinstance(v, list) and len(v) > 0)
 check('Decir una frase con la voz nativa', "Capacitor.Plugins.TextToSpeech.speak({text:'Hola, soy PICTOMARU',lang:'es-ES',rate:1}).then(()=>true)")
 check('Voz de la app: diagnóstico elige idioma español', "import('./js/core/speech.js').then(m=>m.speech.diagnose({lang:'es'})).then(r=>r.using)", lambda v: isinstance(v, str) and v.lower().startswith('es'))
+check('Voz predeterminada elegida automáticamente (español)', "import('./js/core/speech.js').then(m=>m.speech.diagnose({lang:'es'})).then(r=>r.voice)", lambda v: isinstance(v, str) and '(es' in v.lower())
 check('Voz de la app: speech.speak devuelve éxito', "import('./js/core/speech.js').then(m=>m.speech.speak('Probando la voz de la aplicación',{})).then(r=>r===true)")
 check('Comunicador: tocar «Sí» y «No» añade 2 pictogramas a la frase',
       f"(async()=>{{location.hash='#/communicate'; await {sleep(1500)}; const b=[...document.querySelectorAll('#board .picto')]; b.find(x=>x.textContent.trim()==='Sí').click(); await {sleep(400)}; b.find(x=>x.textContent.trim()==='No').click(); await {sleep(400)}; return document.querySelectorAll('.sentence .sword').length}})()", lambda v: v == 2)
@@ -40,5 +41,8 @@ check('Navegar por todas las pantallas sin errores',
 check('Copia cifrada (WebCrypto AES-GCM) en el WebView', "import('./js/core/crypto.js').then(async m=>{const e=await m.encryptText('{\"x\":1}','clave-de-prueba');return (await m.decryptText(JSON.parse(e),'clave-de-prueba'))==='{\"x\":1}'})")
 check('Asistente de primer uso se muestra', f"(async()=>{{location.hash='#/welcome'; await {sleep(1000)}; return document.querySelector('main h1')?.textContent}})()", lambda v: v == 'Bienvenido a PICTOMARU')
 check('Comunicador: teclado y predicción', f"(async()=>{{location.hash='#/communicate'; await {sleep(1200)}; document.querySelector('.quickbar .btn').click(); const t=document.querySelector('textarea'); t.value='quie'; t.dispatchEvent(new Event('input')); await {sleep(300)}; return [...document.querySelectorAll('[aria-label=\"Palabras sugeridas\"] .chip')].map(c=>c.textContent)}})()", lambda v: isinstance(v, list) and 'quiero' in v)
+check('Complemento de actualización: permiso para instalar', "Capacitor.Plugins.ApkInstaller.canInstall().then(r=>r.allowed)")
+check('Complemento de actualización: rechaza direcciones que no son de PICTOMARU', "Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:'https://example.com/x.apk'}).then(()=>'aceptada',e=>'rechazada')", lambda v: v == 'rechazada')
+check('Complemento de actualización: descarga la versión publicada y abre el instalador', "fetch('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest').then(r=>r.json()).then(j=>j.assets.find(a=>/instalable\\.apk$/.test(a.name)).browser_download_url).then(u=>Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:u})).then(r=>r.bytes>1000000)")
 ws.close()
 sys.exit(0 if ok_all else 1)

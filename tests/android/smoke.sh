@@ -47,6 +47,7 @@ if tap_text "Comunicar"; then sleep 4; adb exec-out screencap -p > "$OUT/02-comu
 fi
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "Pedir ayuda" && sleep 3 && { T=$(ui); echo "$T" | grep -q "Necesito ayuda" && log "OK: pantalla de ayuda" || { log "FALLO: ayuda"; fail=1; }; adb exec-out screencap -p > "$OUT/04-ayuda.png"; }
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
 log "== Comprobaciones dentro del WebView (DevTools)"
 PID=$(adb shell pidof $PKG | tr -d '\r')
 SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1)
@@ -58,6 +59,9 @@ if [ -n "$SOCK" ]; then
   grep -q "^OK" /tmp/cdp.txt || { log "FALLO: no se pudieron ejecutar las comprobaciones"; fail=1; }
 else log "FALLO: no se encontró el socket de depuración del WebView"; fail=1; fi
 adb exec-out screencap -p > "$OUT/05-tras-comprobaciones.png"
+log "== Ventana tras abrir el instalador: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -s ' ')"
+adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -qi packageinstaller && log "OK: se abre el instalador de Android con la actualización" || { log "FALLO: no se abrió el instalador de Android"; fail=1; }
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"

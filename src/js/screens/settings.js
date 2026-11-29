@@ -6,7 +6,7 @@ import { saveFile, isNative, notifications } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { LANGS, translateCore } from '../data/languages.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
-import { checkUpdate, openDownload } from '../core/updates.js';
+import { checkUpdate, installUpdate } from '../core/updates.js';
 import { vault } from '../core/vault.js';
 import { MODULES } from '../core/validate.js';
 import { POS } from '../data/defaults.js';
@@ -50,7 +50,7 @@ export function render(root) {
   function voz() {
     const rate = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.rate, 'aria-label': 'Velocidad de la voz', onchange: e => set('rate', Number(e.target.value)) });
     const pitch = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.pitch, 'aria-label': 'Tono de la voz', onchange: e => set('pitch', Number(e.target.value)) });
-    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Predeterminada (' + LANGS[s.lang || 'es'].name + ')' }));
+    const voiceSel = h('select', { onchange: e => set('voice', e.target.value) }, h('option', { value: '', text: 'Automática: la mejor voz en ' + LANGS[s.lang || 'es'].name }));
     const langSel = select(Object.entries(LANGS).map(([k, v]) => [k, v.name]), s.lang || 'es', { 'aria-label': 'Idioma de comunicación', onchange: async e => {
       const lang = e.target.value; s.voice = ''; set('lang', lang);
       if (await confirmDialog('Idioma: ' + LANGS[lang].name, 'La voz y la búsqueda de pictogramas pasan a ' + LANGS[lang].name + '. ¿Traducir también las palabras del vocabulario núcleo que no hayas cambiado? Tus pictogramas propios no se tocan.', 'Traducir núcleo')) {
@@ -59,7 +59,7 @@ export function render(root) {
       draw();
     } });
     const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
-    speech.diagnose(s).then(r => { voiceDiag.textContent = r.engine + ' · ' + (r.using ? 'usará ' + r.using : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
+    speech.diagnose(s).then(r => { voiceDiag.textContent = r.engine + ' · ' + (r.using ? 'usará ' + r.using + (r.voice && !s.voice ? ' · voz predeterminada: ' + r.voice : '') : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
     speech.voices(s.lang || 'es').then(vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),
@@ -234,14 +234,14 @@ export function render(root) {
       const r = await checkUpdate(); upBtn.disabled = false;
       store.meta.lastUpdateCheck = new Date().toISOString(); store.meta.updateAvailable = r.status === 'available' ? { version: r.version, url: r.url } : null; store.saveMeta();
       upMsg.replaceChildren();
-      if (r.status === 'available') upMsg.append('Hay una versión nueva: ' + r.version + '. ', h('button', { type: 'button', class: 'btn small primary', text: '⬇️ Descargar e instalar', onclick: () => openDownload(r.url) }),
+      if (r.status === 'available') upMsg.append('Hay una versión nueva: ' + r.version + '. ', h('button', { type: 'button', class: 'btn small primary', text: '⬇️ Descargar e instalar', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { const res = await installUpdate(r.url, p => { if (p >= 0) b.textContent = 'Descargando… ' + p + ' %'; }); if (res.mode === 'permission') toast('Activa «Permitir de esta fuente» para PICTOMARU y vuelve a pulsar.', 'warn'); } catch (err) { toast(err.message || 'No se pudo descargar.', 'error'); } b.disabled = false; b.textContent = '⬇️ Descargar e instalar'; } }),
         h('span', { class: 'hint', text: ' Android pedirá confirmar la instalación. Los datos se conservan.' }));
       else upMsg.textContent = ({ current: 'Tienes la última versión (' + APP_VERSION + ').', offline: 'Sin conexión: no se ha podido comprobar.',
         private: 'No se puede comprobar automáticamente porque las versiones del proyecto no son públicas. Descarga la nueva APK desde GitHub Releases.', error: 'No se pudo comprobar ahora. Inténtalo más tarde.' })[r.status];
     } });
-    const autoT = toggle('Comprobar una vez al día y avisar en el inicio', store.meta.updateCheck !== false, v => { store.meta.updateCheck = v; store.saveMeta(); });
+    const autoT = toggle('Buscar actualizaciones al abrir la app y ofrecer instalarlas', store.meta.updateCheck !== false, v => { store.meta.updateCheck = v; store.saveMeta(); });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Actualizaciones' }),
-      h('p', { class: 'muted', text: 'Versión instalada: ' + APP_VERSION + '. Fuera de Google Play, Android no deja que una app se actualice sola: PICTOMARU avisa, descarga la nueva versión y tú confirmas la instalación. Los datos se conservan.' }),
+      h('p', { class: 'muted', text: 'Versión instalada: ' + APP_VERSION + '. Al abrir la app se busca si hay versión nueva. Si la hay, PICTOMARU la descarga y Android te pide confirmar la instalación (Android no deja que una app se instale sin preguntar). Los datos se conservan.' }),
       h('div', { class: 'row' }, upBtn), upMsg, autoT));
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'PICTOMARU ' + APP_VERSION }), h('p', { text: 'Cada imagen, una voz. Comunicación aumentativa, rutinas, emociones y aprendizaje para todas las edades.' }),
       h('p', { class: 'muted', text: 'Plataforma: ' + (isNative() ? 'Android' : 'navegador') + ' · Voz: ' + speech.engine + ' · Recordatorios del sistema: ' + (notifications.available() ? 'sí' : 'no') + ' · Pictogramas incluidos: ' + bundledCount() })),
