@@ -145,6 +145,26 @@ export const speech = {
     const d = await this.diagnose(s);
     if (d.voice === 'Piper') piperWarmup();
   },
+  // Voz de Google: las voces de «Servicios de voz de Google» se llaman como es-es-x-eee-local / -network.
+  async googleVoices(lang = 'es-ES') {
+    if (this.engine !== 'native') return [];
+    nativeVoices = null;
+    const vs = await nativeVoiceList(), pre = lang.toLowerCase();
+    return vs.map((v, i) => ({ ...v, id: String(i) })).filter(v => /^[a-z]{2,3}-[a-z]{2}-x-[a-z0-9]{3,}-(local|network)$/i.test(String(v.name || v.voiceURI || '')) && String(v.lang).replace('_', '-').toLowerCase() === pre)
+      .sort((a, b) => /local/.test(b.name) - /local/.test(a.name));
+  },
+  async openTtsSettings() { if (isNative() && hasPlugin('ApkInstaller')) { try { await plugin('ApkInstaller').openTtsSettings(); return true; } catch { /* sigue */ } } return false; },
+  // Voz de Google: ¿está instalada y tiene castellano? (sus voces se llaman «es-es-x-…»)
+  async googleStatus() {
+    if (this.engine !== 'native') return { available: false };
+    nativeVoices = null;
+    const vs = await nativeVoiceList();
+    const g = vs.map((v, i) => ({ ...v, i })).filter(v => /-x-/.test(String(v.name || v.voiceURI || '')));
+    const es = g.filter(v => sameVariant(v.lang, 'es-ES'));
+    const pick = es.sort((a, b) => (/local/.test(b.name) ? 1 : 0) - (/local/.test(a.name) ? 1 : 0))[0];
+    return { available: true, installed: g.length > 0, castellano: !!pick, index: pick ? pick.i : -1, name: pick ? pick.name : '' };
+  },
+  async openTtsSettings() { try { await plugin('ApkInstaller').openTtsSettings(); return true; } catch { return false; } },
   async openInstall() { if (this.engine === 'native') { try { await plugin('TextToSpeech').openInstall(); return true; } catch { return false; } } return false; },
   stop() {
     try { current?.pause(); current = null; } catch { /* nada */ }

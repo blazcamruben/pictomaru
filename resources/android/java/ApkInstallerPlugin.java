@@ -40,6 +40,42 @@ public class ApkInstallerPlugin extends Plugin {
         } catch (Exception e) { call.reject("No se pudo abrir el ajuste: " + e.getMessage()); }
     }
 
+    // Abre los ajustes de «Salida de texto a voz» de Android (elegir el motor de voz preferido, p. ej. el de Google).
+    @PluginMethod
+    public void openTtsSettings(PluginCall call) {
+        try {
+            Intent i = new Intent("com.android.settings.TTS_SETTINGS");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e2) { call.reject("No se pudieron abrir los ajustes de voz"); }
+        }
+    }
+
+    // Abre los ajustes de «Salida de texto a voz» de Android (motor preferido, idioma, ejemplo).
+    @PluginMethod
+    public void openTtsSettings(PluginCall call) {
+        try {
+            Intent i = new Intent("com.android.settings.TTS_SETTINGS");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e2) { call.reject("No se pudieron abrir los ajustes de voz"); }
+        }
+    }
+
     @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         String url = call.getString("url", "");

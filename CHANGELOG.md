@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.14.0 (29/11/2026)
+- **Ajustes → Voz → «Voz de Google (la más natural)»**: muestra si está instalada y si tiene castellano, y guía paso a paso: instalar «Servicios de voz de Google» desde Play Store, descargar la voz en castellano, abrir los ajustes de voz de Android y **«Usar la voz de Google»** con un toque.
+
 ## 1.13.2 (29/11/2026)
 - **Castellano en toda la app**: con la voz en «Automática», PICTOMARU habla siempre en castellano de España. Si la tablet solo tiene voces de otra variante de español (por ejemplo, de Estados Unidos o México), usa su voz castellana incluida en lugar de esas. Una voz elegida a mano en Ajustes se sigue respetando. El vocabulario ya era peninsular (zumo, vosotros…).
 
