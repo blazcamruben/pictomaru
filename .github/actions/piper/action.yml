@@ -9,7 +9,7 @@ runs:
         path: |
           src/vendor/piper
           src/vendor/ort
-        key: piper-sharvard-v1.0.0-ort-1.20.1-${{ hashFiles('scripts/fetch-piper.sh') }}
+        key: piper-davefx-main-ort-1.20.1-${{ hashFiles('scripts/fetch-piper.sh') }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: bash scripts/fetch-piper.sh

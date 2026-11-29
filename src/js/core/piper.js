@@ -1,4 +1,4 @@
-// Voz natural con IA, sin internet: modelo neuronal Piper «es_ES-sharvard-medium» ejecutado con ONNX Runtime Web.
+// Voz natural con IA, sin internet: modelo neuronal Piper «es_ES-davefx-medium» (castellano) con ONNX Runtime Web.
 // Los fonemas (IPA) los calcula eSpeak NG, igual que hace Piper. Archivos en src/vendor (los prepara la integración continua).
 import { phonemize } from './espeak.js';
 const ORT = './vendor/ort/', VOZ = './vendor/piper/';
