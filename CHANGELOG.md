@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.10.1 (28/11/2026)
+- **Nueva clave de firma privada** del proyecto (solo en los secretos de GitHub y en poder de la responsable). Las versiones anteriores estaban firmadas con una clave de pruebas pública.
+- **Rotación de clave (APK Signature Scheme v3)**: la APK lleva la prueba de que la clave nueva sustituye a la antigua, así que **se instala encima de las versiones anteriores sin desinstalar ni perder datos**. En Android 9 o superior, la clave antigua deja de poder publicar actualizaciones; en Android 6-8 el sistema solo entiende la firma antigua.
+- Las APK de pruebas también se firman con la clave privada cuando está disponible.
+
 ## 1.10.0 (28/11/2026)
 - **Pasar a otra tablet** sin internet: archivo de **materiales** (rutinas, historias, actividades de agenda y categorías, con sus fotos y audios; al recibirlo otra vez se actualiza sin duplicar) y archivo de **alumnos** completos, siempre cifrado con contraseña (solo rol familia).
 - **Juegos de lectura y escritura**: «Leer» (palabra → dibujo, dibujo → palabra, formar la palabra con sílabas y con letras) y «Mi nombre» (escribir el nombre con letras, con modelo en los primeros niveles). Se adaptan solos y usan pistas tras dos intentos.

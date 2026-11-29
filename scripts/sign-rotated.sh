@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Firma una APK con la clave privada del proyecto y una «cadena de rotación» (APK Signature Scheme v3) desde la
+# clave de pruebas anterior. Así las tablets con Android 9 o superior que tienen una versión antigua (firmada con la
+# clave de pruebas) pueden actualizar sin desinstalar, y la clave antigua deja de poder publicar actualizaciones
+# para ellas. En Android 6-8 el sistema solo entiende la firma antigua (v1/v2), que se mantiene.
+# Uso (en GitHub Actions, con PICTOMARU_KEYSTORE_FILE, PICTOMARU_KEYSTORE_PASSWORD, PICTOMARU_KEY_ALIAS y
+# PICTOMARU_KEY_PASSWORD en el entorno): bash scripts/sign-rotated.sh ruta/app.apk
+set -euo pipefail
+APK=$1
+AS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+OLD=resources/android/debug.keystore
+LIN=${RUNNER_TEMP:-/tmp}/pictomaru-lineage.bin
+OLDS=(--ks "$OLD" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android)
+NEWS=(--ks "$PICTOMARU_KEYSTORE_FILE" --ks-pass env:PICTOMARU_KEYSTORE_PASSWORD --ks-key-alias "$PICTOMARU_KEY_ALIAS" --key-pass env:PICTOMARU_KEY_PASSWORD)
+"$AS" rotate --out "$LIN" --old-signer "${OLDS[@]}" --set-installed-data false --set-shared-uid false --set-permission false --set-rollback false --set-auth false --new-signer "${NEWS[@]}"
+"$AS" sign "${OLDS[@]}" --next-signer "${NEWS[@]}" --lineage "$LIN" "$APK"
+"$AS" verify -v --print-certs "$APK" | grep -E "^Verified using|^Signer #1 certificate SHA-256|Number of signers"
+"$AS" lineage --in "$LIN" --print-certs | grep -E "SHA-256|Signer" || true

@@ -35,7 +35,7 @@ jobs:
     needs: comprobar
     if: needs.comprobar.outputs.publicar != 'ya'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,6 +72,10 @@ jobs:
           if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
           else ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace; fi
       - name: Reunir archivos
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
           mkdir -p dist
           V=$(node -p "require('./package.json').version")
@@ -79,6 +83,8 @@ jobs:
           if [ "$SIGNED" = "si" ]; then
             cp android/app/build/outputs/apk/release/*.apk "dist/PICTOMARU-$V-instalable.apk"
             cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-google-play.aab"
+            # Firma con rotación desde la clave de pruebas: las instalaciones anteriores actualizan sin desinstalar.
+            bash scripts/sign-rotated.sh "dist/PICTOMARU-$V-instalable.apk" | tee -a $GITHUB_STEP_SUMMARY
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk "dist/PICTOMARU-$V-instalable.apk"
             cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-SIN-FIRMAR.aab"
@@ -86,17 +92,79 @@ jobs:
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
           $AAPT2 dump badging dist/*.apk | grep -E "^(package|targetSdkVersion)" | tee -a $GITHUB_STEP_SUMMARY
           ls -la dist | tee -a $GITHUB_STEP_SUMMARY
+      # Antes de publicar: la APK nueva se instala encima de la última versión publicada en un emulador Android 12
+      # y los datos se conservan. Si falla, no se publica nada.
+      - name: Guardar archivos para las siguientes fases
+        run: echo "SIGNED=$SIGNED" > dist/.firma
+      # Se pasan por la caché de Actions (no gasta la cuota de artefactos).
+      - uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: dist-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: PICTOMARU-release
           path: dist/*
-          retention-days: 90
+          retention-days: 14
+  probar:
+    # Antes de publicar: la APK nueva se instala encima de la última versión publicada en un emulador Android 12
+    # y los datos se conservan. Si falla, no se publica nada.
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: dist-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - name: Descargar la última versión publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old
+          T=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+          gh release download "$T" -p '*instalable.apk' -D old
+          echo "Prueba de actualización: $T → $(ls dist/*instalable.apk | xargs -n1 basename)" | tee -a $GITHUB_STEP_SUMMARY
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Actualizar encima de la versión publicada (emulador Android 12)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: bash tests/android/update.sh "$(ls old/*.apk)" "$(ls dist/*instalable.apk)"
+      - name: Resultado de la prueba de actualización
+        if: always()
+        run: cat emulador/actualizacion.txt >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
+  publicar:
+    needs: [comprobar, probar]
+    if: needs.comprobar.outputs.publicar == 'si'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: dist-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
       - name: Publicar en GitHub Releases
-        if: needs.comprobar.outputs.publicar == 'si'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.comprobar.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          if [ "$SIGNED" = "si" ]; then FIRMA="Firmada con la clave privada del proyecto (apta para distribución)."; else FIRMA="Firmada con la clave de pruebas del repositorio: se instala y se actualiza sobre las APK de pruebas, pero no es apta para Google Play. El .aab no está firmado."; fi
-          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
+          . dist/.firma; rm -f dist/.firma
+          VERSION=${TAG#v}
+          if [ "$SIGNED" = "si" ]; then FIRMA="Firmada con la clave privada del proyecto, con rotación desde la clave de pruebas: se instala encima de las versiones anteriores sin perder datos."; else FIRMA="Firmada con la clave de pruebas del repositorio: no es apta para Google Play. El .aab no está firmado."; fi
+          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PICTOMARU $VERSION" --notes "$NOTES" --latest

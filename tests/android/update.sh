@@ -16,7 +16,7 @@ SEED=$(python3 tests/android/cdp.py 9222 seed); log "Datos de prueba guardados: 
 CHECK=$(python3 tests/android/cdp.py 9222 check); log "Comprobación de actualizaciones en la versión anterior: $CHECK"
 adb shell am force-stop $PKG
 log "== 2. Instalar la versión nueva encima: $(basename $NEW)"
-R=$(adb install -r -g "$NEW" 2>&1); echo "$R" | grep -q Success && log "OK: la versión nueva se instala encima (misma firma)" || { log "FALLO: no se pudo actualizar: $R"; fail=1; }
+R=$(adb install -r -g "$NEW" 2>&1); echo "$R" | grep -q Success && log "OK: la versión nueva se instala encima (firma compatible)" || { log "FALLO: no se pudo actualizar: $R"; fail=1; }
 launch
 VER=$(python3 tests/android/cdp.py 9222 verify); log "Tras actualizar: $VER"
 echo "$VER" | grep -q '"favorita": true' && log "OK: los datos se conservan tras la actualización" || { log "FALLO: se han perdido datos"; fail=1; }

@@ -1,6 +1,6 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 27/11/2026 · Versión 1.10.0
+Fecha: 27/11/2026 · Versión 1.10.1
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -69,6 +69,7 @@ Script: `tests/e2e/run_e2e.py`. Cada ejecución guarda `resultados.json` y captu
 | 42 | Nivel 0: solo yo, querer, más, no, sí | ✅ |
 | 43 | Plantilla por edad: perfil infantil sin «Trabajo» | ✅ |
 | 45 | Protección de datos: valores cifrados en IndexedDB sin texto legible, pide contraseña al abrir, rechaza la errónea, abre con la correcta y descifra al quitarla | ✅ |
+| — | Android (emulador, CI): la última versión publicada (1.10.0, clave de pruebas) se actualiza a una APK firmada con rotación de clave v3 (clave de pruebas → clave nueva) sin desinstalar y conservando los datos | ✅ |
 | 54 | Idiomas: cambiar a català traduce el núcleo (35 palabras), la voz habla en catalán, la frase no se conjuga, el pictograma sigue igual y se vuelve al español | ✅ |
 | 53 | Pasar a otra tablet con dos navegadores distintos: archivo de materiales con foto (se recibe en la otra tablet con la foto, repetir actualiza sin duplicar) y archivo de alumnos cifrado (sin datos legibles) que se abre con contraseña | ✅ |
 | 52 | Leer (niveles 1 a 5: palabra, dibujo, sílabas y letras con un fallo previo) y Mi nombre con modelo | ✅ |
