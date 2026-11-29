@@ -167,10 +167,11 @@ export const speech = {
     if (this.engine !== 'native') return { available: false };
     nativeVoices = null;
     const vs = await nativeVoiceList();
-    const g = vs.map((v, i) => ({ ...v, i })).filter(v => /-x-/.test(String(v.name || v.voiceURI || '')));
+    const g = vs.map((v, i) => ({ ...v, i })).filter(v => /-x-/.test(String(v.voiceURI || '') + ' ' + String(v.name || '')));
     const es = g.filter(v => sameVariant(v.lang, 'es-ES'));
-    const pick = es.sort((a, b) => (/local/.test(b.name) ? 1 : 0) - (/local/.test(a.name) ? 1 : 0))[0];
-    return { available: true, installed: g.length > 0, castellano: !!pick, index: pick ? pick.i : -1, name: pick ? pick.name : '' };
+    const loc = v => (/local/.test(String(v.voiceURI || '') + String(v.name || '')) ? 1 : 0);
+    const pick = es.sort((a, b) => loc(b) - loc(a))[0];
+    return { available: true, installed: g.length > 0, castellano: !!pick, index: pick ? pick.i : -1, name: pick ? (pick.name || pick.voiceURI) : '', all: vs.slice(0, 5).map(v => v.voiceURI + '/' + v.name) };
   },
   async openInstall() { if (this.engine === 'native') { try { await plugin('TextToSpeech').openInstall(); return true; } catch { return false; } } return false; },
   stop() {
