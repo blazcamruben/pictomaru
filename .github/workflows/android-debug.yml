@@ -53,6 +53,8 @@ jobs:
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
       - name: Preparar proyecto Android
+        env:
+          PICTOMARU_DEBUG_BUILD: '1'
         run: |
           npm run android:prepare
           npx cap add android

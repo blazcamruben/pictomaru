@@ -51,7 +51,9 @@ const gradlePath = join(app, 'build.gradle');
 let gradle = await readFile(gradlePath, 'utf8');
 const [maj, min, pat] = pkg.version.split('.').map(Number);
 const run = Number(process.env.GITHUB_RUN_NUMBER || 0);
-const versionCode = maj * 1000000 + min * 10000 + pat * 100 + (run % 100);
+// Las APK de pruebas (PICTOMARU_DEBUG_BUILD=1) llevan el número más alto de su versión para poder instalarse
+// encima de la versión publicada con el mismo número (prueba de actualización en emulador).
+const versionCode = maj * 1000000 + min * 10000 + pat * 100 + (process.env.PICTOMARU_DEBUG_BUILD ? 99 : run % 100);
 gradle = gradle.replace(/versionCode \d+/, 'versionCode ' + versionCode).replace(/versionName "[^"]*"/, `versionName "${pkg.version}"`);
 if (!gradle.includes('signingConfigs')) {
   gradle = gradle.replace(/buildTypes \{/, `signingConfigs {
