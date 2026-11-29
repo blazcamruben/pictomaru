@@ -41,7 +41,8 @@ export async function espeakSpeak(text, { lang = 'es', rate = 1, pitch = 1, play
     });
   });
   const total = chunks.reduce((a, c) => a + c.length / 2, 0);
-  if (!play || !total) return total;
+  if (!total) throw new Error(workerError || 'La voz incluida no generó audio');
+  if (!play) return total;
   ctx ||= new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
   const buf = ctx.createBuffer(1, total, 22050), ch = buf.getChannelData(0);

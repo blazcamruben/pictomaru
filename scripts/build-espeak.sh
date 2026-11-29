@@ -19,7 +19,7 @@ for f in phontab phonindex phondata intonations; do cp "build/espeak-ng-data/$f"
 cp -r build/espeak-ng-data/lang build/espeak-ng-data/voices "$DATA/" 2>/dev/null || cp -r build/espeak-ng-data/lang "$DATA/"
 for l in es ca eu en; do cp "build/espeak-ng-data/${l}_dict" "$DATA/"; done
 # 3. Biblioteca con emscripten y trabajador JS
-emcmake cmake -S . -B build-em -DBUILD_SHARED_LIBS=OFF -DUSE_ASYNC=OFF -DUSE_MBROLA=OFF -DUSE_LIBSONIC=OFF -DUSE_LIBPCAUDIO=OFF -DENABLE_TESTS=OFF >/dev/null
+emcmake cmake -S . -B build-em -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_SHARED_LIBS=OFF -DUSE_ASYNC=OFF -DUSE_MBROLA=OFF -DUSE_LIBSONIC=OFF -DUSE_LIBPCAUDIO=OFF -DENABLE_TESTS=OFF >/dev/null
 cmake --build build-em --target espeak-ng -j"$(nproc)" >/dev/null
 # Emscripten moderno exige la firma en addFunction (callback int(short*, int, espeak_EVENT*)) y tabla ampliable.
 sed -i "s/addFunction(cb)/addFunction(cb, 'iiii')/" emscripten/post.js

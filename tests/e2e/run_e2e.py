@@ -38,7 +38,8 @@ async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome
     page.on('pageerror', lambda e: page.errors.append(str(e)))
     page.on('console', lambda m: page.errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
     # Sin voz en el entorno de pruebas: se registra lo que se habría dicho.
-    await ctx.add_init_script("window.__spoken=[];window.speechSynthesis&&(speechSynthesis.speak=u=>__spoken.push(u.text));")
+    # Se registra lo que la app manda decir (evento de la app), sea cual sea el motor de voz (navegador o voz incluida).
+    await ctx.add_init_script("window.__spoken=[];document.addEventListener('pictomaru:spoken',e=>{const t=e.detail&&e.detail.text;if(t&&!t.startsWith('🎙️'))__spoken.push(t)});window.speechSynthesis&&(speechSynthesis.speak=()=>{});")
     await page.goto(BASE)
     await page.wait_for_selector('#main[data-screen]', timeout=10000)
     await page.wait_for_timeout(300)
