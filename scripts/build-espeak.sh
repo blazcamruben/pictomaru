@@ -46,7 +46,7 @@ if 'text_to_phonemes' not in c:
     open('emscripten/espeakng_glue.cpp', 'w').write(c)
 i = open('emscripten/espeakng_glue.idl').read()
 if 'text_to_phonemes' not in i:
-    i = i.replace('  long getSizeOfEventStruct_();', '  DOMString text_to_phonemes(DOMString aText);\n  long getSizeOfEventStruct_();', 1)
+    i = i.replace('  long getSizeOfEventStruct_();', '  [Const] DOMString text_to_phonemes(DOMString aText);\n  long getSizeOfEventStruct_();', 1)
     open('emscripten/espeakng_glue.idl', 'w').write(i)
 PY
 grep -q text_to_phonemes emscripten/espeakng_glue.idl
