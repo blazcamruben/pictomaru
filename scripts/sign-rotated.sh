@@ -13,6 +13,6 @@ LIN=${RUNNER_TEMP:-/tmp}/pictomaru-lineage.bin
 OLDS=(--ks "$OLD" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android)
 NEWS=(--ks "$PICTOMARU_KEYSTORE_FILE" --ks-pass env:PICTOMARU_KEYSTORE_PASSWORD --ks-key-alias "$PICTOMARU_KEY_ALIAS" --key-pass env:PICTOMARU_KEY_PASSWORD)
 "$AS" rotate --out "$LIN" --old-signer "${OLDS[@]}" --set-installed-data false --set-shared-uid false --set-permission false --set-rollback false --set-auth false --new-signer "${NEWS[@]}"
-"$AS" sign "${OLDS[@]}" --next-signer "${NEWS[@]}" --lineage "$LIN" "$APK"
+"$AS" sign --v4-signing-enabled false "${OLDS[@]}" --next-signer "${NEWS[@]}" --lineage "$LIN" "$APK"
 "$AS" verify -v --print-certs "$APK" | grep -E "^Verified using|^Signer #1 certificate SHA-256|Number of signers"
 "$AS" lineage --in "$LIN" --print-certs | grep -E "SHA-256|Signer" || true

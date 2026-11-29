@@ -2,7 +2,7 @@
 
 ## 1. Instalar la APK de pruebas en una tablet o móvil Android
 
-1. En el dispositivo, abre [Releases → última versión](https://github.com/blazcamruben/pictomaru/releases/latest) y descarga `PICTOMARU-<versión>-instalable.apk` (o la de pruebas más reciente en [apk-pruebas](https://github.com/blazcamruben/pictomaru/releases/tag/apk-pruebas)).
+1. En el dispositivo, abre la **descarga directa** https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk (siempre la última versión), o [Releases → última versión](https://github.com/blazcamruben/pictomaru/releases/latest) y descarga `PICTOMARU-<versión>-instalable.apk` (o la de pruebas más reciente en [apk-pruebas](https://github.com/blazcamruben/pictomaru/releases/tag/apk-pruebas)).
    - Alternativa: GitHub → Actions → ejecución «Pruebas y APK de depuración» → artefacto `PICTOMARU-apk-debug` (descarga un .zip; descomprímelo).
 2. Abre el archivo. Android pedirá permitir «Instalar aplicaciones desconocidas» para el navegador o el gestor de archivos: acéptalo solo para esta instalación.
 3. Las APK de pruebas se firman con una clave de depuración fija del repositorio, así que cada APK nueva **se instala encima de la anterior conservando los datos**. Excepción: si tenías una APK de depuración compilada antes del 23/11/2026 (otra firma), Android mostrará «conflicto con un paquete existente»: exporta una copia, desinstala e instala de nuevo.

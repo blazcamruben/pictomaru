@@ -163,8 +163,10 @@ jobs:
           TAG: ${{ needs.comprobar.outputs.tag }}
           GH_REPO: ${{ github.repository }}
         run: |
-          . dist/.firma; rm -f dist/.firma
+          . dist/.firma; rm -f dist/.firma dist/*.idsig
           VERSION=${TAG#v}
+          # Copia con nombre fijo: https://github.com/<repo>/releases/latest/download/PICTOMARU.apk descarga siempre la última.
+          cp "dist/PICTOMARU-$VERSION-instalable.apk" dist/PICTOMARU.apk
           if [ "$SIGNED" = "si" ]; then FIRMA="Firmada con la clave privada del proyecto, con rotación desde la clave de pruebas: se instala encima de las versiones anteriores sin perder datos."; else FIRMA="Firmada con la clave de pruebas del repositorio: no es apta para Google Play. El .aab no está firmado."; fi
-          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
+          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Descarga directa de la última versión: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU.apk . Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PICTOMARU $VERSION" --notes "$NOTES" --latest
