@@ -15,7 +15,8 @@ import { POS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
 
 let tab = 'accesibilidad';
-export function render(root) {
+export function render(root, [initialTab]) {
+  if (initialTab) tab = initialTab;
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Secciones de ajustes' });
   const body = h('div', { style: { marginTop: '14px' } });
   root.append(pageHeader('Ajustes', 'Perfil: ' + store.profile.name + ' · los ajustes de accesibilidad y voz son de cada perfil'), tabs, body);

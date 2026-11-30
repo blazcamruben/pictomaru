@@ -1,5 +1,6 @@
 import { h, toast, confirmDialog, promptDialog, modal, uid } from '../core/ui.js';
 import { store } from '../core/store.js';
+import { t } from '../core/i18n.js';
 import { auth } from '../core/auth.js';
 import { speech } from '../core/speech.js';
 import { pictoButton, pictoImage, attachActivation, pictoGhost } from '../core/picto.js';
@@ -29,11 +30,11 @@ export function render(root, params = []) {
   if (!d.board.some(c => c.id === currentCat)) currentCat = d.board.find(c => !c.hidden)?.id || d.board[0]?.id;
 
   const sentenceBox = h('div', { class: 'sentence', 'aria-live': 'polite', 'aria-label': 'Frase' });
-  const speakBtn = h('button', { type: 'button', class: 'btn speak', 'aria-label': 'Decir la frase', text: '🔊 Hablar', onclick: speakSentence });
+  const speakBtn = h('button', { type: 'button', class: 'btn speak', 'aria-label': t('Decir la frase'), text: t('🔊 Hablar'), onclick: speakSentence });
   const bar = h('div', { class: 'sentence-bar' }, sentenceBox, h('div', { class: 'sentence-actions' },
     speakBtn,
-    h('button', { type: 'button', class: 'btn', 'aria-label': 'Borrar la última palabra', text: '⌫', onclick: () => { sentence.pop(); drawSentence(); } }),
-    h('button', { type: 'button', class: 'btn', 'aria-label': 'Borrar toda la frase', text: '✕', onclick: () => { sentence = []; cur = { taps: 0, navs: 0, core: 0, start: 0 }; speech.stop(); drawSentence(); } }),
+    h('button', { type: 'button', class: 'btn', 'aria-label': t('Borrar la última palabra'), text: '⌫', onclick: () => { sentence.pop(); drawSentence(); } }),
+    h('button', { type: 'button', class: 'btn', 'aria-label': t('Borrar toda la frase'), text: '✕', onclick: () => { sentence = []; cur = { taps: 0, navs: 0, core: 0, start: 0 }; speech.stop(); drawSentence(); } }),
     h('button', { type: 'button', class: 'btn', 'aria-label': 'Guardar la frase como favorita', text: '⭐', onclick: saveFavorite }),
     h('button', { type: 'button', class: 'btn', 'aria-label': 'Compartir la frase', text: '📤', onclick: share })));
   const suggest = h('div', { class: 'suggest', 'aria-label': 'Sugerencias' });
@@ -54,9 +55,9 @@ export function render(root, params = []) {
     oninput: e => { query = e.target.value.trim().toLowerCase(); drawBoard(); } });
   const kbPanel = h('div', { class: 'card stack', hidden: true });
   const quick = h('div', { class: 'row quickbar' }, s.simple ? null : h('div', { style: { flex: '1 1 220px' } }, search),
-    s.keyboard ? h('button', { type: 'button', class: 'btn', 'aria-expanded': 'false', text: '⌨️ Escribir', onclick: e => { kbPanel.hidden = !kbPanel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!kbPanel.hidden)); if (!kbPanel.hidden) kbPanel.querySelector('textarea').focus(); } }) : null,
-    h('button', { type: 'button', class: 'btn', 'aria-pressed': String(view === 'scenes'), text: '🖼️ Escenas', onclick: e => { view = view === 'scenes' ? 'board' : 'scenes'; e.currentTarget.setAttribute('aria-pressed', String(view === 'scenes')); redraw(); } }),
-    h('button', { type: 'button', class: 'btn', text: '👍 Sí / 👎 No', onclick: yesNo }));
+    s.keyboard ? h('button', { type: 'button', class: 'btn', 'aria-expanded': 'false', text: t('⌨️ Escribir'), onclick: e => { kbPanel.hidden = !kbPanel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!kbPanel.hidden)); if (!kbPanel.hidden) kbPanel.querySelector('textarea').focus(); } }) : null,
+    h('button', { type: 'button', class: 'btn', 'aria-pressed': String(view === 'scenes'), text: t('🖼️ Escenas'), onclick: e => { view = view === 'scenes' ? 'board' : 'scenes'; e.currentTarget.setAttribute('aria-pressed', String(view === 'scenes')); redraw(); } }),
+    h('button', { type: 'button', class: 'btn', text: t('👍 Sí / 👎 No'), onclick: yesNo }));
   buildKeyboard();
   root.append(h('h1', { class: 'visually-hidden page-title', tabindex: '-1', text: 'Comunicar' }),
     modelBanner, drillBanner, bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, corebar, scenesBox, board, tools);
@@ -124,7 +125,7 @@ export function render(root, params = []) {
   const sentenceText = () => joinWords(forms());
   function drawSentence() {
     sentenceBox.replaceChildren();
-    if (!sentence.length) sentenceBox.append(h('span', { class: 'placeholder', text: 'Toca los pictogramas para formar una frase' }));
+    if (!sentence.length) sentenceBox.append(h('span', { class: 'placeholder', text: t('Toca los pictogramas para formar una frase') }));
     const f = forms();
     sentence.forEach((it, i) => {
       const shown = f[i] && f[i].toLowerCase() !== it.text.toLowerCase() ? f[i] : it.label;

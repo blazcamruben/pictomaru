@@ -302,3 +302,11 @@ table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1p
 .slot.model { color: color-mix(in srgb, var(--ink) 30%, transparent); }
 .tiles-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .tile-piece { min-width: 76px; font-size: 1.9rem; text-transform: none; }
+/* Modo proyector (asamblea en la pizarra digital): sin menús y todo más grande */
+html.projector header.topbar, html.projector nav, html.projector .app-header, html.projector #app-nav { display: none !important; }
+html.projector main { max-width: none !important; padding: 12px 24px !important; }
+html.projector .choice-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; }
+html.projector .picto .plabel { font-size: 1.6rem; }
+html.projector h1 { font-size: 2.6rem; }
+html.projector .card h2 { font-size: 2.2rem !important; }
+html.projector .step-text { font-size: 2.4rem; }

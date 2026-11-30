@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.15.0 (30/11/2026)
+- **Imprimir tableros** (familia y profesorado): PDF A4 con los pictogramas de una categoría, la agenda del día, una rutina o una historia social, de 2 a 6 por fila, con texto, borde de color Fitzgerald y la atribución de ARASAAC. Para plastificar y usar sin tablet.
+- **Cartel con código QR** que lleva a la última versión de la app, para el tablón del aula o las familias (el código se comprueba en las pruebas leyéndolo con OpenCV y comparándolo con la biblioteca «qrcode»).
+- **Gráficas del aula** (desde el Panel de clase): frases con pictogramas por día, frases por alumno, asistencia, índice de logro de objetivos y emociones, de los últimos 7 a 90 días. Cada gráfica tiene su tabla de datos para lectores de pantalla.
+- **Modo proyector** en la Asamblea: pantalla completa, sin menús y con todo más grande para la pizarra digital.
+- **Copia semanal**: el aviso de copia de seguridad aparece cada 7 días y lleva directamente a Ajustes → Copias.
+- **La parte del niño o la niña en su idioma**: el inicio, los títulos y el comunicador se muestran en catalán, gallego, euskera o inglés cuando se elige ese idioma de comunicación. La parte de adultos sigue en castellano.
+- **Guía rápida en PDF** para familias y profesorado: `docs/GUIA_RAPIDA.pdf`.
+- Corregido «1 alumnos» en la Asamblea y las gráficas.
+
 ## 1.14.0 (29/11/2026)
 - **Sonido más fiable en tablets**: un único sistema de audio para toda la app que se desbloquea con el primer toque (Android lo crea en silencio). La voz natural, la voz incluida y los **mensajes grabados** suenan por él; si el audio sigue bloqueado, se usa la voz de la tablet en lugar de quedarse en silencio.
 - La comprobación de las voces incluidas ya no depende de peticiones HEAD (el servidor interno de Android no siempre las admite) y no recuerda un «no» para siempre.

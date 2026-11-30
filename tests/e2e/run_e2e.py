@@ -194,7 +194,7 @@ async def main():
             test_voice = await L.evaluate('__spoken.slice(-1)[0]')
             await go(L, 'communicate'); await L.get_by_role('tab', name='Núcleo').click()
             await L.locator('#board .picto', has_text='Jo').first.click(); await L.locator('#board .picto', has_text='Voler').first.click()
-            await L.get_by_role('button', name='Decir la frase').click(); await L.wait_for_timeout(100)
+            await L.get_by_role('button', name='Dir la frase').click(); await L.wait_for_timeout(100)
             said = await L.evaluate('__spoken.slice(-1)[0]')
             st = await L.evaluate("import('./js/core/store.js').then(({store})=>store.settings.lang+'|'+store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-querer').kw)")
             await go(L, 'settings'); await L.get_by_role('tab', name='🔊 Voz y tablero').click()
@@ -1106,6 +1106,78 @@ async def main():
             ok = len(mat_json['items']) == 2 and len(mat_json['media']) == 1 and '2 nuevos' in r1 and '0 nuevos, 2 actualizados' in r2 and got2 == '1|data:image/png;base64,|true' and '1 alumno' in r3 and names == 'Principal,Lucía' and 'Lucía' not in stu_txt and not errsb
             return ok, f'archivo materiales: {len(mat_json["items"])} elementos y {len(mat_json["media"])} foto; alumnos cifrado={"Lucía" not in stu_txt}; recibir="{r1}" / otra vez="{r2}"; rutina en B={got2}; alumnos="{r3}" → {names}; errores={errsb[:2]}'
         await step('Pasar a otra tablet: materiales con foto (sin duplicar al repetir) y alumnos cifrados', t_transfer())
+
+        def pdf_jpegs(data):
+            import re
+            out = []
+            for m in re.finditer(rb'/Filter /DCTDecode /Length (\d+) >>\nstream\n', data):
+                st = m.end(); out.append(data[st:st + int(m.group(1))])
+            return out
+
+        async def t_print():
+            await go(page, 'print'); await unlock_family_no_pin(page); await page.wait_for_selector('select[aria-label="Qué imprimir"]')
+            await page.locator('select[aria-label="Tamaño"]').select_option('2')
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='🖨️ Crear PDF').click()
+            d = await dl.value; data = open(await d.path(), 'rb').read()
+            pages = data.count(b'/Type /Page ')
+            jp = pdf_jpegs(data); status = await page.locator('[role=status]').first.inner_text()
+            await shot(page, '60-imprimir')
+            ok = data.startswith(b'%PDF-') and pages >= 2 and len(jp) == pages and all(j[:2] == b'\xff\xd8' and j[-2:] == b'\xff\xd9' for j in jp) and str(pages) in status and d.suggested_filename.endswith('.pdf')
+            return ok, f'{d.suggested_filename}: {pages} páginas A4, {len(jp)} imágenes JPEG, estado="{status}"'
+        await step('Imprimir tableros: PDF A4 con varias páginas de pictogramas', t_print())
+
+        async def t_qr_poster():
+            await go(page, 'print'); await unlock_family_no_pin(page)
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='📱 Crear cartel QR').click()
+            data = open(await (await dl.value).path(), 'rb').read(); jp = pdf_jpegs(data)
+            open(os.path.join(args.out, '63-cartel-qr.jpg'), 'wb').write(jp[0])
+            decoded = 'sin OpenCV'
+            try:
+                import numpy as np, cv2
+                img = cv2.imdecode(np.frombuffer(jp[0], np.uint8), cv2.IMREAD_GRAYSCALE)
+                decoded = cv2.QRCodeDetector().detectAndDecode(img)[0]
+            except ImportError: pass
+            url = 'https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk'
+            return data.startswith(b'%PDF-') and len(jp) == 1 and decoded == url, f'1 página, QR leído="{decoded}"'
+        await step('Cartel QR: el código del PDF se lee y lleva a la última versión', t_qr_poster())
+
+        async def t_stats():
+            await go(page, 'stats/todos'); await unlock_family_no_pin(page)
+            await page.wait_for_selector('section[aria-label="Frases con pictogramas por día"] svg')
+            n = await page.locator('main section.card svg').count()
+            lbl = await page.locator('section[aria-label="Frases con pictogramas por día"] svg').get_attribute('aria-label')
+            await page.locator('section[aria-label="Frases con pictogramas por día"] summary').click()
+            rows = await page.locator('section[aria-label="Frases con pictogramas por día"] table tbody tr').count()
+            await shot(page, '61-graficas')
+            today_total = await page.locator('section[aria-label="Frases con pictogramas por día"] table tbody tr').last.locator('td').last.inner_text()
+            return n >= 2 and rows == 14 and int(today_total) >= 1, f'{n} gráficas, tabla de {rows} días, frases de hoy={today_total}, etiqueta="{lbl[:60]}…"'
+        await step('Gráficas del aula: gráficas SVG con tabla de datos accesible', t_stats())
+
+        async def t_projector():
+            cid = await page.evaluate("import('./js/core/store.js').then(async ({store})=>{const c={id:'aula-proy',name:'Proyector',emoji:'🏫',students:store.meta.profiles.map(p=>p.id),rules:[],days:{}}; store.meta.classes.push(c); await store.saveMeta(); return c.id})")
+            await go(page, 'assembly/' + cid); await unlock_family_no_pin(page)
+            await page.get_by_role('button', name='📽️ Modo proyector').click(); await page.wait_for_timeout(300)
+            on = await page.evaluate("document.documentElement.classList.contains('projector')")
+            hidden = await page.evaluate("getComputedStyle(document.querySelector('header.topbar')).display")
+            await shot(page, '62-proyector')
+            await go(page, 'home')
+            off = await page.evaluate("!document.documentElement.classList.contains('projector')")
+            return on and hidden == 'none' and off, f'activado={on}, barra superior={hidden}, se quita al salir={off}'
+        await step('Asamblea: modo proyector a pantalla completa y se quita al salir', t_projector())
+
+        async def t_i18n():
+            await page.evaluate("import('./js/core/store.js').then(({store})=>{store.settings.lang='en'; store.save();})")
+            await go(page, 'agenda'); await go(page, 'home'); await page.wait_for_timeout(200)
+            tile = await page.locator('.tiles a.tile').first.inner_text()
+            adult = await page.locator('.tiles a[href="#/settings"]').inner_text()
+            await go(page, 'communicate'); title = await page.locator('#screen-title').inner_text()
+            speak = await page.get_by_role('button', name='Say the sentence').inner_text()
+            await page.evaluate("import('./js/core/store.js').then(({store})=>{store.settings.lang='es'; store.save();})")
+            await go(page, 'home'); back = await page.locator('.tiles a.tile').first.inner_text()
+            return 'Talk' in tile and title == 'Talk' and 'Speak' in speak and 'Ajustes' in adult and 'Comunicar' in back, f'inglés: {tile!r}, título={title!r}, botón={speak!r}, adultos={adult!r}; vuelta al castellano={back!r}'
+        await step('Idioma: la parte del niño cambia de idioma y la de adultos sigue en castellano', t_i18n())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
