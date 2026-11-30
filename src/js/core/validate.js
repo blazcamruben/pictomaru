@@ -68,6 +68,16 @@ export function normBoard(b) {
   });
 }
 const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), video: ref(s?.video), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
+// Vínculo casa-cole (sincronización cifrada). El código es el secreto del vínculo.
+function normLink(l) {
+  if (!l || typeof l !== 'object' || !/^PM-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$/.test(l.code)) return null;
+  const okEv = e => e && typeof e === 'object' && typeof e.type === 'string' && typeof e.id === 'string';
+  return { code: l.code, joinedAt: iso(l.joinedAt), last: Math.max(0, Math.round(Number(l.last) || 0)), syncedAt: typeof l.syncedAt === 'string' ? l.syncedAt.slice(0, 40) : '', error: str(l.error, 120),
+    unread: Math.round(num(l.unread, 0, 999, 0)),
+    members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at) })),
+    msgs: arr(l.msgs, 300).filter(m => m && typeof m === 'object' && typeof m.text === 'string').map(m => ({ id: str(m.id, 60), at: iso(m.at), from: str(m.from, 40), role: str(m.role, 20), text: str(m.text, 1000), mine: bool(m.mine) })),
+    outbox: arr(l.outbox, 200).filter(okEv), pending: arr(l.pending, 20).filter(x => x && typeof x === 'object' && x.materials && typeof x.materials === 'object') };
+}
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/, DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
 function normHabits(x) {
   x = x && typeof x === 'object' ? x : {};
@@ -119,7 +129,8 @@ export function normProfileData(p = {}) {
   // Cuaderno casa-colegio: nota del adulto y mensaje desde casa por día (últimos 120 días).
   const diary = {};
   if (p.diary && typeof p.diary === 'object') for (const [d, e] of Object.entries(p.diary).slice(-120)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && e && typeof e === 'object')
-    diary[d] = { note: str(e.note, 1000), by: str(e.by, 20), at: iso(e.at), home: str(e.home, 500) };
+    diary[d] = { note: str(e.note, 1000), by: str(e.by, 20), at: iso(e.at), home: str(e.home, 500),
+      noteAt: Number.isFinite(Date.parse(e.noteAt)) ? new Date(e.noteAt).toISOString() : '', homeAt: Number.isFinite(Date.parse(e.homeAt)) ? new Date(e.homeAt).toISOString() : '' };
   const attendance = {};
   if (p.attendance && typeof p.attendance === 'object') for (const [d, v] of Object.entries(p.attendance).slice(-200)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && ATTENDANCE.includes(v)) attendance[d] = v;
   const metrics = {};
@@ -136,6 +147,7 @@ export function normProfileData(p = {}) {
     agendaDone: done, diary, attendance,
     passport: Object.fromEntries(['comunica', 'si_no', 'gestos', 'gusta', 'agobia', 'calma', 'ayuda', 'importante'].map(k => [k, str(p.passport?.[k], 500)])),
     habits: normHabits(p.habits),
+    link: normLink(p.link),
     gameTime: Object.fromEntries(Object.entries(p.gameTime && typeof p.gameTime === 'object' ? p.gameTime : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v)).slice(-14).map(([k, v]) => [k, Math.round(num(v, 0, 86400, 0))])),
     gameExtra: Object.fromEntries(Object.entries(p.gameExtra && typeof p.gameExtra === 'object' ? p.gameExtra : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v)).slice(-3).map(([k, v]) => [k, Math.round(num(v, 0, 240, 0))])),
     calm: Array.isArray(p.calm) ? arr(p.calm, 16).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 40) || 'Calma', text: str(i.text, 200), emoji: emoji(i.emoji) || '🧸', kw: str(i.kw, 60), img: ref(i.img) })) : defaultCalm(),

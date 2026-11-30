@@ -1,0 +1,139 @@
+// Apartado «Vínculo casa-cole»: une las tablets de un alumno (familia y profesorado) para que se sincronicen solas
+// el cuaderno, la agenda, los mensajes y los materiales. Todo va cifrado con el código del vínculo.
+import { h, pageHeader, toast, confirmDialog, field, select, fmtDate } from '../core/ui.js';
+import { store } from '../core/store.js';
+import { auth, ROLES } from '../core/auth.js';
+import { shareText } from '../core/native.js';
+import { server, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName } from '../core/sync.js';
+
+const ROLE_LABEL = { familia: '🏡 Familia', profesor: '🧑‍🏫 Profesorado', profesional: '🩺 Profesional' };
+
+export function render(root) {
+  const p = store.profile;
+  const area = h('div', { class: 'stack' });
+  root.append(pageHeader('Vínculo casa-cole', 'Las tablets de ' + p.name + ' se mandan solas el cuaderno, la agenda, mensajes y materiales'), area);
+  const off = onSync(() => { if (document.body.contains(area)) draw(); });
+  async function draw() {
+    const d = store.data, link = d.link, srv = server();
+    area.replaceChildren();
+    if (!srv) area.append(serverCard(true));
+    if (!link) { area.append(startCard(srv)); if (srv) area.append(serverCard(false)); return; }
+    if (link.unread) { d.link.unread = 0; store.save(); }
+    area.append(statusCard(link, srv), messagesCard(link), materialsCard(link), codeCard(link), serverCard(false));
+  }
+
+  function startCard(srv) {
+    const name = h('input', { class: 'text', maxlength: 40, value: deviceName() || ROLES[auth.role]?.label || '', 'aria-label': 'Nombre de esta tablet', placeholder: 'Ej.: Mamá, Tutora de 2.º B' });
+    name.value = deviceName() || '';
+    const code = h('input', { class: 'text', maxlength: 40, 'aria-label': 'Código del vínculo', placeholder: 'PM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+    const go = async (c) => {
+      if (!srv) return toast('Primero configura el servidor (abajo).', 'warn');
+      if (!name.value.trim()) { name.focus(); return toast('Escribe cómo se llama esta tablet (por ejemplo «Mamá» o «Tutora»).', 'warn'); }
+      try { await joinLink(store.meta.active, c, { name: name.value.trim(), role: auth.role }); toast('Vínculo activado.'); await syncAll(); draw(); }
+      catch (e) { toast(e.message, 'error'); }
+    };
+    return h('div', { class: 'card stack' }, h('h2', { text: '🔗 Vincular las tablets de ' + p.name }),
+      h('p', { text: 'Una tablet crea el vínculo y manda el código a las demás (por WhatsApp, por ejemplo). Las demás lo pegan aquí, en el perfil de ' + p.name + '. Desde ese momento se sincronizan solas cuando tienen internet.' }),
+      field('Nombre de esta tablet (lo verán las demás)', name),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big primary', text: '➕ Crear un vínculo nuevo', onclick: () => go(newCode()) })),
+      h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
+      h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }));
+  }
+
+  function statusCard(link, srv) {
+    const members = link.members.length ? link.members.map(m => (ROLE_LABEL[m.role] || '📱') + ' ' + m.name).join(' · ') : 'Todavía no se ha unido ninguna otra tablet.';
+    return h('section', { class: 'card stack', 'aria-label': 'Estado del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
+      h('p', {}, h('strong', { text: 'Tablets vinculadas: ' }), members),
+      h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') }),
+      link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',
+      h('p', { class: 'muted', text: 'Se sincronizan solas: las notas del cuaderno casa-cole, la agenda (las actividades nuevas o cambiadas) y los mensajes. Las fotos propias de la agenda no viajan; para eso usa «Enviar materiales».' }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔄 Sincronizar ahora', disabled: !srv, onclick: async e => {
+        e.currentTarget.disabled = true; const r = await syncAll(); toast(r.ok ? 'Sincronizado.' + (r.notes?.length ? ' ' + r.notes.length + ' novedades.' : '') : 'No se pudo sincronizar ahora.', r.ok ? 'ok' : 'warn'); draw(); } })));
+  }
+
+  function messagesCard(link) {
+    const list = h('div', { class: 'link-msgs', role: 'log', 'aria-label': 'Mensajes' }, link.msgs.length ? link.msgs.slice(-50).map(m => h('div', { class: 'link-msg' + (m.mine ? ' mine' : '') },
+      h('div', { class: 'muted', text: (m.mine ? 'Tú' : (ROLE_LABEL[m.role] || '') + ' ' + m.from) + ' · ' + fmtDate(m.at) }), h('div', { text: m.text }))) : h('p', { class: 'muted', text: 'Sin mensajes todavía.' }));
+    const ta = h('textarea', { rows: 2, maxlength: 1000, 'aria-label': 'Escribe un mensaje', placeholder: 'Ej.: Hoy ha dormido poco. / Mañana hay excursión, traed gorra.' });
+    const send = async () => {
+      const text = ta.value.trim(); if (!text) return;
+      const id = (crypto.randomUUID?.() || String(Date.now()));
+      try {
+        await emit(store.meta.active, 'msg', { text, role: auth.role });
+        store.data.link.msgs.push({ id, at: new Date().toISOString(), from: deviceName(), role: auth.role, text, mine: true }); store.save();
+        ta.value = ''; draw();
+      } catch (e) { toast(e.message, 'error'); }
+    };
+    setTimeout(() => { list.scrollTop = list.scrollHeight; }, 0);
+    return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, ta,
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: 'Enviar', onclick: send })),
+      h('p', { class: 'muted', text: 'Para avisos del día a día. En una urgencia, llama por teléfono.' }));
+  }
+
+  function materialsCard(link) {
+    const d = store.data;
+    const KINDS = [['routine', '🪜 Rutinas', d.routines, x => x.emoji + ' ' + x.name], ['story', '📖 Historias sociales', d.stories, x => x.emoji + ' ' + x.title],
+      ['category', '🗂️ Categorías del tablero', d.board.filter(c => !c.core), x => x.emoji + ' ' + x.name]];
+    const checks = {};
+    const pend = link.pending.map(pk => h('div', { class: 'list-item' }, h('span', { class: 'grow', text: '📦 De ' + (pk.from || 'otra tablet') + ' · ' + fmtDate(pk.at) + ' · ' + (pk.materials?.items?.length || 0) + ' materiales' }),
+      h('button', { type: 'button', class: 'btn small primary', text: 'Añadir a este perfil', onclick: async () => {
+        const parsed = store.parseMaterials(pk.materials);
+        if (!parsed.ok) { toast(parsed.error, 'error'); return; }
+        const r = await store.importMaterials(parsed); store.data.link.pending = store.data.link.pending.filter(x => x !== pk); store.save();
+        toast('Añadidos ' + r.added + ', actualizados ' + r.updated + '.'); draw(); } }),
+      h('button', { type: 'button', class: 'btn small', text: 'Descartar', onclick: () => { store.data.link.pending = store.data.link.pending.filter(x => x !== pk); store.save(); draw(); } })));
+    return h('section', { class: 'card stack', 'aria-label': 'Materiales' }, h('h2', { text: '📦 Materiales' }),
+      ...(pend.length ? [h('h3', { text: 'Recibidos' }), ...pend] : []),
+      h('details', {}, h('summary', { text: 'Enviar materiales a las tablets vinculadas' }),
+        h('div', { class: 'stack' }, ...KINDS.map(([k, label, list, lab]) => list.length ? h('fieldset', { class: 'stack' }, h('legend', { text: label }),
+          ...list.map(x => { const c = h('input', { type: 'checkbox', value: x.id }); (checks[k] ||= []).push(c); return h('label', { class: 'check' }, c, h('span', { text: lab(x) })); })) : ''),
+          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '📤 Enviar lo marcado', onclick: async e => {
+            const sel = {}; let n = 0; for (const [k, cs] of Object.entries(checks)) { sel[k] = cs.filter(c => c.checked).map(c => c.value); n += sel[k].length; }
+            if (!n) return toast('Marca al menos un material.', 'warn');
+            e.currentTarget.disabled = true;
+            try { const materials = await store.exportMaterials(sel); await emit(store.meta.active, 'materials', { materials }); toast('Enviado. Las otras tablets lo verán en «Materiales recibidos».'); }
+            catch (err) { toast(err.message, 'error'); }
+            e.currentTarget.disabled = false;
+          } })),
+          h('p', { class: 'muted', text: 'Incluye sus fotos y audios (máximo 2,5 MB por envío). Quien lo recibe decide si lo añade.' }))));
+  }
+
+  function codeCard(link) {
+    const shown = h('code', { class: 'link-code', text: '•••••-•••••-•••••-•••••-•••••' });
+    return h('section', { class: 'card stack', 'aria-label': 'Código del vínculo' }, h('h2', { text: '🔑 Código del vínculo' }),
+      h('p', { class: 'muted', text: 'Para unir otra tablet (otro profesor, la otra casa…). Quien lo tenga puede leer todo lo del vínculo.' }), shown,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', text: '👁️ Ver', onclick: async () => { if (!(await requireAdult())) return; shown.textContent = link.code; } }),
+        h('button', { type: 'button', class: 'btn primary', text: '📤 Enviar el código', onclick: async () => {
+          if (!(await requireAdult())) return;
+          const text = 'Código del vínculo de PICTOMARU para ' + p.name + ': ' + link.code + '\nEn PICTOMARU: perfil de ' + p.name + ' → 🔗 Vínculo casa-cole → «Únete con un código».';
+          try { if (!(await shareText(text))) { await navigator.clipboard?.writeText(text); toast('Código copiado.'); } } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo compartir.', 'error'); }
+        } }),
+        h('button', { type: 'button', class: 'btn danger', text: 'Desvincular esta tablet', onclick: async () => {
+          if (!(await confirmDialog('Desvincular', 'Esta tablet dejará de recibir y enviar cosas de ' + p.name + '. Lo ya recibido se queda. Las demás tablets siguen vinculadas.', 'Desvincular', true))) return;
+          await leaveLink(store.meta.active); toast('Desvinculada.'); draw(); } })));
+  }
+  const requireAdult = async () => auth.role !== 'usuario' || (await import('../main.js')).requestRole('view-panel');
+
+  // Servidor: el de la app (si viene configurado) o uno propio de Supabase (dirección y clave pública).
+  function serverCard(missing) {
+    const m = store.meta.sync || {};
+    const url = h('input', { class: 'text', value: m.url || '', placeholder: 'https://xxxxxxxx.supabase.co', 'aria-label': 'Dirección del servidor' }); url.value = m.url || '';
+    const key = h('input', { class: 'text', value: m.key || '', placeholder: 'Clave pública (anon)', 'aria-label': 'Clave pública del servidor' }); key.value = m.key || '';
+    const body = h('div', { class: 'stack' },
+      h('p', { class: 'muted', text: missing ? 'Esta copia de PICTOMARU todavía no tiene servidor para el vínculo. Puedes usar un proyecto gratuito de Supabase (instrucciones en la guía de uso).' : 'Solo si el centro usa su propio servidor de Supabase. Todas las tablets del vínculo deben usar el mismo.' }),
+      field('Dirección del proyecto', url), field('Clave pública (anon public)', key, 'Nunca pongas la clave secreta (service_role).'),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: 'Guardar servidor', onclick: async () => {
+        if (!(await requireAdult())) return;
+        const u = url.value.trim().replace(/\/+$/, ''), k = key.value.trim();
+        if (u && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)) return toast('La dirección debe ser como https://xxxx.supabase.co', 'error');
+        if (/service_role/.test(atobSafe(k.split('.')[1] || ''))) return toast('Esa es la clave secreta. Usa la clave pública (anon).', 'error');
+        store.meta.sync = { ...m, url: u, key: k }; await store.saveMeta(); toast(u ? 'Servidor guardado.' : 'Servidor quitado.'); draw();
+      } })));
+    return missing ? h('div', { class: 'card stack' }, h('h2', { text: '🖧 Servidor' }), body) : h('details', { class: 'card' }, h('summary', { text: '🖧 Servidor del vínculo' }), body);
+  }
+  draw();
+  return off;
+}
+function atobSafe(s) { try { return atob(s.replace(/-/g, '+').replace(/_/g, '/')); } catch { return ''; } }

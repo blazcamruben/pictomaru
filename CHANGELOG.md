@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.23.0 (30/11/2026)
+- **🔗 Vínculo casa-cole**: nuevo apartado para unir las tablets de un alumno (familia y profesorado) con un código. Se sincronizan solas el cuaderno casa-cole, la agenda y los mensajes, y se pueden enviar materiales. Todo va **cifrado de extremo a extremo** en la tablet; el servidor (Supabase, `supabase/vinculo.sql`) solo guarda datos ilegibles. Hace falta configurar un servidor (ver la guía de uso).
+
 ## 1.22.0 (30/11/2026)
 - **🕘 Frases recientes** en Comunicar: las últimas 20 frases dichas, para repetirlas con un toque o guardarlas como favoritas.
 - **Dos juegos de conciencia fonológica**: «¿Con qué letra empieza?» y «¿Cuántas sílabas?» (con palmadas), con 5 niveles.

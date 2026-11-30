@@ -55,7 +55,9 @@ export async function render(root, [pid]) {
     const ok = await modal(title, ta, [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
     if (!ok) return;
     await store.updateProfileData(id, d => { const cur = d.diary[key] || { note: '', home: '', by: '', at: new Date().toISOString() }; cur[field] = ta.value.trim().slice(0, 1000);
-      if (field === 'note') { cur.by = auth.role; cur.at = new Date().toISOString(); } d.diary[key] = cur; });
+      if (field === 'note') { cur.by = auth.role; cur.at = new Date().toISOString(); } cur[field + 'At'] = new Date().toISOString(); d.diary[key] = cur; });
+    // Vínculo casa-cole: la nota llega también a las demás tablets del alumno.
+    import('../core/sync.js').then(m => m.emit(id, 'diary', { date: key, field, text: ta.value.trim().slice(0, 1000), by: auth.role, role: auth.role })).then(sent => sent && toast('Guardado y enviado a las tablets vinculadas.')).catch(() => {});
     toast('Guardado en el cuaderno.'); draw();
   }
   const fail = err => { if (!/cancel/i.test(err?.message || '')) { console.warn(err); toast('No se pudo compartir.', 'error'); } };

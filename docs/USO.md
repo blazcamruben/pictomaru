@@ -159,6 +159,24 @@ Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
 
+## 🔗 Vínculo casa-cole (familia, profesional o profesor)
+
+Une las tablets de un alumno (la de casa, la del cole, la de la logopeda…) para que se sincronicen solas cuando tienen internet:
+- **Cuaderno casa-cole**: la nota del colegio y el mensaje de casa llegan a todas las tablets (si dos escriben el mismo día, se queda la más reciente).
+- **Agenda**: las actividades nuevas, cambiadas o quitadas (sin las fotos propias).
+- **💬 Mensajes** entre casa y el cole.
+- **📦 Materiales**: rutinas, historias y categorías con sus fotos y audios (hasta 2,5 MB por envío); quien los recibe decide si los añade.
+
+**Cómo se vincula**: en el perfil del alumno, inicio → 🔗 Vínculo casa-cole → escribe el nombre de esta tablet («Mamá», «Tutora de 2.º B») → **Crear un vínculo nuevo** → **Enviar el código** (por WhatsApp, por ejemplo). En la otra tablet, en el perfil del mismo alumno: Vínculo casa-cole → pega el código → **Unirme**. Se sincroniza al abrir la app, cada minuto con la app abierta y con «Sincronizar ahora».
+
+**Privacidad**: todo se cifra en la tablet (AES-GCM de 256 bits, con una clave que sale del código) antes de enviarse. El servidor solo guarda datos ilegibles y no puede saber de quién son. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno. Al tratarse de datos de menores, conviene que el centro lo conozca y lo apruebe.
+
+**Servidor**: hace falta un proyecto de Supabase (tiene plan gratuito). Para crearlo:
+1. Entra en supabase.com, crea una cuenta y un proyecto nuevo (región **Europa**, por ejemplo Frankfurt).
+2. En **SQL Editor**, pega el contenido de `supabase/vinculo.sql` de este repositorio y pulsa **Run**.
+3. En **Project Settings → API** copia la **Project URL** y la clave **anon public**. Nunca uses la clave secreta (service_role).
+4. Ponlas en Vínculo casa-cole → Servidor (o en `src/js/core/sync-config.js` para que la app las lleve ya puestas). Todas las tablets del vínculo deben usar el mismo servidor.
+
 ## 📦 Pasar a otra tablet (sin internet)
 
 - **Enviar materiales**: marca rutinas, historias, actividades de agenda o categorías del perfil en uso y pulsa «Crear archivo». Lleva sus fotos y audios, no datos de seguimiento.

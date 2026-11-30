@@ -29,6 +29,7 @@ export const ACTIONS = [
   ['🖨️ Imprimir tableros y cartel QR', 'print', 'imprimir pdf plastificar cartel qr papel'],
   ['🧩 Texto a pictogramas', 'textpicto', 'texto traducir escribir convertir modelar'],
   ['🪪 Pasaporte de comunicación', 'passport', 'pasaporte presentacion medico profesor nuevo'],
+  ['🔗 Vínculo casa-cole: mensajes, cuaderno y agenda compartidos', 'link', 'vinculo vincular sincronizar casa cole mensaje familia profesor compartir'],
   ['📦 Pasar a otra tablet', 'transfer', 'pasar enviar recibir bluetooth otra tablet materiales alumnos'],
   ['👥 Perfiles', 'profiles', 'perfil persona crear usuario'],
   ['♿ Accesibilidad y tablero según el apoyo', 'settings/accesibilidad', 'accesibilidad tamaño contraste barrido pulsador apoyo vision'],
