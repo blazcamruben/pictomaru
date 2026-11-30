@@ -1738,6 +1738,59 @@ async def main():
             return 'Ahora toca descansar de los juegos' in msg and 'Hoy ya has jugado 10 minutos' in msg and comm == 1 and 'Quedan 15 min' in left and ok_comm == 1, f'bloqueo="{msg.splitlines()[2] if len(msg.splitlines())>2 else msg[:80]}"; tras 15 min más → "{left}"; Comunicar sigue disponible={ok_comm == 1}'
         await step('Tiempo de juegos: límite diario, descanso y Comunicar siempre disponible', t_gametime())
 
+        async def t_link():
+            import urllib.parse as up
+            rows = []
+            async def supa(route):
+                req = route.request; ch = req.headers.get('x-pictomaru-channel', '')
+                cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS'}
+                if req.method == 'OPTIONS': return await route.fulfill(status=204, headers=cors)
+                if req.method == 'POST':
+                    b = json.loads(req.post_data)
+                    if b['channel'] != ch: return await route.fulfill(status=403, headers=cors, body='{}')   # como la regla RLS del servidor
+                    rows.append({'id': len(rows) + 1, 'channel': b['channel'], 'sender': b['sender'], 'payload': b['payload'], 'created_at': 'now'})
+                    return await route.fulfill(status=201, headers=cors, body='')
+                q = up.parse_qs(up.urlparse(req.url).query)
+                c = q['channel'][0].split('.', 1)[1]; after = int(q['id'][0].split('.', 1)[1])
+                out = [r for r in rows if r['channel'] == c and r['id'] > after and c == ch]
+                return await route.fulfill(status=200, headers=cors, content_type='application/json', body=json.dumps(out))
+            SRV = "store.meta.sync={url:'https://pictomarutest.supabase.co',key:'clave-publica-de-pruebas-0123456789'}; return store.saveMeta();"
+            ca, A = await new_page(browser); cb, B = await new_page(browser)
+            for c in (ca, cb): await c.route('https://pictomarutest.supabase.co/**', supa)
+            for P in (A, B): await P.evaluate(STORE % SRV)
+            # Tablet de casa: crea el vínculo
+            await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
+            await A.get_by_label('Nombre de esta tablet').fill('Mamá')
+            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('text=✅ Vínculo activo')
+            await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
+            # Tablet del cole: se une con el código
+            await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
+            await B.get_by_label('Nombre de esta tablet').fill('Tutora')
+            await B.get_by_label('Código del vínculo').fill(code.lower())
+            await B.get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_selector('text=✅ Vínculo activo')
+            await B.get_by_label('Escribe un mensaje').fill('Mañana hay excursión, traed gorra')
+            await B.locator('section[aria-label="Mensajes entre casa y el cole"]').get_by_role('button', name='Enviar').click(); await B.wait_for_timeout(800)
+            # Materiales: la tutora envía una rutina
+            await B.locator('summary', has_text='Enviar materiales').click()
+            await B.locator('fieldset', has_text='Rutinas').locator('input[type=checkbox]').first.check()
+            await B.get_by_role('button', name='📤 Enviar lo marcado').click(); await B.wait_for_timeout(800)
+            # Casa sincroniza y recibe
+            await A.get_by_role('button', name='🔄 Sincronizar ahora').click(); await A.wait_for_timeout(800)
+            msgs = await A.locator('.link-msg').all_inner_texts()
+            members = await A.locator('section[aria-label="Estado del vínculo"]').inner_text()
+            await A.get_by_role('button', name='Añadir a este perfil').click(); await A.wait_for_timeout(400)
+            await shot(A, '88-vinculo')
+            # Casa escribe en el cuaderno → llega al cole
+            await go(A, 'diary'); await A.get_by_role('button', name='✏️ Escribir', exact=False).last.click()
+            await A.locator('dialog textarea').fill('Ha dormido poco'); await A.locator('dialog').get_by_role('button', name='Guardar').click(); await A.wait_for_timeout(800)
+            await B.get_by_role('button', name='🔄 Sincronizar ahora').click(); await B.wait_for_timeout(800)
+            home_note = await B.evaluate(STORE % "return import('./js/core/ui.js').then(u=>(store.data.diary[u.todayKey()]||{}).home||'')")
+            plain = any('excursi' in r['payload'] or 'dormido' in r['payload'] or 'Tutora' in r['payload'] for r in rows)
+            await ca.close(); await cb.close()
+            ok = any('Mañana hay excursión' in m for m in msgs) and 'Tutora' in members and home_note == 'Ha dormido poco' and not plain and len({r['channel'] for r in rows}) == 1
+            return ok, f'código {code[:9]}…; mensaje en casa={msgs[-1][:60] if msgs else None!r}; miembros="{members.splitlines()[1] if len(members.splitlines())>1 else members}"; cuaderno en el cole="{home_note}"; {len(rows)} mensajes en el servidor, texto legible en el servidor={plain}'
+        await step('Vínculo casa-cole: dos tablets se sincronizan cifrado (mensajes, cuaderno, materiales)', t_link())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

@@ -18,6 +18,7 @@ const SCREENS = {
   communicate: { title: 'Comunicar', load: () => import('./screens/communicate.js') },
   agenda: { title: 'Agenda', load: () => import('./screens/agenda.js') },
   routines: { title: 'Rutinas', sub: { edit: 'edit-content' }, load: () => import('./screens/routines.js') },
+  link: { title: 'Vínculo casa-cole', perm: 'view-panel', load: () => import('./screens/link.js') },
   textpicto: { title: 'Texto a pictogramas', perm: 'edit-content', load: () => import('./screens/textpicto.js') },
   calm: { title: 'Calma', load: () => import('./screens/calm.js') },
   tales: { title: 'Cuentos', load: () => import('./screens/tales.js') },
@@ -285,6 +286,8 @@ async function boot() {
   };
   installAudioUnlock();
   installShortcuts();
+  // Vínculo casa-cole: sincroniza en segundo plano y avisa de las novedades.
+  import('./core/sync.js').then(m => { m.startSync(); m.onSync(notes => { for (const n of notes.slice(0, 3)) toast((store.meta.profiles.length > 1 ? n.profile + ': ' : '') + n.text); if (notes.length && parseHash().name === 'home') route(); }); }).catch(() => {});
   import('./core/updates.js').then(m => m.loadBuildInfo()).catch(() => {});
   autoCheck(offerUpdate).catch(() => {});
   setTimeout(() => speech.warmup(store.settings).catch(() => {}), 2500);

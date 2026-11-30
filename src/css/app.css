@@ -473,3 +473,10 @@ html.projector .step-text { font-size: 2.4rem; }
 .letter-grid { max-width: 720px; margin: 0 auto; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 .letter-big { font-size: 3.4rem; font-weight: 800; line-height: 1.2; padding: 10px 0; }
 .claps { font-size: 2.4rem; min-height: 3rem; text-align: center; letter-spacing: 4px; }
+
+/* Vínculo casa-cole */
+.link-msgs { max-height: 320px; overflow-y: auto; display: grid; gap: 8px; padding: 4px; }
+.link-msg { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; max-width: 85%; }
+.link-msg.mine { justify-self: end; background: color-mix(in srgb, var(--brand) 14%, var(--surface)); }
+.link-code { font-size: 1.2rem; font-weight: 700; letter-spacing: 1px; word-break: break-all; background: var(--surface-2); padding: 8px 12px; border-radius: 10px; }
+label.check { display: flex; gap: 10px; align-items: center; min-height: 40px; }

@@ -172,7 +172,7 @@ export function render(root) {
         h('div', { class: 'grow' }, h('strong', { text: it.title }), h('div', { class: 'muted', text: (it.time || 'Sin hora') + ' · ' + (it.date ? it.date : it.days.length === 7 ? 'Todos los días' : it.days.map(x => DAYS_SHORT[x]).join(' ')) + (it.reminder ? ' · 🔔' : '') })),
         h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: () => editItem(it) }),
         h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', 'aria-label': 'Eliminar ' + it.title, onclick: async () => {
-          if (await confirmDialog('Eliminar actividad', '¿Eliminar «' + it.title + '»?', 'Eliminar', true)) { d.agenda = d.agenda.filter(x => x !== it); store.save(); syncReminders(true); draw(); } } })));
+          if (await confirmDialog('Eliminar actividad', '¿Eliminar «' + it.title + '»?', 'Eliminar', true)) { d.agenda = d.agenda.filter(x => x !== it); store.save(); syncReminders(true); draw(); import('../core/sync.js').then(m => m.emit(store.meta.active, 'agenda-del', { id: it.id })).catch(() => {}); } } })));
     }
     if (!d.agenda.length) list.append(h('li', { class: 'empty', text: 'Sin actividades.' }));
     body.append(list);
@@ -200,6 +200,9 @@ export function render(root) {
     if ((out.reminder || out.warn) && !out.time) return toast('Para el recordatorio o el aviso hace falta una hora.', 'warn');
     if (it) Object.assign(it, out); else { if (d.agenda.length >= 150) return toast('Máximo de 150 actividades.'); d.agenda.push(out); }
     store.save(); draw(); if (out.reminder || out.warn || it?.reminder || it?.warn) syncReminders();
+    // Vínculo casa-cole: la actividad llega a las demás tablets del alumno (sin fotos propias, que no viajan).
+    const sent = it || d.agenda.at(-1);
+    import('../core/sync.js').then(m => m.emit(store.meta.active, 'agenda', { item: { ...sent, img: '' } })).catch(() => {});
   }
   draw();
 }
