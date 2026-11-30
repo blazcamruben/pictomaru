@@ -368,3 +368,59 @@ export function defaultCalm() {
     it('calma-tranquilo', 'Sitio tranquilo', '🛋️', 'tranquilo', 'Necesito un sitio tranquilo'), it('calma-agua', 'Beber agua', '💧', 'agua', 'Quiero beber agua'),
     it('calma-peluche', 'Peluche', '🧸', 'peluche', 'Quiero mi peluche'), it('calma-solo', 'Estar solo', '🚪', 'solo', 'Necesito estar solo un rato')];
 }
+
+// Vocabulario por cursos (organizado según las áreas del currículo LOMLOE: RD 95/2022 de Infantil y RD 157/2022 de Primaria).
+// Selección de PICTOMARU: palabras frecuentes en el aula de cada etapa; cada centro puede cambiarlas.
+export function gradeBoards() {
+  const g = (id, name, emoji, words) => c(id, name, emoji, words.map(w => Array.isArray(w) ? w : [w, '', w.toLowerCase()]));
+  return [
+    { stage: 'Infantil (3 a 6 años)', id: 'inf', boards: [
+      g('curso-inf-cuerpo', 'Infantil · Mi cuerpo y yo', '🧒', [['Cabeza', '🙂', 'cabeza'], ['Manos', '✋', 'mano'], ['Pies', '🦶', 'pie'], ['Ojos', '👀', 'ojo'], ['Boca', '👄', 'boca'], ['Lavarse las manos', '🧼', 'lavarse las manos'], ['Ir al baño', '🚽', 'ir al baño'], ['Vestirse', '👕', 'vestirse'], ['Comer solo', '🥄', 'comer']]),
+      g('curso-inf-entorno', 'Infantil · Colores y formas', '🎨', [['Rojo', '🔴', 'rojo'], ['Azul', '🔵', 'azul'], ['Amarillo', '🟡', 'amarillo'], ['Verde', '🟢', 'verde'], ['Círculo', '⚪', 'círculo'], ['Cuadrado', '⬜', 'cuadrado'], ['Triángulo', '🔺', 'triángulo'], ['Grande', '🐘', 'grande'], ['Pequeño', '🐭', 'pequeño']]),
+      g('curso-inf-naturaleza', 'Infantil · La naturaleza', '🌳', [['Sol', '☀️', 'sol'], ['Lluvia', '🌧️', 'lluvia'], ['Árbol', '🌳', 'árbol'], ['Flor', '🌸', 'flor'], ['Perro', '🐶', 'perro'], ['Gato', '🐱', 'gato'], ['Pájaro', '🐦', 'pájaro'], ['Pez', '🐟', 'pez'], ['Mariposa', '🦋', 'mariposa']]),
+      g('curso-inf-numeros', 'Infantil · Números del 1 al 10', '🔢', [['Uno', '1️⃣', 'uno'], ['Dos', '2️⃣', 'dos'], ['Tres', '3️⃣', 'tres'], ['Cuatro', '4️⃣', 'cuatro'], ['Cinco', '5️⃣', 'cinco'], ['Seis', '6️⃣', 'seis'], ['Siete', '7️⃣', 'siete'], ['Ocho', '8️⃣', 'ocho'], ['Nueve', '9️⃣', 'nueve'], ['Diez', '🔟', 'diez']]),
+      g('curso-inf-expresion', 'Infantil · Me expreso', '🎶', [['Cantar', '🎤', 'cantar'], ['Bailar', '💃', 'bailar'], ['Pintar', '🖌️', 'pintar'], ['Dibujar', '✏️', 'dibujar'], ['Cuento', '📖', 'cuento'], ['Música', '🎵', 'música'], ['Plastilina', '🟠', 'plastilina'], ['Tijeras', '✂️', 'tijeras'], ['Pegamento', '🧴', 'pegamento']])] },
+    { stage: 'Primaria · 1.er ciclo (1.º y 2.º)', id: 'p1', boards: [
+      g('curso-p1-lengua', '1.º-2.º · Lengua', '📖', [['Leer', '📖', 'leer'], ['Escribir', '✍️', 'escribir'], ['Letra', '🔤', 'letra'], ['Palabra', '💬', 'palabra'], ['Frase', '📝', 'frase'], ['Cuento', '📚', 'cuento'], ['Libro', '📕', 'libro'], ['Cuaderno', '📓', 'cuaderno'], ['Lápiz', '✏️', 'lápiz']]),
+      g('curso-p1-mates', '1.º-2.º · Matemáticas', '➕', [['Sumar', '➕', 'sumar'], ['Restar', '➖', 'restar'], ['Igual', '🟰', 'igual'], ['Número', '🔢', 'número'], ['Contar', '🧮', 'contar'], ['Más que', '📈', 'más'], ['Menos que', '📉', 'menos'], ['Regla', '📏', 'regla'], ['Problema', '❓', 'problema']]),
+      g('curso-p1-medio', '1.º-2.º · Conocimiento del Medio', '🌍', [['Familia', '👨‍👩‍👧', 'familia'], ['Casa', '🏠', 'casa'], ['Colegio', '🏫', 'colegio'], ['Animales', '🐾', 'animal'], ['Plantas', '🌱', 'planta'], ['Primavera', '🌷', 'primavera'], ['Verano', '🏖️', 'verano'], ['Otoño', '🍂', 'otoño'], ['Invierno', '⛄', 'invierno']]),
+      g('curso-p1-artistica', '1.º-2.º · Educación Artística', '🎨', [['Pintar', '🖌️', 'pintar'], ['Ceras', '🖍️', 'ceras'], ['Rotuladores', '🖊️', 'rotulador'], ['Recortar', '✂️', 'recortar'], ['Pegar', '🧴', 'pegar'], ['Cantar', '🎤', 'cantar'], ['Tambor', '🥁', 'tambor'], ['Bailar', '💃', 'bailar'], ['Escuchar música', '🎧', 'escuchar música']]),
+      g('curso-p1-fisica', '1.º-2.º · Educación Física', '🤸', [['Correr', '🏃', 'correr'], ['Saltar', '🦘', 'saltar'], ['Lanzar', '🤾', 'lanzar'], ['Pelota', '⚽', 'pelota'], ['Aro', '⭕', 'aro'], ['Cuerda', '🪢', 'cuerda'], ['Hacer fila', '🧍', 'hacer fila'], ['Silbato', '📣', 'silbato'], ['Estirar', '🙆', 'estirar']])] },
+    { stage: 'Primaria · 2.º ciclo (3.º y 4.º)', id: 'p2', boards: [
+      g('curso-p2-lengua', '3.º-4.º · Lengua', '📖', [['Sustantivo', '🏷️', 'sustantivo'], ['Verbo', '🏃', 'verbo'], ['Adjetivo', '✨', 'adjetivo'], ['Sílaba', '🔡', 'sílaba'], ['Punto', '⏺️', 'punto'], ['Coma', '❜', 'coma'], ['Mayúscula', '🔠', 'mayúscula'], ['Diccionario', '📘', 'diccionario'], ['Redacción', '📝', 'redacción']]),
+      g('curso-p2-mates', '3.º-4.º · Matemáticas', '✖️', [['Multiplicar', '✖️', 'multiplicar'], ['Dividir', '➗', 'dividir'], ['Tabla de multiplicar', '🔢', 'tabla de multiplicar'], ['Fracción', '🍕', 'fracción'], ['Mitad', '🌓', 'mitad'], ['Hora', '🕐', 'hora'], ['Reloj', '⏰', 'reloj'], ['Euro', '💶', 'euro'], ['Medir', '📏', 'medir']]),
+      g('curso-p2-medio', '3.º-4.º · Conocimiento del Medio', '🗺️', [['Planeta Tierra', '🌍', 'tierra'], ['Mapa', '🗺️', 'mapa'], ['Río', '🏞️', 'río'], ['Montaña', '⛰️', 'montaña'], ['Pueblo', '🏘️', 'pueblo'], ['Ciudad', '🏙️', 'ciudad'], ['Ser vivo', '🌿', 'ser vivo'], ['Comida sana', '🥗', 'alimentación saludable'], ['Reciclar', '♻️', 'reciclar']]),
+      g('curso-p2-artistica', '3.º-4.º · Educación Artística', '🎼', [['Flauta', '🪈', 'flauta'], ['Partitura', '🎼', 'partitura'], ['Ritmo', '🥁', 'ritmo'], ['Acuarela', '🎨', 'acuarela'], ['Collage', '🖼️', 'collage'], ['Escultura', '🗿', 'escultura'], ['Teatro', '🎭', 'teatro'], ['Canción', '🎵', 'canción'], ['Instrumento', '🎸', 'instrumento']]),
+      g('curso-p2-fisica', '3.º-4.º · Educación Física', '⚽', [['Calentar', '🔥', 'calentamiento'], ['Equipo', '👥', 'equipo'], ['Partido', '🏟️', 'partido'], ['Mi turno', '☝️', 'turno'], ['Equilibrio', '🤸', 'equilibrio'], ['Ganar', '🏆', 'ganar'], ['Perder', '😞', 'perder'], ['Juego limpio', '🤝', 'juego limpio'], ['Descansar', '🛑', 'descansar']])] },
+    { stage: 'Primaria · 3.er ciclo (5.º y 6.º)', id: 'p3', boards: [
+      g('curso-p3-lengua', '5.º-6.º · Lengua', '📖', [['Texto', '📄', 'texto'], ['Párrafo', '📃', 'párrafo'], ['Resumen', '🗒️', 'resumen'], ['Poema', '📜', 'poema'], ['Noticia', '📰', 'noticia'], ['Sinónimo', '🟰', 'sinónimo'], ['Antónimo', '↔️', 'antónimo'], ['Ortografía', '✅', 'ortografía'], ['Exposición oral', '🗣️', 'exposición']]),
+      g('curso-p3-mates', '5.º-6.º · Matemáticas', '📐', [['Decimal', '🔢', 'número decimal'], ['Porcentaje', '💯', 'porcentaje'], ['Área', '⬛', 'área'], ['Perímetro', '🔲', 'perímetro'], ['Ángulo', '📐', 'ángulo'], ['Gráfica', '📊', 'gráfico'], ['Media', '⚖️', 'media'], ['Calculadora', '🧮', 'calculadora'], ['Problema', '❓', 'problema']]),
+      g('curso-p3-medio', '5.º-6.º · Conocimiento del Medio', '🔬', [['Ecosistema', '🌳', 'ecosistema'], ['Energía', '⚡', 'energía'], ['Célula', '🦠', 'célula'], ['Sistema solar', '🪐', 'sistema solar'], ['Historia', '🏛️', 'historia'], ['España', '🇪🇸', 'España'], ['Europa', '🇪🇺', 'Europa'], ['Clima', '🌦️', 'clima'], ['Experimento', '🧪', 'experimento']]),
+      g('curso-p3-artistica', '5.º-6.º · Educación Artística', '🎬', [['Fotografía', '📷', 'fotografía'], ['Vídeo', '🎬', 'vídeo'], ['Cómic', '💭', 'cómic'], ['Perspectiva', '🛤️', 'perspectiva'], ['Diseño', '✏️', 'diseño'], ['Danza', '💃', 'danza'], ['Orquesta', '🎻', 'orquesta'], ['Compás', '🎼', 'compás'], ['Concierto', '🎶', 'concierto']]),
+      g('curso-p3-fisica', '5.º-6.º · Educación Física', '🏅', [['Resistencia', '🏃', 'resistencia'], ['Fuerza', '💪', 'fuerza'], ['Velocidad', '⚡', 'velocidad'], ['Flexibilidad', '🧘', 'flexibilidad'], ['Deporte', '🏀', 'deporte'], ['Reglas', '📋', 'regla'], ['Árbitro', '🧑‍⚖️', 'árbitro'], ['Beber agua', '💧', 'beber agua'], ['Respetar', '🤝', 'respetar']]),
+      g('curso-p3-valores', '5.º-6.º · Valores Cívicos y Éticos', '⚖️', [['Derechos', '📜', 'derecho'], ['Deberes', '✅', 'deber'], ['Respeto', '🤝', 'respeto'], ['Igualdad', '🟰', 'igualdad'], ['Diálogo', '💬', 'diálogo'], ['Convivencia', '🏘️', 'convivencia'], ['Medio ambiente', '🌍', 'medio ambiente'], ['Solidaridad', '🫶', 'solidaridad'], ['Llegar a un acuerdo', '🤜', 'acuerdo']])] }
+  ];
+}
+
+// Núcleo universal: adaptación al castellano de las 36 palabras del «Universal Core vocabulary»
+// (Center for Literacy and Disability Studies, UNC; Project Core). Pocas palabras muy útiles para cualquier tema.
+export function universalCore() {
+  const W = (label, emoji, pos, kw, text) => [label, emoji, kw || label.toLowerCase(), text, pos];
+  const words = [
+    W('Yo', '🙋', 'persona'), W('Tú', '👉', 'persona'), W('Él', '👦', 'persona'), W('Ella', '👧', 'persona'), W('Querer', '🤲', 'verbo'), W('Gustar', '😍', 'verbo'),
+    W('Poder', '💪', 'verbo'), W('Hacer', '🛠️', 'verbo'), W('Crear', '🧩', 'verbo'), W('Ir', '🚶', 'verbo'), W('Coger', '🫳', 'verbo'), W('Poner', '📥', 'verbo'),
+    W('Mirar', '👀', 'verbo'), W('Ayudar', '🆘', 'verbo'), W('Abrir', '📂', 'verbo'), W('Parar', '✋', 'verbo'), W('Girar', '🔄', 'verbo'), W('Terminado', '🏁', 'adjetivo', 'terminar'),
+    W('No', '🚫', 'negacion'), W('Más', '➕', 'adverbio'), W('Todo', '💯', 'determinante'), W('Algo', '🤏', 'determinante'), W('Esto', '👇', 'determinante'), W('Eso', '👉', 'determinante'),
+    W('Igual', '🟰', 'adjetivo'), W('Diferente', '🔀', 'adjetivo'), W('Bien', '👍', 'adjetivo'), W('Aquí', '📍', 'adverbio'), W('Dentro', '📦', 'adverbio'), W('Encima', '⬆️', 'adverbio'),
+    W('Arriba', '🔝', 'adverbio'), W('Qué', '❓', 'pregunta', 'qué', '¿qué?'), W('Dónde', '🗺️', 'pregunta', 'dónde', '¿dónde?'), W('Cuándo', '⏰', 'pregunta', 'cuándo', '¿cuándo?'), W('Quién', '🧑', 'pregunta', 'quién', '¿quién?'), W('Por qué', '🤔', 'pregunta', 'por qué', '¿por qué?')];
+  return { id: 'nucleo-universal', name: 'Núcleo universal (36)', emoji: '🌐', items: words.map(([label, emoji, kw, text, pos]) => ({ id: 'nu-' + slug(label), label, emoji, kw, text: text || label.toLowerCase(), pos })) };
+}
+
+// Tamaño y complejidad del tablero según la intensidad del apoyo que necesita la persona (orientativo, no es un diagnóstico).
+// Inspirado en las intensidades de apoyo (generalizado, extenso, limitado, intermitente) del modelo de apoyos de la AAIDD.
+export const SUPPORT_PRESETS = [
+  { id: 'generalizado', label: 'Muchísimo apoyo', desc: 'Pocos pictogramas muy grandes (2 por fila), solo las 5 primeras palabras del núcleo, modo sencillo y pulsación sostenida para evitar toques sin querer.', settings: { columns: 2, textScale: 1.3, simple: true, langLevel: 0, showLabels: true, speakOnTap: true, holdMs: 600, keyboard: false, keepSlots: true } },
+  { id: 'extenso', label: 'Bastante apoyo', desc: 'Pictogramas grandes (3 por fila), primeras palabras del núcleo y modo sencillo.', settings: { columns: 3, textScale: 1.15, simple: true, langLevel: 2, showLabels: true, speakOnTap: true, holdMs: 0, keyboard: false, keepSlots: true } },
+  { id: 'limitado', label: 'Algo de apoyo', desc: '4 pictogramas por fila, casi todo el vocabulario y todas las opciones de Comunicar.', settings: { columns: 4, textScale: 1, simple: false, langLevel: 4, showLabels: true, speakOnTap: true, holdMs: 0, keyboard: true, keepSlots: true } },
+  { id: 'intermitente', label: 'Poco apoyo', desc: '6 pictogramas por fila, todo el vocabulario y el teclado para escribir.', settings: { columns: 6, textScale: 1, simple: false, langLevel: 5, showLabels: true, speakOnTap: false, holdMs: 0, keyboard: true, keepSlots: true } }
+];
