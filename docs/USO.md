@@ -11,6 +11,18 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **Perfil** (avatar y nombre): toca para cambiar de persona.
 - **🔒 Rol**: toca para entrar como familia o profesional (con PIN). Vuelve a tocar para salir. La sesión se cierra sola tras 10 minutos sin uso.
 
+## 🧭 Visita guiada y buscador (adultos)
+
+La primera vez que se entra como familia o profesional en una tablet aparece una **visita guiada** de 7 pasos que resalta cada parte (modo familia, buscador, Comunicar, Seguimiento, Panel de clase, Ajustes y perfiles). Se puede saltar y repetir desde Ajustes → Acerca de.
+
+En el inicio, en modo familia o profesional, el buscador **«¿Qué quieres hacer?»** lleva a la pantalla buscada: «imprimir», «votar», «copia», «sueño», «signos»…
+
+## 🌍 Idioma por pictograma y 🤟 lengua de signos
+
+Al editar un pictograma se puede elegir **su idioma** (por ejemplo inglés en un perfil en castellano): al tocarlo se dice con esa voz, y una frase mixta se dice por trozos, cada uno con su voz.
+
+También se le puede añadir su **signo**: grabar un vídeo o elegir un vídeo o foto de la galería. Con **Ajustes → Voz y tablero → Mostrar signos** activado, al tocar ese pictograma aparece el signo en una esquina (el vídeo en bucle y sin sonido; se cierra solo a los 10 s). Conviene grabar el signo como lo usa la persona, porque cambian según la zona.
+
 ## 🤝 Tablero según el apoyo (Ajustes → Accesibilidad)
 
 Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila, el nivel de lenguaje y las opciones de Comunicar: **Muchísimo apoyo** (2 por fila, 5 palabras, modo sencillo y pulsación sostenida), **Bastante apoyo** (3 por fila), **Algo de apoyo** (4 por fila) y **Poco apoyo** (6 por fila, todo el vocabulario y teclado). Inspiradas en las intensidades de apoyo de la AAIDD (generalizado, extenso, limitado, intermitente). Son orientativas, no un diagnóstico; cada ajuste se puede cambiar después.
@@ -52,7 +64,7 @@ Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila
 - **📤 Compartir como imagen**: crea un JPG de la categoría (con la atribución de ARASAAC) y abre «Compartir» para enviarlo por WhatsApp, correo, etc. Incluye hasta 48 pictogramas (60 en categorías grandes); para más, usa «Imprimir tableros».
 
 **🎓 Por cursos y niveles** (en «Editar tablero»):
-- **Por cursos**: vocabulario de aula para Infantil (3 a 6 años) y para cada ciclo de Primaria (1.º-2.º, 3.º-4.º y 5.º-6.º), organizado por las áreas del currículo LOMLOE (Real Decreto 95/2022 de Infantil y 157/2022 de Primaria): Lengua, Matemáticas, Conocimiento del Medio, Educación Artística, Educación Física y, en 5.º-6.º, Valores Cívicos y Éticos. Se añade por categoría o el curso entero, y se puede cambiar y repartir al aula. Es una selección de PICTOMARU, no una lista oficial; cada centro la adapta. No incluye Lengua Extranjera porque la voz es en castellano.
+- **Por cursos**: vocabulario de aula para Infantil (3 a 6 años) y para cada ciclo de Primaria (1.º-2.º, 3.º-4.º y 5.º-6.º), organizado por las áreas del currículo LOMLOE (Real Decreto 95/2022 de Infantil y 157/2022 de Primaria): Lengua, Matemáticas, Conocimiento del Medio, Educación Artística, Educación Física y, en 5.º-6.º, Valores Cívicos y Éticos. Se añade por categoría o el curso entero, y se puede cambiar y repartir al aula. Es una selección de PICTOMARU, no una lista oficial; cada centro la adapta. Incluye **Inglés** en cada ciclo de Primaria: esos pictogramas se dicen con voz inglesa (la de la tablet si tiene, o la voz incluida eSpeak, que suena algo robótica).
 - **Por nivel de lenguaje**: además de los niveles del núcleo (Ajustes → Voz y tablero → Nivel de lenguaje, del 0 al 5), se puede añadir el **núcleo universal de 36 palabras**, adaptación al castellano del «Universal Core vocabulary» (Center for Literacy and Disability Studies, Universidad de Carolina del Norte).
 - **Por apoyo**: ver «Tablero según el apoyo» en Ajustes → Accesibilidad.
 
@@ -222,6 +234,10 @@ Ajustes → Secciones y bloqueo:
 ## 🔐 Proteger los datos (familia)
 
 Ajustes → Copias → **Activar protección con contraseña**. Todo lo guardado (perfiles, fotos, grabaciones y copias internas) se cifra y se pide la contraseña al abrir la app y tras 15 minutos en segundo plano. Si se olvida, solo queda borrar los datos y restaurar una copia exportada: exporta una antes de activarlo.
+
+## 💬 ¿Qué mejorarías? (Ajustes → Acerca de)
+
+Escribe tu opinión y envíala por WhatsApp, correo… o ábrela en GitHub (necesita cuenta y es público). Se añaden la versión, el tipo de dispositivo y la voz; nada del perfil. La app no envía nada por sí sola.
 
 ## 🔄 Actualizaciones
 

@@ -452,3 +452,16 @@ html.projector .step-text { font-size: 2.4rem; }
 .support-preset strong { font-size: 1.1rem; }
 .support-preset span { color: var(--muted); font-size: .92rem; }
 .support-preset[aria-pressed="true"] { border-color: var(--brand); border-width: 3px; background: var(--surface-2); }
+
+/* Buscador de acciones y visita guiada */
+.action-results { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.action-results:empty { display: none; }
+.tour { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); z-index: 1000; background: var(--surface); color: var(--ink, inherit); border: 3px solid var(--brand); border-radius: 18px; padding: 14px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.tour h2 { margin: 4px 0; font-size: 1.3rem; }
+.tour p { margin: 0 0 10px; }
+.tour-target { outline: 5px solid var(--brand) !important; outline-offset: 4px; border-radius: 14px; position: relative; z-index: 5; }
+
+/* Signo de lengua de signos */
+.sign-box { position: fixed; right: 12px; bottom: 12px; z-index: 900; width: min(300px, 46vw); background: var(--surface); border: 3px solid var(--brand); border-radius: 16px; padding: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.25); display: grid; gap: 6px; }
+.sign-box video, .sign-box img { width: 100%; border-radius: 10px; background: #000; max-height: 40vh; object-fit: contain; }
+.sign-box .row { justify-content: space-between; align-items: center; }

@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.21.0 (30/11/2026)
+- **🧭 Visita guiada** la primera vez que se entra como familia o profesional (7 pasos; se puede repetir) y **buscador «¿Qué quieres hacer?»** en el inicio para adultos.
+- **🇬🇧 Inglés del cole**: tableros de Inglés en cada ciclo de Primaria; cada pictograma puede tener su idioma y se dice con esa voz (las frases mixtas, por trozos).
+- **🤟 Lengua de signos**: vídeo o foto del signo en cada pictograma, que aparece al tocarlo (opción «Mostrar signos»).
+- **📦 Versión ligera** (sin la voz natural, unos 60 MB menos): `PICTOMARU-ligera.apk` en cada versión; se actualiza a la ligera.
+- **💬 ¿Qué mejorarías?** en Ajustes → Acerca de: opinión con datos técnicos (sin datos personales) para enviar por WhatsApp, correo o GitHub.
+
 ## 1.20.0 (30/11/2026)
 - **🎓 Pictogramas por cursos**: vocabulario de aula para Infantil y para cada ciclo de Primaria, por áreas del currículo LOMLOE (21 categorías, 190 pictogramas), para añadir por categoría o por curso entero.
 - **🌐 Núcleo universal de 36 palabras** (adaptación al castellano del Universal Core vocabulary de la Universidad de Carolina del Norte), como alternativa al núcleo por niveles.

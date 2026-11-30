@@ -94,6 +94,29 @@ jobs:
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
           $AAPT2 dump badging dist/*.apk | grep -E "^(package|targetSdkVersion)" | tee -a $GITHUB_STEP_SUMMARY
           ls -la dist | tee -a $GITHUB_STEP_SUMMARY
+      # Versión ligera: la misma app sin la voz natural (unos 60 MB menos). Usa la voz de la tablet o eSpeak.
+      - name: Versión ligera (sin voz natural)
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
+        run: |
+          PUB=android/app/src/main/assets/public
+          rm -rf "$PUB/vendor/piper" "$PUB/vendor/ort"
+          echo '{"lite":true}' > "$PUB/build.json"
+          L="dist/PICTOMARU-$VERSION-ligera.apk"
+          if [ "$SIGNED" = "si" ]; then
+            (cd android && ./gradlew assembleRelease --no-daemon)
+            cp android/app/build/outputs/apk/release/*.apk "$L"
+            bash scripts/sign-rotated.sh "$L" | tee -a $GITHUB_STEP_SUMMARY
+          else
+            (cd android && ./gradlew assembleDebug --no-daemon)
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$L"
+          fi
+          unzip -l "$L" | grep -q "assets/public/vendor/piper/" && { echo "La versión ligera aún lleva la voz natural"; exit 1; }
+          unzip -l "$L" | grep -q "assets/public/build.json" || { echo "Falta build.json en la versión ligera"; exit 1; }
+          unzip -l "$L" | grep -q "assets/public/vendor/espeak/" || { echo "La versión ligera debe llevar eSpeak"; exit 1; }
+          echo "Versión ligera: $(du -h "$L" | cut -f1) (completa: $(du -h dist/PICTOMARU-$VERSION-instalable.apk | cut -f1))" | tee -a $GITHUB_STEP_SUMMARY
       # Antes de publicar: la APK nueva se instala encima de la última versión publicada en un emulador Android 12
       # y los datos se conservan. Si falla, no se publica nada.
       - name: Guardar archivos para las siguientes fases
@@ -169,6 +192,7 @@ jobs:
           VERSION=${TAG#v}
           # Copia con nombre fijo: https://github.com/<repo>/releases/latest/download/PICTOMARU.apk descarga siempre la última.
           cp "dist/PICTOMARU-$VERSION-instalable.apk" dist/PICTOMARU.apk
+          cp "dist/PICTOMARU-$VERSION-ligera.apk" dist/PICTOMARU-ligera.apk
           if [ "$SIGNED" = "si" ]; then FIRMA="Firmada con la clave privada del proyecto, con rotación desde la clave de pruebas: se instala encima de las versiones anteriores sin perder datos."; else FIRMA="Firmada con la clave de pruebas del repositorio: no es apta para Google Play. El .aab no está firmado."; fi
-          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Descarga directa de la última versión: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU.apk . Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
+          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Descarga directa de la última versión: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU.apk . Versión ligera (sin voz natural, para tablets con poco espacio; usa la voz de la tablet o la voz incluida eSpeak): https://github.com/$GH_REPO/releases/latest/download/PICTOMARU-ligera.apk . Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PICTOMARU $VERSION" --notes "$NOTES" --latest

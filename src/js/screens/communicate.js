@@ -13,6 +13,7 @@ import { requestRole, go } from '../main.js';
 import { sceneView, newScene, ensureDemoScene } from '../core/scenes.js';
 import { POS, themedBoards, gradeBoards, universalCore } from '../data/defaults.js';
 import { normBoard, isImageDataURL } from '../core/validate.js';
+import { pickVideo } from '../core/video.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
 let currentCat = null;
@@ -170,10 +171,11 @@ export function render(root, params = []) {
     }
     if (!cur.start) cur.start = Date.now();
     cur.taps++; if (isCore(it)) cur.core++;
-    sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio, pos: it.pos, ref: it.ref || it.id });
+    sentence.push({ label: it.label, text: textOf(it), emoji: it.emoji, kw: it.kw, img: it.img, audio: it.audio, pos: it.pos, ref: it.ref || it.id, lang: it.lang || '' });
     if (sentence.length > 30) sentence.shift();
     if (it.audio) store.getMedia(it.audio).then(a => a && speech.play(a));
-    else if (s.speakOnTap) speech.speak(textOf(it), it.rate ? { ...s, rate: it.rate } : s);
+    else if (s.speakOnTap) speech.speak(textOf(it), { ...s, ...(it.rate ? { rate: it.rate } : {}), ...(it.lang ? { lang: it.lang } : {}) });
+    if (it.sign && s.showSigns) showSign(it);
     learn(it);
     drawSentence();
     if (drill) {
@@ -427,7 +429,11 @@ export function render(root, params = []) {
     cur = { taps: 0, navs: 0, core: 0, start: 0 };
     // Si hay un único mensaje grabado, se reproduce la grabación.
     if (sentence.length === 1 && sentence[0].audio) { const a = await store.getMedia(sentence[0].audio); if (a) speech.play(a); }
-    else speech.speak(text, s);
+    else if (sentence.some(w => w.lang && w.lang !== s.lang)) {
+      // Frase con palabras en otro idioma (p. ej. inglés): se dice por trozos, cada uno con su voz.
+      const chunks = []; for (const w of sentence) { const L = w.lang || s.lang; if (chunks.length && chunks.at(-1).lang === L) chunks.at(-1).words.push(w.text); else chunks.push({ lang: L, words: [w.text] }); }
+      for (const c of chunks) await speech.speak(c.words.join(' '), { ...s, lang: c.lang });
+    } else speech.speak(text, s);
     store.log('frase', text);
     if (s.clearAfterSpeak) setTimeout(() => { sentence = []; drawSentence(); }, 400);
   }
@@ -450,6 +456,22 @@ export function render(root, params = []) {
     cat.items.push({ id: uid(), label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, hidden: false, pos: r.pos, level: r.level, pinned: r.pinned, rate: r.rate });
     store.save(); drawBoard(); toast('Pictograma añadido.');
   }
+  // Signo de la lengua de signos del pictograma: vídeo en bucle sin sonido (o foto) en una esquina; se cierra solo.
+  let signBox = null, signUrl = '', signTimer = null;
+  function closeSign() { clearTimeout(signTimer); signBox?.remove(); signBox = null; if (signUrl) URL.revokeObjectURL(signUrl); signUrl = ''; }
+  async function showSign(it) {
+    closeSign();
+    const data = await store.getMedia(it.sign); if (!data) return;
+    let media;
+    if (it.sign.startsWith('vid:')) {
+      signUrl = URL.createObjectURL(await (await fetch(data)).blob());
+      media = h('video', { src: signUrl, autoplay: true, loop: true, playsinline: true, 'aria-hidden': 'true' }); media.muted = true;
+    } else media = h('img', { src: data, alt: '' });
+    signBox = h('div', { class: 'sign-box', role: 'status', 'aria-label': 'Signo de ' + it.label }, media,
+      h('div', { class: 'row' }, h('strong', { text: '🤟 ' + it.label }), h('button', { type: 'button', class: 'btn small', 'aria-label': 'Cerrar el signo', text: '✕', onclick: closeSign })));
+    document.body.append(signBox);
+    signTimer = setTimeout(closeSign, 10000);
+  }
   async function editItem(cat, it) {
     const idx = cat.items.indexOf(it);
     const extra = h('div', { class: 'row' },
@@ -457,10 +479,24 @@ export function render(root, params = []) {
       h('button', { type: 'button', class: 'btn', text: 'Después ▶', onclick: () => { if (idx < cat.items.length - 1) { [cat.items[idx + 1], cat.items[idx]] = [cat.items[idx], cat.items[idx + 1]]; store.save(); close(); } } }),
       h('button', { type: 'button', class: 'btn', text: it.hidden ? '👁️ Mostrar' : '🙈 Ocultar', onclick: () => { it.hidden = !it.hidden; store.save(); close(); } }),
       h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar', onclick: async () => { close(); if (await confirmDialog('Eliminar pictograma', '¿Eliminar «' + it.label + '»?', 'Eliminar', true)) { cat.items.splice(cat.items.indexOf(it), 1); store.save(); drawBoard(); } } }));
+    // Idioma propio (inglés del cole…) y signo de lengua de signos (vídeo o foto grabados por la familia o el centro).
+    let sign = it.sign || '';
+    const langSel = h('select', { 'aria-label': 'Idioma de este pictograma' }, [['', 'El del perfil'], ['es', 'Castellano'], ['en', 'Inglés'], ['ca', 'Catalán'], ['gl', 'Gallego'], ['eu', 'Euskera']].map(([v, l]) => h('option', { value: v, text: l })));
+    langSel.value = it.lang || '';
+    const signInfo = h('span', { class: 'muted' });
+    const drawSign = () => { signInfo.textContent = sign ? (sign.startsWith('vid:') ? '🤟 Tiene vídeo del signo' : '🤟 Tiene foto del signo') : 'Sin signo'; };
+    drawSign();
+    const signRow = h('div', { class: 'stack' }, h('span', { class: 'field-label', text: '🤟 Signo (lengua de signos)' }), signInfo,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn small', text: '📹 Grabar signo', onclick: async () => { const v = await pickVideo(true); if (v) { sign = v; drawSign(); } } }),
+        h('button', { type: 'button', class: 'btn small', text: '🖼️ Vídeo o foto de la galería', onclick: async () => { const v = await pickVideo(false, true); if (v) { sign = v; drawSign(); } } }),
+        h('button', { type: 'button', class: 'btn small', text: 'Quitar', onclick: () => { sign = ''; drawSign(); } })),
+      h('p', { class: 'muted', text: 'Graba el signo como lo usa la persona (los signos cambian según la zona). Se ve al tocar el pictograma si «Mostrar signos» está activado en Ajustes → Voz y tablero.' }));
+    const extraAll = h('div', { class: 'stack' }, extra, h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Idioma de este pictograma' }), langSel), signRow);
     const close = () => { document.querySelector('dialog.modal .modal-actions .btn')?.click(); setTimeout(drawBoard, 50); };
-    const r = await pictoEditor(it, { title: 'Editar pictograma', extra, withGrammar: true, withPin: !!cat.core });
+    const r = await pictoEditor(it, { title: 'Editar pictograma', extra: extraAll, withGrammar: true, withPin: !!cat.core });
     if (!r) return;
-    Object.assign(it, { label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, pos: r.pos, level: r.level, pinned: r.pinned, rate: r.rate });
+    Object.assign(it, { label: r.label, text: r.text, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio, pos: r.pos, level: r.level, pinned: r.pinned, rate: r.rate, lang: langSel.value, sign });
     store.save(); drawBoard();
   }
   async function addCategory() {
@@ -504,7 +540,7 @@ export function render(root, params = []) {
     const uc = universalCore();
     const body = h('div', { class: 'stack' },
       h('h3', { text: '🎓 Por cursos' }),
-      h('p', { class: 'muted', text: 'Vocabulario de aula organizado por las áreas del currículo (Infantil; Primaria por ciclos: Lengua, Matemáticas, Conocimiento del Medio, Educación Artística, Educación Física y, en 5.º-6.º, Valores Cívicos y Éticos). Se añade como categorías normales que puedes cambiar o repartir al aula.' }),
+      h('p', { class: 'muted', text: 'Vocabulario de aula organizado por las áreas del currículo (Infantil; Primaria por ciclos: Lengua, Matemáticas, Conocimiento del Medio, Educación Artística, Educación Física, Inglés (con voz inglesa) y, en 5.º-6.º, Valores Cívicos y Éticos). Se añade como categorías normales que puedes cambiar o repartir al aula.' }),
       seg, list,
       h('h3', { text: '📈 Por nivel de lenguaje' }),
       h('p', { class: 'muted', text: 'El núcleo de PICTOMARU ya crece por niveles (Ajustes → Voz y tablero → Nivel de lenguaje: del 0, con 5 palabras, al 5, con todo). Como alternativa, puedes añadir el núcleo universal de 36 palabras, muy útiles para hablar de cualquier tema.' }),
@@ -548,4 +584,5 @@ export function render(root, params = []) {
   }
   redraw(); drawSentence(); drawDrill();
   void auth;
+  return closeSign;
 }

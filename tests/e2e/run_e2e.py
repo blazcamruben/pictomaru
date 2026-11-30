@@ -29,9 +29,11 @@ def record(name, ok, detail=''):
     results.append({'prueba': name, 'ok': bool(ok), 'detalle': detail})
     print(('✔ ' if ok else '✘ ') + name + (' — ' + detail if detail else ''))
 
-async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome=True):
+async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome=True, tour=False):
     ctx = await browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, accept_downloads=True, locale='es-ES')
     if init_script: await ctx.add_init_script(init_script)
+    # La visita guiada solo se prueba en su propia prueba; en las demás se da por vista para que no tape botones.
+    if not tour: await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}")
     # Sin red real en las pruebas: GitHub responde como un repositorio privado (404 con CORS, igual que la API real).
     await ctx.route('https://api.github.com/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
     page = await ctx.new_page()
@@ -40,7 +42,7 @@ async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome
     page.on('console', lambda m: page.errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
     # Sin voz en el entorno de pruebas: se registra lo que se habría dicho.
     # Se registra lo que la app manda decir (evento de la app), sea cual sea el motor de voz (navegador o voz incluida).
-    await ctx.add_init_script("window.__spoken=[];document.addEventListener('pictomaru:spoken',e=>{const t=e.detail&&e.detail.text;if(t&&!t.startsWith('🎙️'))__spoken.push(t)});window.speechSynthesis&&(speechSynthesis.speak=()=>{});window.__pictomaruNoIncludedVoice=true;")
+    await ctx.add_init_script("window.__spoken=[];window.__spokenLang=[];document.addEventListener('pictomaru:spoken',e=>{const t=e.detail&&e.detail.text;if(t&&!t.startsWith('🎙️')){__spoken.push(t);__spokenLang.push(e.detail.lang||'')}});window.speechSynthesis&&(speechSynthesis.speak=()=>{});window.__pictomaruNoIncludedVoice=true;")
     await page.goto(BASE)
     await page.wait_for_selector('#main[data-screen]', timeout=10000)
     await page.wait_for_timeout(300)
@@ -1580,6 +1582,111 @@ async def main():
                 await page.evaluate(STORE % "store.settings.simple=false; store.save();")
             return not bad, f'{len(routes)} pantallas revisadas en modo normal y sencillo' + (': ' + '; '.join(bad) if bad else ', sin textos «null», «undefined» ni «NaN»')
         await step('Ninguna pantalla muestra «null», «undefined» o «NaN» por error', t_no_null())
+
+        async def t_tour():
+            c2, p2 = await new_page(browser, tour=True)
+            await p2.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())")
+            await go(p2, 'passport'); await unlock_family_no_pin(p2); await go(p2, 'home')
+            await p2.wait_for_selector('.tour', timeout=5000)
+            titles = []
+            for _ in range(10):
+                titles.append(await p2.locator('.tour h2').inner_text())
+                hl = await p2.locator('.tour-target').count()
+                if titles[0] and len(titles) == 2: await shot(p2, '81-visita-guiada')
+                nxt = p2.locator('.tour').get_by_role('button', name='✓ Terminar')
+                if await nxt.count(): await nxt.click(); break
+                await p2.locator('.tour').get_by_role('button', name='Siguiente ▶').click(); await p2.wait_for_timeout(150)
+            gone = await p2.locator('.tour').count() == 0
+            done = await p2.evaluate("localStorage.getItem('pictomaru-tour-v1')")
+            await p2.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())")
+            await go(p2, 'passport'); await unlock_family_no_pin(p2); await go(p2, 'home'); await p2.wait_for_timeout(1200)
+            again = await p2.locator('.tour').count()
+            await c2.close()
+            return len(titles) >= 6 and titles[0] == 'Modo familia o profesional' and gone and done == '1' and again == 0, f'pasos={titles}; al terminar se guarda={done}; segunda vez sin visita={again == 0}'
+        await step('Visita guiada para adultos: pasos resaltados y solo la primera vez', t_tour())
+
+        async def t_search():
+            await go(page, 'passport'); await unlock_family_no_pin(page); await go(page, 'agenda'); await go(page, 'home')
+            box = page.get_by_label('¿Qué quieres hacer?')
+            await box.fill('votar'); r1 = await page.locator('.action-results a').first.get_attribute('href')
+            await box.fill('copia de seguridad'); r2 = await page.locator('.action-results a').first.get_attribute('href')
+            await box.fill('imprimir'); t3 = await page.locator('.action-results a').first.inner_text()
+            await shot(page, '82-buscador')
+            await page.locator('.action-results a').first.click(); await page.wait_for_timeout(300)
+            title = await page.locator('#screen-title').inner_text()
+            return r1 == '#/class' and r2 == '#/settings/copias' and 'Imprimir' in t3 and title == 'Imprimir tableros', f'votar→{r1}, copia→{r2}, imprimir→"{t3}" → pantalla "{title}"'
+        await step('Buscador «¿Qué quieres hacer?» lleva a la pantalla buscada', t_search())
+
+        async def t_english():
+            await page.evaluate(STORE % "return import('./js/data/defaults.js').then(m=>import('./js/core/validate.js').then(v=>{const b=m.gradeBoards()[1].boards.find(x=>x.id==='curso-p1-ingles'); if(!store.data.board.some(c=>c.id===b.id)) store.data.board.push(v.normBoard([b])[0]); store.save();}))")
+            await go(page, 'home'); await go(page, 'communicate')
+            await page.get_by_role('tab', name='1.º-2.º · Inglés').click(); await page.wait_for_timeout(200)
+            await page.locator('#board .picto', has_text='Hello').first.click(); await page.wait_for_timeout(150)
+            one = await page.evaluate('[__spoken.slice(-1)[0], __spokenLang.slice(-1)[0]]')
+            await page.get_by_role('tab', name='Básico').click(); await page.locator('#board .picto', has_text='Quiero').first.click()
+            await page.get_by_role('button', name='Decir la frase').click(); await page.wait_for_timeout(500)
+            both = await page.evaluate('[__spoken.slice(-2), __spokenLang.slice(-2)]')
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            return one == ['Hello', 'en'] and [x.lower() for x in both[0]] == ['hello', 'quiero'] and both[1] == ['en', 'es'], f'al tocar: {one}; frase mixta por trozos: {both}'
+        await step('Inglés del cole: cada pictograma con su voz y frases mixtas por trozos', t_english())
+
+        async def t_sign():
+            await page.evaluate(STORE % "store.settings.showSigns=true; store.save();")
+            await go(page, 'communicate'); await page.get_by_role('button', name='✏️ Editar tablero').click(); await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='Básico').click(); await page.wait_for_timeout(200)
+            await page.locator('#board .picto', has_text='Sí').first.click(); await page.wait_for_selector('dialog.modal')
+            async with page.expect_file_chooser() as fc:
+                await page.get_by_role('button', name='🖼️ Vídeo o foto de la galería').click()
+            await (await fc.value).set_files(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'paso.mp4'))
+            await page.wait_for_selector('text=🤟 Tiene vídeo del signo', timeout=10000)
+            await page.locator('dialog.modal').get_by_role('button', name='Guardar').click(); await page.wait_for_timeout(300)
+            await page.get_by_role('button', name='✓ Terminar edición').click(); await page.wait_for_timeout(200)
+            await page.locator('#board .picto', has_text='Sí').first.click()
+            await page.wait_for_selector('.sign-box video', timeout=5000)
+            lab = await page.locator('.sign-box').get_attribute('aria-label')
+            playing = await page.evaluate("new Promise(r=>{const v=document.querySelector('.sign-box video'); setTimeout(()=>r({muted:v.muted, loop:v.loop, w:v.videoWidth}),800)})")
+            await shot(page, '83-signo')
+            await page.get_by_role('button', name='Cerrar el signo').click()
+            closed = await page.locator('.sign-box').count() == 0
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.evaluate(STORE % "store.settings.showSigns=false; store.save();")
+            return lab == 'Signo de Sí' and playing['muted'] and playing['loop'] and closed, f'{lab}: {playing}; se cierra={closed}'
+        await step('Lengua de signos: vídeo del signo al tocar el pictograma', t_sign())
+
+        async def t_lite():
+            c3, p3 = await new_page(browser)
+            await c3.route('**/build.json', lambda r: r.fulfill(status=200, content_type='application/json', body='{"lite":true}'))
+            await c3.route('**/vendor/piper/**', lambda r: r.fulfill(status=404, body=''))
+            rel = {'tag_name': 'v99.0.0', 'html_url': 'https://github.com/blazcamruben/pictomaru/releases/tag/v99.0.0', 'body': '', 'assets': [
+                {'name': 'PICTOMARU-99.0.0-instalable.apk', 'browser_download_url': 'https://github.com/blazcamruben/pictomaru/releases/download/v99.0.0/PICTOMARU-99.0.0-instalable.apk'},
+                {'name': 'PICTOMARU-99.0.0-ligera.apk', 'browser_download_url': 'https://github.com/blazcamruben/pictomaru/releases/download/v99.0.0/PICTOMARU-99.0.0-ligera.apk'}]}
+            await c3.unroute('https://api.github.com/**')
+            await c3.route('https://api.github.com/**', lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body=json.dumps(rel)))
+            await p3.reload(); await p3.wait_for_timeout(1500)
+            r = await p3.evaluate("import('./js/core/updates.js').then(async m=>{const u=await m.checkUpdate(); return [m.buildInfo.lite, u.url]})")
+            nat = await p3.evaluate("import('./js/core/piper.js').then(m=>m.piperAvailable())")
+            # En la versión completa (sin build.json) se elige la instalable.
+            await c3.close()
+            c4, p4 = await new_page(browser)   # otra tablet con la versión completa (sin build.json)
+            await c4.unroute('https://api.github.com/**')
+            await c4.route('https://api.github.com/**', lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body=json.dumps(rel)))
+            full = await p4.evaluate("import('./js/core/updates.js').then(async m=>{const u=await m.checkUpdate(); return [m.buildInfo.lite, u.url]})")
+            await c4.close()
+            return r[0] is True and r[1].endswith('-ligera.apk') and nat is False and full[0] is False and full[1].endswith('-instalable.apk'), f'ligera → {r[1].split("/")[-1]} (voz natural disponible={nat}); completa → {full[1].split("/")[-1]}'
+        await step('Versión ligera: se reconoce, no usa la voz natural y se actualiza a la ligera', t_lite())
+
+        async def t_feedback():
+            await go(page, 'settings/acerca'); await unlock_family_no_pin(page); await page.wait_for_timeout(200)
+            await page.get_by_label('¿Qué mejorarías?').fill('Más pictogramas de deportes')
+            await page.evaluate("document.addEventListener('click', e => { const a = e.target.closest('a[target=_blank]'); if (a) e.preventDefault(); }, true)")
+            await page.get_by_role('link', name='🐙 Abrir en GitHub').click()
+            href = await page.get_by_role('link', name='🐙 Abrir en GitHub').get_attribute('href')
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(href).query)
+            await page.get_by_role('button', name='📤 Enviar (WhatsApp, correo…)').click(); await page.wait_for_timeout(300)
+            body = q.get('body', [''])[0]
+            return href.startswith('https://github.com/blazcamruben/pictomaru/issues/new') and 'Más pictogramas de deportes' in body and 'PICTOMARU 1.21.0' in body and 'Principal' not in body, f'título="{q.get("title",[""])[0]}"; datos técnicos incluidos, sin el nombre del perfil'
+        await step('Opinión: texto con datos técnicos sin datos personales', t_feedback())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

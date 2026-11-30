@@ -5,6 +5,7 @@ import { pictoImage } from '../core/picto.js';
 import { todayItems } from './agenda.js';
 import { t, uiLang } from '../core/i18n.js';
 import { upcoming, phrase } from './countdown.js';
+import { searchBox } from '../core/guide.js';
 
 const tile = (href, icon, title, sub, color, extra = '') =>
   h('a', { class: 'tile ' + extra, href: '#/' + href, lang: uiLang(), style: { '--c': color } },
@@ -63,6 +64,7 @@ export function render(root) {
     tile('diary', '📒', 'Hoy he…', 'Mi cuaderno para casa y el cole', 'var(--green)')
   ].map(show)));
   root.append(h('h2', { class: 'section-title', text: t('Familia y profesionales') }),
+    auth.role !== 'usuario' ? searchBox() : '',
     h('div', { class: 'tiles' },
       tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
       tile('class', '🏫', 'Panel de clase', 'Crea aulas y sigue a tus alumnos', 'var(--green)'),
@@ -72,6 +74,6 @@ export function render(root) {
       tile('passport', '🪪', 'Pasaporte de comunicación', 'Una página para quien le conoce', 'var(--purple)'),
       tile('profiles', '👥', 'Perfiles', store.meta.profiles.length + ' en este dispositivo', 'var(--blue)'),
       tile('settings', '⚙️', 'Ajustes', 'Accesibilidad, voz, PIN y copias', 'var(--muted)')),
-    !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : null);
+    !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : '');
   void s;
 }
