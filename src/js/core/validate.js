@@ -29,7 +29,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false, gamesLimit: 0, gamesFrom: '', gamesTo: '' };
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -44,7 +44,8 @@ export function normSettings(s = {}) {
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
     locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
     lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(s.lang) ? s.lang : 'es',
-    fitzgerald: bool(s.fitzgerald, true), showSigns: bool(s.showSigns), langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
+    fitzgerald: bool(s.fitzgerald, true), showSigns: bool(s.showSigns), gamesLimit: [0, 10, 15, 20, 30, 45, 60, 90, 120].includes(Number(s.gamesLimit)) ? Number(s.gamesLimit) : 0,
+    gamesFrom: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesFrom) ? s.gamesFrom : '', gamesTo: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesTo) ? s.gamesTo : '', langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
     coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
   };
 }
@@ -135,6 +136,8 @@ export function normProfileData(p = {}) {
     agendaDone: done, diary, attendance,
     passport: Object.fromEntries(['comunica', 'si_no', 'gestos', 'gusta', 'agobia', 'calma', 'ayuda', 'importante'].map(k => [k, str(p.passport?.[k], 500)])),
     habits: normHabits(p.habits),
+    gameTime: Object.fromEntries(Object.entries(p.gameTime && typeof p.gameTime === 'object' ? p.gameTime : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v)).slice(-14).map(([k, v]) => [k, Math.round(num(v, 0, 86400, 0))])),
+    gameExtra: Object.fromEntries(Object.entries(p.gameExtra && typeof p.gameExtra === 'object' ? p.gameExtra : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v)).slice(-3).map(([k, v]) => [k, Math.round(num(v, 0, 240, 0))])),
     calm: Array.isArray(p.calm) ? arr(p.calm, 16).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 40) || 'Calma', text: str(i.text, 200), emoji: emoji(i.emoji) || '🧸', kw: str(i.kw, 60), img: ref(i.img) })) : defaultCalm(),
     lists: Array.isArray(p.lists) ? arr(p.lists, 20).filter(l => l && typeof l === 'object').map(l => ({ id: id(l.id, gen), name: str(l.name, 60) || 'Lista', emoji: emoji(l.emoji) || '📝',
       items: arr(l.items, 40).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 60) || 'Cosa', emoji: emoji(i.emoji), kw: str(i.kw, 60), img: ref(i.img), done: bool(i.done) })) })) : defaultLists(),
@@ -155,8 +158,8 @@ export function normProfileData(p = {}) {
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0) },
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), letter: lvl(g.letter), syll: lvl(g.syll), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0), letter: num(g.streak?.letter, -5, 5, 0), syll: num(g.streak?.syll, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
 }

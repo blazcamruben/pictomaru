@@ -1687,8 +1687,56 @@ async def main():
             q = parse_qs(urlparse(href).query)
             await page.get_by_role('button', name='📤 Enviar (WhatsApp, correo…)').click(); await page.wait_for_timeout(300)
             body = q.get('body', [''])[0]
-            return href.startswith('https://github.com/blazcamruben/pictomaru/issues/new') and 'Más pictogramas de deportes' in body and 'PICTOMARU 1.21.0' in body and 'Principal' not in body, f'título="{q.get("title",[""])[0]}"; datos técnicos incluidos, sin el nombre del perfil'
+            return href.startswith('https://github.com/blazcamruben/pictomaru/issues/new') and 'Más pictogramas de deportes' in body and __import__('re').search(r'PICTOMARU \d+\.\d+\.\d+', body) and 'Principal' not in body, f'título="{q.get("title",[""])[0]}"; datos técnicos incluidos, sin el nombre del perfil'
         await step('Opinión: texto con datos técnicos sin datos personales', t_feedback())
+
+        async def t_recent():
+            await go(page, 'home'); await go(page, 'communicate')
+            await page.get_by_role('tab', name='Básico').click(); await page.locator('#board .picto', has_text='Quiero').first.click()
+            await page.get_by_role('button', name='Decir la frase').click(); await page.wait_for_timeout(300)
+            await page.get_by_role('button', name='Borrar toda la frase').click()
+            await page.get_by_role('button', name='Frases recientes').click(); await page.wait_for_selector('dialog .recent-phrase')
+            first = await page.locator('dialog .recent-phrase').first.inner_text()
+            await page.locator('dialog .recent-phrase').first.click(); await page.wait_for_timeout(150)
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '84-recientes')
+            await page.locator('dialog').get_by_role('button', name='Cerrar').click()
+            return first.replace('🔊 ', '').lower() == 'quiero' and spoken.lower() == 'quiero', f'primera reciente="{first}", al tocar se dice="{spoken}"'
+        await step('Frases recientes: repetir con un toque lo último que se dijo', t_recent())
+
+        async def t_phon():
+            await go(page, 'games/letter'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            word = await page.locator('.card.player .step-text').inner_text()
+            L = await page.evaluate("w => w.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').charAt(0).toUpperCase()", word)
+            if word[0].upper() == 'Ñ': L = 'Ñ'
+            await page.get_by_role('button', name='Letra ' + L).click(); await page.wait_for_timeout(200)
+            fb1 = await page.locator('.feedback').last.inner_text()
+            await shot(page, '85-primera-letra')
+            await go(page, 'games/syll'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(300)
+            w2 = await page.locator('.card.player .step-text').inner_text()
+            n = await page.evaluate("w => import('./js/core/syllables.js').then(m => m.syllables(w).length)", w2)
+            for _ in range(n): await page.get_by_role('button', name='👏 Palmada').click()
+            claps = await page.locator('.claps').inner_text()
+            await page.get_by_role('button', name=f'{n} sílaba' + ('' if n == 1 else 's'), exact=True).click(); await page.wait_for_timeout(200)
+            fb2 = await page.locator('.feedback').last.inner_text(); split = await page.locator('.card.player .step-text').inner_text()
+            await shot(page, '86-silabas')
+            return fb1.startswith('¡Sí!') and f'empieza por {L}' in fb1 and fb2.startswith('¡Sí!') and claps == '👏' * n and ' - ' in split or (n == 1 and fb2.startswith('¡Sí!')), f'letra: "{fb1}"; sílabas: {w2} → {split} ({n}), "{fb2}"'
+        await step('Juegos de conciencia fonológica: primera letra y número de sílabas', t_phon())
+
+        async def t_gametime():
+            await page.evaluate(STORE % "return import('./js/core/ui.js').then(u=>{store.settings.gamesLimit=10; store.data.gameTime[u.todayKey()]=600; store.data.gameExtra={}; store.save();})")
+            await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await page.wait_for_timeout(200)
+            await go(page, 'home'); await go(page, 'games/memory'); await page.wait_for_timeout(300)
+            msg = await page.locator('main').inner_text()
+            comm = await page.get_by_role('link', name='💬 Comunicar').count()
+            await shot(page, '87-tiempo-juegos')
+            await page.get_by_role('button', name='Adulto: dar 15 minutos más').click(); await unlock_family_no_pin(page); await page.wait_for_timeout(400)
+            await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await go(page, 'home'); await go(page, 'games'); await page.wait_for_timeout(300)
+            left = await page.locator('.badge.info').first.inner_text()
+            await go(page, 'communicate'); ok_comm = await page.locator('#board').count()
+            await page.evaluate(STORE % "store.settings.gamesLimit=0; store.data.gameExtra={}; store.save();")
+            return 'Ahora toca descansar de los juegos' in msg and 'Hoy ya has jugado 10 minutos' in msg and comm == 1 and 'Quedan 15 min' in left and ok_comm == 1, f'bloqueo="{msg.splitlines()[2] if len(msg.splitlines())>2 else msg[:80]}"; tras 15 min más → "{left}"; Comunicar sigue disponible={ok_comm == 1}'
+        await step('Tiempo de juegos: límite diario, descanso y Comunicar siempre disponible', t_gametime())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

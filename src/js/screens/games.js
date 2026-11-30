@@ -1,4 +1,6 @@
-import { h, pageHeader, toast } from '../core/ui.js';
+import { h, pageHeader, toast, todayKey } from '../core/ui.js';
+import { auth } from '../core/auth.js';
+import { requestRole } from '../main.js';
 import { store } from '../core/store.js';
 import { speech } from '../core/speech.js';
 import { syllables } from '../core/syllables.js';
@@ -16,7 +18,9 @@ const GAMES = {
   reading: { title: 'Leer', emoji: '📖', desc: 'Palabras, sílabas y letras' },
   name: { title: 'Mi nombre', emoji: '✍️', desc: 'Escribe tu nombre con letras' },
   sort: { title: 'Clasificar', emoji: '📦', desc: 'Lleva cada pictograma a su caja' },
-  missing: { title: '¿Qué falta?', emoji: '🔍', desc: 'Mira, recuerda y encuentra el que falta' }
+  missing: { title: '¿Qué falta?', emoji: '🔍', desc: 'Mira, recuerda y encuentra el que falta' },
+  letter: { title: '¿Con qué letra empieza?', emoji: '🔤', desc: 'Escucha la palabra y elige su primera letra' },
+  syll: { title: '¿Cuántas sílabas?', emoji: '👏', desc: 'Da palmadas y cuenta las sílabas' }
 };
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -58,16 +62,56 @@ function result(game, ok) {
   if (msg) toast(msg);
 }
 
+// Tiempo de juegos (lo decide la familia): límite diario y horario. Solo para la persona usuaria; Comunicar, Pedir ayuda
+// y Calma nunca se limitan. Devuelve el motivo del bloqueo o '' si se puede jugar.
+export function gamesBlocked(now = new Date()) {
+  const s = store.settings, d = store.data;
+  if (auth.role !== 'usuario') return '';
+  const hm = now.toTimeString().slice(0, 5);
+  if (s.gamesFrom && s.gamesTo && !(s.gamesFrom <= s.gamesTo ? hm >= s.gamesFrom && hm < s.gamesTo : hm >= s.gamesFrom || hm < s.gamesTo)) return 'Los juegos se pueden usar de ' + s.gamesFrom + ' a ' + s.gamesTo + '.';
+  if (s.gamesLimit && minutesLeft(now) <= 0) return 'Hoy ya has jugado ' + (s.gamesLimit + (d.gameExtra[todayKey(now)] || 0)) + ' minutos.';
+  return '';
+}
+export function minutesLeft(now = new Date()) {
+  const s = store.settings, d = store.data, k = todayKey(now);
+  if (!s.gamesLimit) return Infinity;
+  return Math.ceil(s.gamesLimit + (d.gameExtra[k] || 0) - (d.gameTime[k] || 0) / 60);
+}
+function blockedScreen(root, why) {
+  root.replaceChildren(pageHeader('Juegos', ''), h('section', { class: 'card stack calm-card', 'aria-live': 'polite' },
+    h('p', { class: 'calm-num', style: { fontSize: '5rem' }, 'aria-hidden': 'true', text: '⏸️' }),
+    h('p', { class: 'calm-text', text: 'Ahora toca descansar de los juegos' }), h('p', { text: why }),
+    h('div', { class: 'row', style: { justifyContent: 'center' } },
+      h('a', { class: 'btn big primary', href: '#/communicate', text: '💬 Comunicar' }), h('a', { class: 'btn big', href: '#/tales', text: '📚 Cuentos' }), h('a', { class: 'btn big', href: '#/calm', text: '🧘 Calma' })),
+    h('button', { type: 'button', class: 'btn small ghost', text: 'Adulto: dar 15 minutos más', onclick: async () => {
+      if (!(await requestRole('edit-content'))) return;
+      const k = todayKey(); store.data.gameExtra[k] = Math.min(240, (store.data.gameExtra[k] || 0) + 15); store.save(); toast('15 minutos más de juegos por hoy.'); location.hash = '#/games';
+    } })));
+  speech.speak('Ahora toca descansar de los juegos', store.settings);
+}
+
 export function render(root, [game]) {
+  const why = gamesBlocked();
+  if (why) { blockedScreen(root, why); return; }
   if (GAMES[game]) return play(root, game);
   const g = store.data.games;
   root.append(pageHeader('Juegos', 'Se adaptan solos al nivel de cada persona y usan los pictogramas de su tablero'),
-    h('div', { class: 'card row' }, h('span', { class: 'stars', text: '⭐ ' + g.stars + ' estrellas' }), g.badges.map(b => h('span', { class: 'badge ok', text: b }))),
+    h('div', { class: 'card row' }, h('span', { class: 'stars', text: '⭐ ' + g.stars + ' estrellas' }), Number.isFinite(minutesLeft()) && auth.role === 'usuario' ? h('span', { class: 'badge info', text: '⏱️ Quedan ' + minutesLeft() + ' min de juegos hoy' }) : '', g.badges.map(b => h('span', { class: 'badge ok', text: b }))),
     h('div', { class: 'tiles' }, Object.entries(GAMES).map(([id, x]) => h('a', { class: 'tile', href: '#/games/' + id, style: { '--c': 'var(--purple)' } },
       h('span', { class: 'ti', 'aria-hidden': 'true', text: x.emoji }), h('span', {}, h('strong', { text: x.title }), h('br'), h('small', { text: x.desc + ' · Nivel ' + g[id] }))))));
 }
 
 function play(root, game) {
+  // Cuenta el tiempo de juego (cada 10 s con la pantalla visible) y para al llegar al límite.
+  const tick = setInterval(() => {
+    if (document.visibilityState !== 'visible' || auth.role !== 'usuario') return;
+    const k = todayKey(), gt = store.data.gameTime; gt[k] = (gt[k] || 0) + 10;
+    for (const old of Object.keys(gt).sort().slice(0, -14)) delete gt[old];
+    store.save();
+    const why = gamesBlocked();
+    if (why) { clearInterval(tick); blockedScreen(root, why); }
+  }, 10000);
+  const stopTick = () => clearInterval(tick);
   const s = store.settings, g = store.data.games;
   const area = h('div');
   const levelSel = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Nivel' });
@@ -91,7 +135,7 @@ function play(root, game) {
     const items = pool();
     if (game === 'name') return writeName(g[game]);
     if (items.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas en el tablero para jugar.' })); return; }
-    ({ memory, match, sequence, categories, emotions, reading, sort, missing })[game](items, g[game]);
+    ({ memory, match, sequence, categories, emotions, reading, sort, missing, letter, syll })[game](items, g[game]);
   }
   function memory(items, lvl) {
     const pairs = [3, 4, 6, 8, 10][lvl - 1];
@@ -305,6 +349,59 @@ function play(root, game) {
       } }, pictoImage(o), showLabel ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     }
   }
+  // Conciencia fonológica. Palabras de una sola pieza del tablero (sin espacios), como «agua» o «pelota».
+  const wordItems = items => uniqueVisual(items.filter(i => /^[a-záéíóúüñ]{2,12}$/i.test(i.label)));
+  const firstLetter = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase().replace('N', w.charAt(0).toUpperCase() === 'Ñ' ? 'Ñ' : 'N');
+  // ¿Con qué letra empieza?: niveles 1-2 con la palabra escrita y 2-3 letras; 3-5 sin escribir y con letras parecidas.
+  function letter(items, lvl) {
+    const pool = wordItems(items);
+    if (pool.length < 2) { area.append(h('p', { class: 'empty', text: 'Hacen falta pictogramas con nombres de una palabra.' })); return; }
+    const target = shuffle(pool)[0], L = firstLetter(target.label);
+    const n = [2, 3, 3, 4, 4][lvl - 1];
+    const SIMILAR = { B: 'DPV', D: 'BP', P: 'BDQ', M: 'NÑ', N: 'MÑ', S: 'CZ', C: 'SZK', Z: 'SC', V: 'BF', F: 'V', G: 'J', J: 'GH', L: 'R', R: 'L', T: 'D', E: 'A', A: 'EO', O: 'AU', U: 'O', I: 'E' };
+    const ABC = 'ABCDEFGHIJLMNÑOPRSTUVZ'.split('');
+    const near = lvl >= 5 ? (SIMILAR[L] || '').split('') : [];
+    const opts = shuffle([L, ...shuffle([...new Set([...near, ...shuffle(ABC)])].filter(x => x !== L)).slice(0, n - 1)]);
+    const tgt = { id: 'l-' + L, label: L };
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid;
+    area.append(h('div', { class: 'card player' }, h('div', { class: 'letter-picto' }, pictoImage(target, { alt: '' })),
+      lvl <= 2 ? h('p', { class: 'step-text', text: target.label }) : '',
+      h('button', { type: 'button', class: 'btn big', text: '🔊 Escuchar', onclick: () => say(target.label) })),
+      grid = h('div', { class: 'choice-grid letter-grid' }, opts.map(x => h('button', { type: 'button', class: 'picto letter-opt', 'aria-label': 'Letra ' + x, 'data-key': 'l-' + x, onclick: e => {
+        if (done) return; tries++;
+        if (x === L) { done = true; e.currentTarget.classList.add('right'); fb.textContent = '¡Sí! «' + target.label + '» empieza por ' + L + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok';
+          say('¡Muy bien! ' + target.label + ' empieza por ' + L); vibrate(); result('letter', tries === 1); after(start); }
+        else miss(e.currentTarget, fb, tgt, grid);
+      } }, h('span', { class: 'letter-big', text: x })))), fb);
+    setTimeout(() => say('¿Con qué letra empieza ' + target.label + '?'), 300);
+  }
+  // ¿Cuántas sílabas?: se da una palmada por sílaba (botón 👏) y se elige el número. Los niveles bajos usan palabras cortas.
+  function syll(items, lvl) {
+    const maxS = [2, 3, 3, 4, 5][lvl - 1];
+    const pool = wordItems(items).filter(i => { const n = syllables(i.label).length; return n >= 1 && n <= maxS; });
+    if (pool.length < 2) { area.append(h('p', { class: 'empty', text: 'Hacen falta pictogramas con nombres de una palabra.' })); return; }
+    const target = shuffle(pool)[0], parts = syllables(target.label), N = parts.length;
+    const nums = lvl <= 1 ? [1, 2] : lvl === 2 ? [1, 2, 3] : [1, 2, 3, 4].concat(lvl >= 5 ? [5] : []);
+    const tgt = { id: 'n-' + N, label: String(N) };
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    const claps = h('div', { class: 'claps', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid, count = 0;
+    const word = h('p', { class: 'step-text', text: lvl <= 3 ? target.label : '' });
+    area.append(h('div', { class: 'card player' }, h('div', { class: 'letter-picto' }, pictoImage(target, { alt: '' })), word,
+      h('div', { class: 'row', style: { justifyContent: 'center' } },
+        h('button', { type: 'button', class: 'btn big', text: '🔊 Escuchar', onclick: () => say(target.label) }),
+        h('button', { type: 'button', class: 'btn big primary', text: '👏 Palmada', onclick: () => { count++; claps.textContent = '👏'.repeat(count); } }),
+        h('button', { type: 'button', class: 'btn', text: '↺', 'aria-label': 'Volver a contar', onclick: () => { count = 0; claps.textContent = ''; } })), claps),
+      h('p', { class: 'muted', style: { textAlign: 'center' }, text: '¿Cuántas sílabas tiene?' }),
+      grid = h('div', { class: 'choice-grid letter-grid' }, nums.map(x => h('button', { type: 'button', class: 'picto letter-opt', 'aria-label': x + (x === 1 ? ' sílaba' : ' sílabas'), 'data-key': 'n-' + x, onclick: e => {
+        if (done) return; tries++;
+        if (x === N) { done = true; e.currentTarget.classList.add('right'); word.textContent = parts.join(' - '); fb.textContent = '¡Sí! ' + parts.join('-') + ': ' + N + (N === 1 ? ' sílaba' : ' sílabas') + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok';
+          say('¡Muy bien! ' + parts.join(', ') + '. ' + N + (N === 1 ? ' sílaba' : ' sílabas')); vibrate(); result('syll', tries === 1); after(start); }
+        else { miss(e.currentTarget, fb, tgt, grid, 'Prueba otra vez. Da una palmada por cada trozo.'); if (lvl <= 2) word.textContent = parts.join(' · '); }
+      } }, h('span', { class: 'letter-big', text: String(x) })))), fb);
+    setTimeout(() => say('¿Cuántas sílabas tiene ' + target.label + '?'), 300);
+  }
   // Lectura: nivel 1-2 palabra → pictograma (2 o 3 opciones), 3 pictograma → palabra, 4 formar la palabra con sílabas, 5 con letras.
   function reading(items, lvl) {
     const words = items.filter(i => /^[a-záéíóúüñ]{2,9}$/i.test(i.label));
@@ -389,5 +486,5 @@ function play(root, game) {
   }
   function again() { area.append(h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { type: 'button', class: 'btn big primary', text: '↺ Jugar otra vez', onclick: start }))); }
   drawLevels(); start();
-  return () => { clearTimeout(cleanupTimer); nextToken++; };
+  return () => { clearTimeout(cleanupTimer); nextToken++; stopTick(); };
 }

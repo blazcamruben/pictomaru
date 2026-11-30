@@ -49,7 +49,8 @@ export function render(root, params = []) {
     h('button', { type: 'button', class: 'btn', 'aria-label': t('Borrar la última palabra'), text: '⌫', onclick: () => { sentence.pop(); drawSentence(); } }),
     h('button', { type: 'button', class: 'btn', 'aria-label': t('Borrar toda la frase'), text: '✕', onclick: () => { sentence = []; cur = { taps: 0, navs: 0, core: 0, start: 0 }; speech.stop(); drawSentence(); } }),
     h('button', { type: 'button', class: 'btn', 'aria-label': 'Guardar la frase como favorita', text: '⭐', onclick: saveFavorite }),
-    h('button', { type: 'button', class: 'btn', 'aria-label': 'Compartir la frase', text: '📤', onclick: share })));
+    h('button', { type: 'button', class: 'btn', 'aria-label': 'Compartir la frase', text: '📤', onclick: share }),
+    h('button', { type: 'button', class: 'btn', 'aria-label': 'Frases recientes', text: '🕘', onclick: showRecent })));
   const suggest = h('div', { class: 'suggest', 'aria-label': 'Sugerencias' });
   const favRow = h('div', { class: 'fav-row', 'aria-label': 'Frases favoritas' });
   const cats = h('div', { class: 'cats', role: 'tablist', 'aria-label': 'Categorías' });
@@ -249,6 +250,18 @@ export function render(root, params = []) {
     if (!out.length) { suggest.append(h('span', { class: 'muted', text: 'Las sugerencias aparecerán según uses los pictogramas.' })); return; }
     suggest.append(h('span', { class: 'visually-hidden', text: last ? 'Sugerencias para continuar' : 'Más usados' }));
     for (const it of out) { const c = h('button', { type: 'button', class: 'chip', 'aria-label': 'Sugerencia: ' + it.label }, pictoImage(it), h('span', { text: it.label })); attachActivation(c, () => choose(it)); suggest.append(c); }
+  }
+  // Frases recientes (las últimas dichas en este perfil): tocar para repetirla; ⭐ para guardarla.
+  async function showRecent() {
+    const seen = new Set(), list = [];
+    for (const a of d.activity) { if (a.type !== 'frase' || !a.detail || seen.has(a.detail.toLowerCase())) continue; seen.add(a.detail.toLowerCase()); list.push(a); if (list.length >= 20) break; }
+    const body = h('div', { class: 'stack' }, !list.length ? h('p', { class: 'muted', text: 'Todavía no hay frases. Las que digas con «Hablar» aparecerán aquí.' }) : '',
+      ...list.map(a => h('div', { class: 'list-item' },
+        h('button', { type: 'button', class: 'btn grow recent-phrase', style: { justifyContent: 'flex-start', textAlign: 'left' }, 'aria-label': 'Repetir: ' + a.detail, onclick: () => { speech.speak(a.detail, s); store.log('frase', a.detail); } }, '🔊 ' + a.detail),
+        h('span', { class: 'muted', text: new Date(a.at).toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }),
+        d.favorites.some(f => f.text === a.detail) ? h('span', { 'aria-label': 'Ya es favorita', text: '⭐' })
+          : h('button', { type: 'button', class: 'btn small', 'aria-label': 'Guardar como favorita: ' + a.detail, text: '☆', onclick: e => { if (d.favorites.length >= 100) return toast('Máximo de 100 frases favoritas.'); d.favorites.unshift({ id: uid(), text: a.detail }); store.save(); drawFavorites(); e.currentTarget.replaceWith(h('span', { text: '⭐' })); } }))));
+    await modal('🕘 Frases recientes', body);
   }
   function drawFavorites() {
     if (s.simple) return;

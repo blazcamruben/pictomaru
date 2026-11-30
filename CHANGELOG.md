@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.22.0 (30/11/2026)
+- **🕘 Frases recientes** en Comunicar: las últimas 20 frases dichas, para repetirlas con un toque o guardarlas como favoritas.
+- **Dos juegos de conciencia fonológica**: «¿Con qué letra empieza?» y «¿Cuántas sílabas?» (con palmadas), con 5 niveles.
+- **⏱️ Tiempo de juegos**: límite diario y horario para los juegos, con pantalla de descanso; un adulto puede dar 15 minutos más. Comunicar y Pedir ayuda nunca se limitan.
+
 ## 1.21.0 (30/11/2026)
 - **🧭 Visita guiada** la primera vez que se entra como familia o profesional (7 pasos; se puede repetir) y **buscador «¿Qué quieres hacer?»** en el inicio para adultos.
 - **🇬🇧 Inglés del cole**: tableros de Inglés en cada ciclo de Primaria; cada pictograma puede tener su idioma y se dice con esa voz (las frases mixtas, por trozos).
