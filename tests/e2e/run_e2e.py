@@ -1662,6 +1662,8 @@ async def main():
                 {'name': 'PICTOMARU-99.0.0-ligera.apk', 'browser_download_url': 'https://github.com/blazcamruben/pictomaru/releases/download/v99.0.0/PICTOMARU-99.0.0-ligera.apk'}]}
             await c3.unroute('https://api.github.com/**')
             await c3.route('https://api.github.com/**', lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body=json.dumps(rel)))
+            # Como en la APK ligera, los archivos de la voz natural no existen: se vacía la caché del service worker.
+            await p3.evaluate("Promise.all([caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))), navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister())))])")
             await p3.reload(); await p3.wait_for_timeout(1500)
             r = await p3.evaluate("import('./js/core/updates.js').then(async m=>{const u=await m.checkUpdate(); return [m.buildInfo.lite, u.url]})")
             nat = await p3.evaluate("import('./js/core/piper.js').then(m=>m.piperAvailable())")
