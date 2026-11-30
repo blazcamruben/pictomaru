@@ -15,7 +15,8 @@ export const DEFAULT_RULES = [['Escuchar al que habla', '👂', 'escuchar'], ['L
 const ATT = { presente: ['✅', 'Ha venido'], retraso: ['⏰', 'Ha llegado tarde'], ausente: ['🏠', 'No ha venido'] };
 const NEXT = { '': 'presente', presente: 'ausente', ausente: 'retraso', retraso: 'presente' };
 let tab = 'asamblea', dayOk = '';
-const turnState = {};   // por aula: quiénes ya han tenido turno (todos salen antes de repetir)
+const turnState = {};
+const voteState = {};   // por aula: votación en curso (solo en memoria)   // por aula: quiénes ya han tenido turno (todos salen antes de repetir)
 
 export function render(root, [cid]) {
   const c = store.meta.classes.find(x => x.id === cid);
@@ -23,7 +24,7 @@ export function render(root, [cid]) {
   const key = todayKey(), s = store.settings, say = t => speech.speak(t, s);
   const studs = store.meta.profiles.filter(p => c.students.includes(p.id));
   const area = h('div');
-  const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Herramientas de clase' }, [['asamblea', '🗓️ Asamblea'], ['turnos', '🎲 Turnos'], ['ruido', '🚦 Ruido'], ['normas', '📜 Normas']].map(([id, l]) =>
+  const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Herramientas de clase' }, [['asamblea', '🗓️ Asamblea'], ['turnos', '🎲 Turnos'], ['votar', '🗳️ Votar'], ['ruido', '🚦 Ruido'], ['normas', '📜 Normas']].map(([id, l]) =>
     h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), text: l, onclick: () => { stopNoise(); tab = id; tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.textContent === l))); draw(); } })));
   // Modo proyector: pantalla completa, sin menús y con todo más grande (pizarra digital).
   const proj = () => {
@@ -42,7 +43,7 @@ export function render(root, [cid]) {
   const tile = (label, pic, onclick, extra = {}) => h('button', { type: 'button', class: 'picto', 'aria-label': label, onclick, ...extra }, pictoImage(pic), h('span', { class: 'plabel', text: label }));
 
   async function draw() {
-    if (tab === 'asamblea') await drawAssembly(); else if (tab === 'turnos') await drawTurns(); else if (tab === 'ruido') drawNoise(); else drawRules();
+    if (tab === 'asamblea') await drawAssembly(); else if (tab === 'turnos') await drawTurns(); else if (tab === 'votar') await drawVote(); else if (tab === 'ruido') drawNoise(); else drawRules();
   }
 
   async function drawAssembly() {
@@ -148,6 +149,67 @@ export function render(root, [cid]) {
   }
   function stopNoise() { if (!noise) return; clearInterval(noise.iv); noise.stream.getTracks().forEach(t => t.stop()); noise.ctx.close().catch(() => {}); noise = null; }
 
+  // Votación del aula: 2-4 opciones con pictograma; cada alumno vota tocando (en orden de lista o libre); resultado en barras.
+  async function drawVote() {
+    if (!Object.keys(att).length) await loadAtt();
+    const v = voteState[c.id] ||= { q: '¿A qué jugamos?', opts: [], votes: {}, phase: 'setup', order: true, turn: 0, voted: [] };
+    const present = studs.filter(p => att[p.id] !== 'ausente');
+    if (v.phase === 'setup') {
+      const q = h('input', { class: 'text', maxlength: 80, value: v.q, 'aria-label': 'Pregunta', onchange: e => { v.q = e.target.value.trim() || '¿Qué elegimos?'; } }); q.value = v.q;
+      const pool = store.data.board.filter(cat => !cat.hidden && !cat.core).flatMap(cat => cat.items.filter(i => !i.hidden).map(i => ({ ...i, cat: cat.name })));
+      const catSel = h('select', { 'aria-label': 'Categoría de las opciones' }, [...new Set(pool.map(i => i.cat))].map(n => h('option', { value: n, text: n })));
+      const grid = h('div', { class: 'choice-grid vote-pool' });
+      const chosen = h('div', { class: 'choice-grid' });
+      const drawChosen = () => chosen.replaceChildren(...(v.opts.length ? v.opts.map((o, i) => tile(o.label, o, () => { v.opts.splice(i, 1); drawChosen(); drawPool(); }, { 'aria-label': 'Quitar ' + o.label })) : [h('p', { class: 'muted', text: 'Toca 2, 3 o 4 pictogramas de abajo para elegir las opciones.' })]));
+      const drawPool = () => grid.replaceChildren(...pool.filter(i => i.cat === catSel.value).slice(0, 40).map(i => tile(i.label, i, () => {
+        if (v.opts.some(o => o.id === i.id)) return; if (v.opts.length >= 4) return toast('Máximo 4 opciones.', 'warn');
+        v.opts.push({ id: i.id, label: i.label, emoji: i.emoji, kw: i.kw, img: i.img }); drawChosen(); }, { 'aria-pressed': String(v.opts.some(o => o.id === i.id)) })));
+      catSel.addEventListener('change', drawPool);
+      const order = h('input', { type: 'checkbox' }); order.checked = v.order; order.addEventListener('change', () => { v.order = order.checked; });
+      drawChosen(); drawPool();
+      area.replaceChildren(big('🗳️ Preparar votación', field('Pregunta', q), h('h3', { text: 'Opciones' }), chosen,
+        h('label', { class: 'switch' }, order, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Votar por turnos, en el orden de la lista (sin los que no han venido)' })),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big primary', text: '▶ Empezar votación', onclick: () => {
+          if (v.opts.length < 2) return toast('Elige al menos 2 opciones.', 'warn');
+          if (v.order && !present.length) return toast('No hay alumnos en el aula. Desactiva «Votar por turnos».', 'warn');
+          Object.assign(v, { votes: Object.fromEntries(v.opts.map(o => [o.id, 0])), phase: 'vote', turn: 0, voted: [] }); say(v.q); drawVote();
+        } })),
+        h('h3', { text: 'Pictogramas para elegir' }), field('Categoría', catSel), grid));
+      return;
+    }
+    const total = Object.values(v.votes).reduce((a, b) => a + b, 0);
+    if (v.phase === 'vote') {
+      const who = v.order ? present[v.turn] : null;
+      let locked = false;
+      const cast = o => {
+        if (locked) return; locked = true; setTimeout(() => { locked = false; }, 700);
+        v.votes[o.id]++; if (who) v.voted.push(who.id); vibrate(); say(o.label);
+        if (v.order) { v.turn++; if (v.turn >= present.length) { v.phase = 'result'; } }
+        setTimeout(drawVote, 350);
+      };
+      area.replaceChildren(big('🗳️ ' + v.q,
+        h('p', { class: 'step-text', 'aria-live': 'polite', style: { textAlign: 'center' }, text: who ? 'Le toca votar a ' + who.avatar + ' ' + who.name : 'Toca tu opción. Votos: ' + total }),
+        h('div', { class: 'choice-grid vote-options', style: { '--gcols': v.opts.length } }, v.opts.map(o => tile(o.label, o, () => cast(o)))),
+        h('p', { class: 'muted', style: { textAlign: 'center' }, text: v.order ? 'Voto ' + (v.turn + 1) + ' de ' + present.length + '. Los votos no se ven hasta el final.' : 'Los votos no se ven hasta el final.' }),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '🏁 Ver resultado', disabled: !total, onclick: () => { v.phase = 'result'; drawVote(); } }),
+          who ? h('button', { type: 'button', class: 'btn', text: '⏭️ Saltar a ' + who.name, onclick: () => { v.turn++; if (v.turn >= present.length) v.phase = 'result'; drawVote(); } }) : null,
+          h('button', { type: 'button', class: 'btn', text: '✖ Cancelar', onclick: () => { v.phase = 'setup'; drawVote(); } }))));
+      if (who) say('Le toca a ' + who.name);
+      return;
+    }
+    // Resultado
+    const rows = v.opts.map(o => [o.label, v.votes[o.id] || 0]).sort((a, b) => b[1] - a[1]);
+    const max = rows[0][1], winners = v.opts.filter(o => (v.votes[o.id] || 0) === max && max > 0);
+    const text = !max ? 'Nadie ha votado.' : winners.length === 1 ? 'Ha ganado: ' + winners[0].label : 'Empate entre ' + winners.map(w => w.label).join(' y ');
+    area.replaceChildren(big('🏁 ' + v.q,
+      h('div', { class: 'choice-grid vote-winner' }, winners.map(w => tile(w.label, w, () => say(w.label)))),
+      h('p', { class: 'step-text', style: { textAlign: 'center' }, 'aria-live': 'polite', text: text + (total ? ' (' + total + (total === 1 ? ' voto)' : ' votos)') : '') }),
+      h('div', { class: 'vote-bars', role: 'img', 'aria-label': rows.map(r => r[0] + ' ' + r[1] + (r[1] === 1 ? ' voto' : ' votos')).join(', ') }, rows.map(([l, n]) => h('div', { class: 'vote-bar' },
+        h('span', { class: 'vote-label', text: l }), h('span', { class: 'vote-track' }, h('span', { class: 'vote-fill', style: { width: (max ? n / max * 100 : 0) + '%' } })), h('strong', { text: String(n) })))),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '🔁 Repetir con las mismas opciones', onclick: () => { Object.assign(v, { votes: Object.fromEntries(v.opts.map(o => [o.id, 0])), phase: 'vote', turn: 0, voted: [] }); drawVote(); } }),
+        h('button', { type: 'button', class: 'btn', text: '🆕 Nueva votación', onclick: () => { Object.assign(v, { opts: [], phase: 'setup' }); drawVote(); } }))));
+    say(text);
+  }
   function drawRules() {
     const rules = c.rules.length ? c.rules : DEFAULT_RULES.map(([text, emoji, kw]) => ({ text, emoji, kw }));
     area.replaceChildren(big('📜 Normas de clase', h('div', { class: 'choice-grid' }, rules.map(r => tile(r.text, r, () => say(r.text)))),

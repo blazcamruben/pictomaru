@@ -12,7 +12,7 @@ import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
 import { requestRole, go } from '../main.js';
 import { sceneView, newScene, ensureDemoScene } from '../core/scenes.js';
 import { POS, themedBoards } from '../data/defaults.js';
-import { normBoard } from '../core/validate.js';
+import { normBoard, isImageDataURL } from '../core/validate.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
 let currentCat = null;
@@ -335,7 +335,56 @@ export function render(root, params = []) {
       cat ? h('button', { type: 'button', class: 'btn', text: '◀ Mover', 'aria-label': 'Mover categoría a la izquierda', onclick: () => moveCat(-1) }) : null,
       cat ? h('button', { type: 'button', class: 'btn', text: 'Mover ▶', 'aria-label': 'Mover categoría a la derecha', onclick: () => moveCat(1) }) : null,
       cat ? h('button', { type: 'button', class: 'btn', text: '📤 Compartir como imagen', onclick: e => shareBoard(cat, e.currentTarget) }) : null,
+      h('button', { type: 'button', class: 'btn', text: '📥 Importar tablero (OBF/OBZ)', onclick: importObf }),
+      cat ? h('button', { type: 'button', class: 'btn', text: '📤 Exportar categoría (OBF)', onclick: e => exportObf([cat], e.currentTarget) }) : null,
+      h('button', { type: 'button', class: 'btn', text: '📦 Exportar todo (OBZ)', onclick: e => exportObf(d.board.filter(c => !c.hidden), e.currentTarget) }),
       h('button', { type: 'button', class: 'btn', text: '⬇️ Descargar pictogramas', onclick: downloadMissing }));
+  }
+  // Formato abierto OBF/OBZ para intercambiar tableros con otras apps de CAA.
+  async function exportObf(cats, btn) {
+    btn.disabled = true;
+    try {
+      const { categoryToObf, categoriesToObz } = await import('../core/obf.js');
+      const toData = async it => {
+        if (it.img) { const v = await store.getMedia(it.img); if (v) return { data: v, arasaac: false }; }
+        const b = bundledFor(it.kw);
+        if (b) { const blob = await (await fetch(b)).blob(); return { data: await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }), arasaac: true }; }
+        return null;
+      };
+      const obfs = [];
+      for (const c of cats) { const imgs = new Map(); for (const it of c.items.filter(i => !i.hidden)) { const v = await toData(it); if (v) imgs.set(it.id, v); } obfs.push(categoryToObf(c, imgs, Math.min(6, store.settings.columns || 4))); }
+      const base = 'pictomaru-' + (cats.length === 1 ? cats[0].name : 'tablero').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 30);
+      if (cats.length === 1) await saveFile(base + '.obf', JSON.stringify(obfs[0]), 'application/json');
+      else await saveFile(base + '.obz', categoriesToObz(obfs), 'application/zip');
+    } catch (e) { if (!/cancel/i.test(e?.message || '')) toast('No se pudo exportar: ' + e.message, 'error'); }
+    finally { btn.disabled = false; }
+  }
+  function importObf() {
+    const input = h('input', { type: 'file', accept: '.obf,.obz,application/json,application/zip', class: 'visually-hidden' });
+    input.addEventListener('change', async () => {
+      const f = input.files?.[0]; input.remove(); if (!f) return;
+      if (f.size > 60e6) return toast('El archivo es demasiado grande (máx. 60 MB).', 'error');
+      try {
+        const { readBoards } = await import('../core/obf.js');
+        const { boards, skipped } = await readBoards(new Uint8Array(await f.arrayBuffer()), f.name);
+        const room = 40 - d.board.length;
+        if (room <= 0) return toast('Máximo de 40 categorías. Borra alguna antes de importar.', 'warn');
+        let n = 0, imgs = 0, big = 0;
+        for (const b of boards.slice(0, room)) {
+          const items = [];
+          for (const it of b.items) {
+            let img = '';
+            if (it.img) { if (isImageDataURL(it.img)) { img = await store.putMedia(it.img, 'img'); imgs++; } else big++; }
+            items.push({ label: it.label, text: it.text, emoji: it.emoji || (img ? '' : '🔲'), img, pos: it.pos });
+          }
+          const [cat] = normBoard([{ id: uid(), name: b.name, emoji: '📥', items }]);
+          d.board.push(cat); currentCat = cat.id; n++;
+        }
+        store.save(); redraw();
+        toast('Importado: ' + n + (n === 1 ? ' categoría' : ' categorías') + ' con ' + imgs + ' imágenes.' + (skipped + big ? ' ' + (skipped + big) + ' imágenes no se pudieron traer (enlaces de internet, SVG o muy grandes).' : '') + (boards.length > n ? ' No cabían ' + (boards.length - n) + ' tableros.' : ''), skipped + big ? 'warn' : 'ok');
+      } catch (e) { toast('No se pudo importar: ' + e.message, 'error'); }
+    }, { once: true });
+    document.body.append(input); input.click();
   }
   // Imagen JPG de la categoría (con la atribución de ARASAAC) para enviarla por WhatsApp, correo, etc.
   async function shareBoard(cat, btn) {

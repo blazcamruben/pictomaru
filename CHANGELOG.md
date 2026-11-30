@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.18.0 (30/11/2026)
+- **📥 📤 Tableros en formato abierto OBF/OBZ** (Open Board Format), el que usan otras apps de comunicación: exportar una categoría o todo el tablero (con textos, colores Fitzgerald e imágenes) e importar tableros de otras apps como categorías nuevas. Sin conexión.
+- **🗳️ Votación del aula** en la Asamblea: 2 a 4 opciones con pictograma, votos por turnos o libres, resultado en voz alta y en barras.
+- **📆 Vista de mes** en la Agenda con los días especiales y el detalle de cada día.
+
 ## 1.17.0 (30/11/2026)
 - **🧩 Texto a pictogramas** (adultos): escribe o dicta una frase y la app la muestra con pictogramas y la lee. Reconoce verbos conjugados, gerundios, imperativos con pronombre («ponte», «lávate las manos»), plurales y frases del tablero; las palabras sin pictograma se pueden buscar en ARASAAC con internet.
 - **📚 Cuentos adaptados**: pictograma encima de cada palabra, lectura entera o palabra a palabra resaltando la que suena. Tres cuentos originales de ejemplo; los adultos crean los suyos con fotos. Se reparten al aula y se pasan a otra tablet.

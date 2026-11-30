@@ -4,6 +4,7 @@ Uso:  npm run android:prepare  (genera www/)
       python3 tests/e2e/run_e2e.py [--chrome /ruta/chrome] [--out tests/e2e/resultados]
 Sirve www/ en localhost, ejecuta los flujos principales y escribe resultados.json y capturas.
 """
+import json
 import asyncio, json, os, sys, threading, functools, http.server, socketserver, time, argparse, traceback
 from playwright.async_api import async_playwright
 
@@ -1416,6 +1417,70 @@ async def main():
             card = await page.locator('.card', has_text='Accesos directos').inner_text()
             return 'Pedir ayuda' in card and 'solo funcionan en la app de Android' in card, card.replace('\n', ' ')[:160]
         await step('Ajustes: explicación de los accesos directos (fuera de Android, sin botones)', t_shortcuts_card())
+
+        async def t_obf():
+            await go(page, 'communicate'); await page.get_by_role('button', name='✏️ Editar tablero').click(); await unlock_family_no_pin(page)
+            n_items = None
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='📤 Exportar categoría (OBF)').click()
+            d = await dl.value; path = await d.path(); obf = json.loads(open(path, encoding='utf-8').read())
+            fixed = os.path.join(args.out, 'comida.obf'); open(fixed, 'w', encoding='utf-8').write(json.dumps(obf))
+            async with page.expect_download() as dl2:
+                await page.get_by_role('button', name='📦 Exportar todo (OBZ)').click()
+            obz = open(await (await dl2.value).path(), 'rb').read()
+            import zipfile, io
+            zf = zipfile.ZipFile(io.BytesIO(obz)); names = zf.namelist(); bad = zf.testzip()
+            cats_before = await page.locator('.cats[aria-label="Categorías"] [role=tab]').count()
+            async with page.expect_file_chooser() as fc:
+                await page.get_by_role('button', name='📥 Importar tablero (OBF/OBZ)').click()
+            await (await fc.value).set_files(fixed); await page.wait_for_timeout(800)
+            cats_after = await page.locator('.cats[aria-label="Categorías"] [role=tab]').count()
+            sel = await page.locator('[role=tab][aria-selected=true]').first.inner_text()
+            imported = await page.evaluate(STORE % "return store.data.board.at(-1).items.length")
+            await page.get_by_role('button', name='✓ Terminar edición').click()
+            return obf['format'] == 'open-board-0.1' and len(obf['buttons']) > 5 and 'manifest.json' in names and bad is None and cats_after == cats_before + 1 and obf['name'] in sel and imported == len(obf['buttons']), \
+                f'{d.suggested_filename}: {len(obf["buttons"])} botones, {len(obf["images"])} imágenes; OBZ con {len(names)} archivos (ZIP válido: {bad is None}); importado → pestaña {sel!r} con {imported} pictogramas; antes {cats_before} categorías, después {cats_after}'
+        await step('Formato OBF/OBZ: exportar categoría y tablero, e importar de nuevo', t_obf())
+
+        async def t_vote():
+            cid = await page.evaluate(STORE % "const c=store.meta.classes.find(c=>c.id==='aula-proy'); if(!c){store.meta.classes.push({id:'aula-voto',name:'Votos',emoji:'🏫',students:store.meta.profiles.map(p=>p.id),rules:[],days:{}}); return store.saveMeta().then(()=>'aula-voto')} return c.id")
+            await go(page, 'home'); await go(page, 'assembly/' + cid); await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='🗳️ Votar').click(); await page.wait_for_timeout(300)
+            await page.get_by_label('Categoría de las opciones').select_option(index=1); await page.wait_for_timeout(150)
+            pool = page.locator('.vote-pool .picto')
+            await pool.nth(0).click(); await pool.nth(1).click(); await pool.nth(2).click()
+            labels = await page.locator('.vote-pool .picto').evaluate_all('els => els.slice(0,3).map(e => e.getAttribute("aria-label"))')
+            await page.locator('label.switch', has_text='Votar por turnos').click()
+            await page.get_by_role('button', name='▶ Empezar votación').click(); await page.wait_for_timeout(300)
+            opts = page.locator('.vote-options .picto')
+            for k in [1, 1, 0, 1, 2]:
+                await opts.nth(k).click(); await page.wait_for_timeout(800)
+            await page.get_by_role('button', name='🏁 Ver resultado').click(); await page.wait_for_timeout(300)
+            res = await page.locator('main p.step-text').inner_text()
+            bars = await page.locator('.vote-bars').get_attribute('aria-label')
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '75-votacion')
+            return res.startswith('Ha ganado: ' + labels[1]) and '(5 votos)' in res and bars.startswith(labels[1] + ' 3 votos') and spoken == 'Ha ganado: ' + labels[1], f'opciones={labels}; "{res}"; barras="{bars}"'
+        await step('Votación del aula: opciones con pictograma, votos y resultado', t_vote())
+
+        async def t_month():
+            await page.evaluate(STORE % """const d=new Date(); d.setDate(15); const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-15';
+              store.data.agenda.push({id:'excursion-mes',title:'Excursión',emoji:'🚌',kw:'excursión',img:'',time:'09:00',days:[],date:k,reminder:false,warn:0,routine:''}); store.save();""")
+            await go(page, 'home'); await go(page, 'agenda')
+            await page.get_by_role('tab', name='📆 Mes').click(); await page.wait_for_timeout(200)
+            title = await page.locator('.month-title').inner_text()
+            cells = await page.locator('button.month-cell').count()
+            day15 = page.locator('button.month-cell', has=page.locator('.month-num', has_text='15')).first
+            lab = await day15.get_attribute('aria-label')
+            await day15.click(); await page.wait_for_timeout(200)
+            detail = await page.locator('section.card', has_text='Excursión').inner_text()
+            await shot(page, '76-agenda-mes')
+            await page.get_by_role('button', name='Mes siguiente').click(); title2 = await page.locator('.month-title').inner_text()
+            await page.evaluate(STORE % "store.data.agenda=store.data.agenda.filter(a=>a.id!=='excursion-mes'); store.save();")
+            import calendar, datetime
+            t = datetime.date.today(); nd = calendar.monthrange(t.year, t.month)[1]
+            return cells == nd and 'Excursión' in lab and 'solo este día' in detail and title != title2, f'"{title}" con {cells} días; día 15: "{lab}"; siguiente: "{title2}"'
+        await step('Agenda: vista de mes con días especiales y detalle del día', t_month())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

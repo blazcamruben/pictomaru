@@ -393,3 +393,27 @@ html.projector .step-text { font-size: 2.4rem; }
 .tale-thumb.small { width: 64px; height: 64px; cursor: default; }
 .tale-thumb .pemoji { font-size: 3rem; }
 .habit-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+
+/* Votación del aula */
+.vote-options { grid-template-columns: repeat(var(--gcols, 2), minmax(0, 1fr)); max-width: 900px; margin: 0 auto; }
+.vote-options .picto .pimg { width: 100%; height: auto; aspect-ratio: 1; }
+.vote-winner { justify-content: center; grid-template-columns: repeat(auto-fit, minmax(160px, 220px)); }
+.vote-bars { display: grid; gap: 10px; }
+.vote-bar { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 40px; gap: 10px; align-items: center; font-size: 1.15rem; }
+.vote-track { height: 28px; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
+.vote-fill { display: block; height: 100%; background: var(--brand); border-radius: 8px; }
+
+/* Agenda: vista de mes */
+.month { display: grid; gap: 6px; margin: 10px 0 16px; }
+.month-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.month-head { text-align: center; font-weight: 800; color: var(--muted); }
+.month-cell { min-height: 78px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; padding: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer; }
+.month-cell.empty { border: 0; background: none; cursor: default; }
+.month-cell.today { border-color: var(--brand); border-width: 3px; }
+.month-cell.special { background: var(--surface-2); }
+.month-cell.selected { outline: 4px solid var(--brand); outline-offset: 1px; }
+.month-num { font-weight: 800; }
+.month-pics { display: flex; gap: 2px; }
+.month-pics .pimg { width: 32px; height: 32px; }
+.month-title { margin: 0; }
+@media (max-width: 600px) { .month-cell { min-height: 56px; } .month-pics .pimg { width: 22px; height: 22px; } }

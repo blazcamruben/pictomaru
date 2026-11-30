@@ -73,7 +73,7 @@ export async function showTransition(it, at) {
   clearInterval(iv);
 }
 
-let view = 'hoy';
+let view = 'hoy', monthOff = 0, monthSel = '';
 export function render(root) {
   const d = store.data, s = store.settings;
   const body = h('div');
@@ -82,10 +82,10 @@ export function render(root) {
   root.append(pageHeader('Agenda', 'Actividades del día y de la semana', h('button', { type: 'button', class: 'btn', text: '✏️ Editar agenda', onclick: async () => { if (await requestRole('edit-content')) setView('editar'); } })), tabs, h('div', { style: { height: '14px' } }), body);
 
   function draw() {
-    tabs.replaceChildren(...[['hoy', '📅 Hoy'], ['semana', '🗓️ Semana'], ['editar', '✏️ Editar']].map(([v, l]) =>
+    tabs.replaceChildren(...[['hoy', '📅 Hoy'], ['semana', '🗓️ Semana'], ['mes', '📆 Mes'], ['editar', '✏️ Editar']].map(([v, l]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(view === v), text: l, onclick: async () => { if (v === 'editar' && !(await requestRole('edit-content'))) return; setView(v); } })));
     body.replaceChildren();
-    if (view === 'hoy') drawToday(); else if (view === 'semana') drawWeek(); else drawEdit();
+    if (view === 'hoy') drawToday(); else if (view === 'semana') drawWeek(); else if (view === 'mes') drawMonth(); else drawEdit();
   }
   function drawToday() {
     const key = todayKey(), done = new Set(d.agendaDone[key] || []);
@@ -128,6 +128,38 @@ export function render(root) {
         itemsForDate(date).map(it => h('div', { class: 'mini' }, pictoImage(it, { size: 'sm' }), h('span', { text: (it.time ? it.time + ' ' : '') + it.title + (done.has(it.id) ? ' ✓' : '') })))));
     }
     body.append(h('div', { style: { overflowX: 'auto' } }, grid));
+  }
+  // Mes: días especiales (actividades con fecha y eventos de la cuenta atrás); al tocar un día se ve su agenda completa.
+  function drawMonth() {
+    const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + monthOff);
+    const y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, nDays = new Date(y, m + 1, 0).getDate();
+    const t0 = base.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }), title = t0.charAt(0).toUpperCase() + t0.slice(1);
+    const special = date => { const k = todayKey(date); return [...d.agenda.filter(a => a.date === k), ...(d.events || []).filter(e => e.date === k)]; };
+    const grid = h('div', { class: 'month', role: 'group', 'aria-label': title });
+    grid.append(h('div', { class: 'month-row', 'aria-hidden': 'true' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => h('span', { class: 'month-head', text: x }))));
+    let row = h('div', { class: 'month-row' });
+    for (let i = 0; i < first; i++) row.append(h('span', { class: 'month-cell empty', 'aria-hidden': 'true' }));
+    for (let n = 1; n <= nDays; n++) {
+      const date = new Date(y, m, n), k = todayKey(date), sp = special(date), all = itemsForDate(date).length, isToday = k === todayKey();
+      row.append(h('button', { type: 'button', 'aria-pressed': String(k === monthSel), class: 'month-cell' + (isToday ? ' today' : '') + (k === monthSel ? ' selected' : '') + (sp.length ? ' special' : ''),
+        'aria-label': DAYS[date.getDay()] + ' ' + n + (isToday ? ', hoy' : '') + (sp.length ? ': ' + sp.map(x => x.title).join(', ') : '') + (all ? ', ' + all + (all === 1 ? ' actividad' : ' actividades') : ''),
+        onclick: () => { monthSel = k; draw(); } },
+        h('span', { class: 'month-num', text: String(n) }), h('span', { class: 'month-pics' }, sp.slice(0, 2).map(x => pictoImage(x, { size: 'sm' })))));
+      if ((first + n) % 7 === 0) { grid.append(row); row = h('div', { class: 'month-row' }); }
+    }
+    if (row.children.length) { while (row.children.length < 7) row.append(h('span', { class: 'month-cell empty', 'aria-hidden': 'true' })); grid.append(row); }
+    body.append(h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center' } },
+      h('button', { type: 'button', class: 'btn', 'aria-label': 'Mes anterior', text: '◀', onclick: () => { monthOff--; monthSel = ''; draw(); } }),
+      h('h2', { class: 'month-title', text: title }),
+      h('button', { type: 'button', class: 'btn', 'aria-label': 'Mes siguiente', text: '▶', onclick: () => { monthOff++; monthSel = ''; draw(); } })), grid);
+    if (monthSel) {
+      const date = new Date(monthSel + 'T12:00:00'), sp = (d.events || []).filter(e => e.date === monthSel), its = itemsForDate(date);
+      body.append(h('section', { class: 'card stack', 'aria-live': 'polite' }, h('h3', { text: date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+        ...sp.map(e => h('div', { class: 'mini' }, pictoImage(e, { size: 'sm' }), h('strong', { text: '🎉 ' + e.title }))),
+        ...its.map(it => h('div', { class: 'mini' }, pictoImage(it, { size: 'sm' }), h('span', { text: (it.time ? it.time + ' ' : '') + it.title + (it.date ? ' (solo este día)' : '') }))),
+        !sp.length && !its.length ? h('p', { class: 'muted', text: 'Sin actividades.' }) : null,
+        h('button', { type: 'button', class: 'btn small', text: '🔊 Escuchar', onclick: () => speech.speak(date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + '. ' + [...sp.map(e => e.title), ...its.map(i => i.title)].join('. '), s) })));
+    }
   }
   function drawEdit() {
     body.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
