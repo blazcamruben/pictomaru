@@ -5,6 +5,7 @@ import { saveFile, isNative } from '../core/native.js';
 import { makePdf } from '../core/pdf.js';
 import { EMOTIONS, THERMO, GOAL_BANK } from '../data/defaults.js';
 import { requestRole } from '../main.js';
+import { abcTab, abcStats } from './abc.js';
 
 const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
 const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
@@ -24,10 +25,10 @@ export function render(root) {
   const body = h('div', { style: { marginTop: '14px' } });
   root.append(pageHeader('Seguimiento · ' + store.profile.name, 'Rol actual: ' + ROLES[auth.role].icon + ' ' + ROLES[auth.role].label + '. Los datos solo están en este dispositivo.'), tabs, body);
   function draw() {
-    tabs.replaceChildren(...[['objetivos', '🎯 Objetivos'], ['observaciones', '📝 Observaciones'], ['actividad', '📊 Actividad'], ['evolucion', '📈 Evolución'], ['informe', '🖨️ Informe']].map(([v, l]) =>
+    tabs.replaceChildren(...[['objetivos', '🎯 Objetivos'], ['observaciones', '📝 Observaciones'], ['abc', '🧭 Registro ABC'], ['actividad', '📊 Actividad'], ['evolucion', '📈 Evolución'], ['informe', '🖨️ Informe']].map(([v, l]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === v), text: l, onclick: () => { tab = v; draw(); } })));
     body.replaceChildren();
-    ({ objetivos, observaciones, actividad, evolucion, informe })[tab]();
+    ({ objetivos, observaciones, abc: () => abcTab(body, draw), actividad, evolucion, informe })[tab]();
   }
   // ---------- Objetivos ----------
   function objetivos() {
@@ -167,8 +168,8 @@ export function render(root) {
   function informe() {
     if (!auth.can('export-report')) { body.append(h('p', { class: 'empty', text: 'Tu rol no puede exportar informes.' })); return; }
     const period = select([['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año'], ['0', 'Todo']], '30');
-    const incl = { goals: true, obs: true, act: true, moods: true };
-    const checks = h('div', { class: 'stack' }, [['goals', 'Objetivos y registros'], ['obs', 'Observaciones'], ['act', 'Resumen de actividad'], ['moods', 'Emociones']].map(([k, l]) => {
+    const incl = { goals: true, obs: true, abc: true, act: true, moods: true };
+    const checks = h('div', { class: 'stack' }, [['goals', 'Objetivos y registros'], ['obs', 'Observaciones'], ['abc', 'Registro ABC de conducta'], ['act', 'Resumen de actividad'], ['moods', 'Emociones']].map(([k, l]) => {
       const c = h('input', { type: 'checkbox', onchange: e => (incl[k] = e.target.checked) }); c.checked = true;
       return h('label', { class: 'switch' }, c, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: l }));
     }));
@@ -196,6 +197,7 @@ export function render(root) {
     const rows = [['tipo', 'fecha', 'objetivo/actividad', 'resultado', 'nota', 'rol']];
     for (const g of d.goals) for (const l of g.logs) rows.push(['objetivo', l.at, g.title, RESULTS[l.result][0], l.note, l.by]);
     for (const o of d.observations) rows.push(['observacion', o.at, d.goals.find(g => g.id === o.goal)?.title || '', '', o.text, o.by]);
+    for (const r of d.abc) rows.push(['abc', r.at, r.behavior + ' (intensidad ' + r.intensity + (r.minutes ? ', ' + r.minutes + ' min' : '') + (r.place ? ', ' + r.place : '') + ')', [...r.consequences, r.consequence].filter(Boolean).join(' / '), 'Antes: ' + [...r.antecedents, r.antecedent].filter(Boolean).join(' / ') + (r.note ? ' · ' + r.note : ''), r.by]);
     for (const a of d.activity) rows.push(['actividad', a.at, TYPES[a.type] || a.type, a.ok === true ? 'ok' : a.ok === false ? 'fallo' : '', a.detail, '']);
     for (const m of d.moods) rows.push(['emocion', m.at, EMOTIONS.find(e => e.id === m.emotion)?.label || m.emotion, THERMO[m.level - 1].label, m.need + (m.note ? ' ' + m.note : ''), '']);
     return '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
@@ -225,6 +227,17 @@ export function render(root) {
       const obs = d.observations.filter(o => inP(o.at));
       if (!obs.length) add('p', 'Sin observaciones en el periodo.');
       for (const o of obs) add('p', fmtDate(o.at) + ' (' + (ROLES[o.by]?.label || o.by) + '): ' + o.text);
+    }
+    if (incl.abc) {
+      add('h2', 'Registro ABC de conducta');
+      const st = abcStats(d.abc, days || 36500);
+      if (!st.total) add('p', 'Sin registros ABC en el periodo.');
+      else {
+        add('p', 'Registros: ' + st.total + ' · intensidad media ' + st.avg + ' de 5 · por franja: ' + st.bands.map(([l, n]) => l + ' ' + n).join(', '));
+        if (st.ant.length) add('p', 'Antecedentes más frecuentes: ' + st.ant.map(([l, n]) => l + ' (' + n + ')').join(', '));
+        if (st.cons.length) add('p', 'Consecuencias más frecuentes: ' + st.cons.map(([l, n]) => l + ' (' + n + ')').join(', '));
+        for (const r of st.rs.slice(0, 15)) add('p', '  • ' + fmtDate(r.at) + (r.place ? ' · ' + r.place : '') + ' — A: ' + ([...r.antecedents, r.antecedent].filter(Boolean).join('; ') || '—') + ' · B: ' + r.behavior + ' (int. ' + r.intensity + ') · C: ' + ([...r.consequences, r.consequence].filter(Boolean).join('; ') || '—'));
+      }
     }
     if (incl.act) {
       add('h2', 'Actividad');

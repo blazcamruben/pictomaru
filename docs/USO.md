@@ -44,16 +44,27 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **🎙️ Grabar mensaje**: hasta 20 s con la voz de alguien de confianza; se reproduce en lugar de la voz sintética.
 - Ordenar (◀ ▶), ocultar o eliminar pictogramas; crear, renombrar, ocultar, mover o eliminar categorías.
 - **⬇️ Descargar pictogramas**: descarga de ARASAAC las imágenes que falten para tenerlas sin conexión.
+- **📚 Tableros temáticos**: frases listas para el dentista, la peluquería, la piscina, un cumpleaños, el supermercado, el autobús y la playa. Se añaden como una categoría más y se pueden cambiar.
+- **📤 Compartir como imagen**: crea un JPG de la categoría (con la atribución de ARASAAC) y abre «Compartir» para enviarlo por WhatsApp, correo, etc. Incluye hasta 48 pictogramas (60 en categorías grandes); para más, usa «Imprimir tableros».
+
+**🕒 Tablero según la hora** (Ajustes → Voz y tablero): franjas como «Comida de 13:00 a 14:30». Al abrir Comunicar dentro de una franja se muestra su categoría. Si la persona elige otra, se respeta hasta la franja siguiente.
 
 ## 📅 Agenda
 
 - **Hoy**: actividades ordenadas por hora, la actual o siguiente destacada. **✓ Hecho** marca la actividad (cuenta para el seguimiento).
 - **Semana**: los 7 días de un vistazo.
 - **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
+- **Aviso de transición** (5, 10 o 15 minutos antes): con la app abierta aparece una pantalla grande con el pictograma, una cuenta atrás, un sonido suave y la voz («En 5 minutos: Recreo»). Si se abre la app dentro de ese tiempo, el aviso sale con los minutos que quedan. En Android también se programa una notificación del sistema a esa hora.
+
+## 🎉 Cuenta atrás
+
+Para anticipar días especiales (cumpleaños, excursión, vacaciones). Un adulto añade el evento con pictograma y fecha. Se ve el número de días que faltan, la fecha y un calendario de bolitas: las de los días ya pasados aparecen tachadas (se muestran hasta 31). Al tocar el pictograma se oye «Faltan 3 días para el cumpleaños». En las dos semanas anteriores, el inicio muestra el próximo evento.
 
 ## 🪜 Rutinas
 
 **▶ Empezar** muestra un paso cada vez, lo dice en voz alta y, si tiene tiempo asignado, ofrece un temporizador. Al terminar se gana una estrella y queda registrado. **✏️ Editar** permite añadir, ordenar y modificar pasos.
+
+**🎬 Vídeo en un paso** (vídeo-modelado): en «Editar», el botón 🎬 de cada paso permite **grabar un vídeo** con la cámara o **elegirlo de la galería** (máximo 20 MB, unos 30 segundos). Al hacer la rutina, ese paso muestra el vídeo con sus controles en lugar del pictograma. Los vídeos se guardan solo en la tablet y van incluidos en las copias de seguridad y en «Pasar a otra tablet».
 
 **Plantillas de clase (adultos):** al final de «Rutinas», «🏫 Plantillas de rutinas de clase» ofrece 9 rutinas del colegio (llegar a clase, asamblea, trabajar en la mesa, baño, recreo, comedor, cambiar de actividad, irme a casa y simulacro). «➕ Añadir» o «➕ Añadir todas»; después se pueden editar y repartir al aula desde el Panel de clase. La persona usuaria no ve las plantillas.
 
@@ -68,6 +79,8 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **Memoria**: parejas de pictogramas (3 a 10 parejas según nivel).
 - **Asociación**: escucha una palabra y elige su pictograma (2 a 6 opciones; en niveles altos sin texto o solo con audio).
 - **Secuencias**: ordenar los pasos de una de las rutinas del perfil.
+- **Clasificar**: todos los pictogramas a la vez en 2 a 4 cajas. Se arrastran con el dedo o se toca el pictograma y luego la caja (también con teclado o pulsador).
+- **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.
 
 El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
 
@@ -97,6 +110,7 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 
 - **Objetivos**: título, área, criterio de logro, notas y estado. Cada intento se registra como *Conseguido*, *Con apoyo*, *En proceso* o *No conseguido*, con nota. Se muestra un índice de logro (con apoyo cuenta la mitad).
 - **Observaciones**: notas fechadas, opcionalmente vinculadas a un objetivo.
+- **🧭 Registro ABC**: para entender a qué responde una conducta. **A** (antecedente: qué pasó justo antes, con opciones frecuentes y texto libre), **B** (conducta: descripción objetiva, intensidad de 1 a 5 y duración) y **C** (consecuencia: qué pasó después). También cuándo y dónde. El resumen de los últimos 30 días muestra en qué franja del día pasa más y los antecedentes y consecuencias más frecuentes, con gráficas y tablas. Va incluido en el informe (PDF, HTML, TXT) y en el CSV.
 - **Actividad**: vocabulario más usado y pictogramas aún sin usar, y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
@@ -150,7 +164,7 @@ Elige qué imprimir (una categoría del tablero, la agenda de hoy, una rutina o 
 | Editar tablero, agenda, rutinas e historias | | ✓ | ✓ | ✓ |
 | Crear, editar y eliminar perfiles | | ✓ | | solo crear |
 | Copias de seguridad y restablecer | | ✓ | | |
-| Ver seguimiento, añadir observaciones, exportar informes | | ✓ | ✓ | ✓ |
+| Ver seguimiento, añadir observaciones y registros ABC, exportar informes | | ✓ | ✓ | ✓ |
 | Crear y evaluar objetivos | | ✓ (solo si no hay PIN profesional ni de profesor) | ✓ | ✓ |
 | Ajustes de accesibilidad y voz | | ✓ | ✓ | |
 | Panel de clase, gráficas y asamblea | | ✓ | ✓ | ✓ |
@@ -176,5 +190,5 @@ Ajustes → Acerca de → **Buscar actualizaciones**. Si hay una versión nueva 
 Ajustes → Copias. Si han pasado más de 7 días desde la última copia (o no hay ninguna), el inicio muestra un aviso con el botón «Hacer copia ahora».
 
 - **Exportar** todos los perfiles o solo el actual (JSON con fotos y audios; sin los PIN). Por defecto se **cifra con una contraseña** (AES-256-GCM): sin ella no se puede abrir, así que apúntala. Se puede desactivar el cifrado. Si pasan 30 días sin exportar, el inicio lo recuerda a la familia.
-- **Importar**: se valida el archivo (formato, tamaño máximo 60 MB, cada imagen y audio). Se puede **añadir como perfiles nuevos** o **reemplazar todo**. También acepta copias de la versión anterior.
+- **Importar**: se valida el archivo (formato, tamaño máximo 200 MB, cada imagen, audio y vídeo). Se puede **añadir como perfiles nuevos** o **reemplazar todo**. También acepta copias de la versión anterior.
 - **Copias internas automáticas**: una al día y antes de eliminar perfiles, importar o restablecer (se guardan las 4 últimas). Se restauran desde la misma pantalla. No sirven si se desinstala la app o se pierde el dispositivo: para eso, exporta.

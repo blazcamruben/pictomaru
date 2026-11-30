@@ -16,6 +16,8 @@ const T = {
   'Cómo me siento': ['Com em sento', 'Como me sinto', 'Nola sentitzen naizen', 'How I feel'],
   'Juegos': ['Jocs', 'Xogos', 'Jolasak', 'Games'],
   'Memoria, parejas, orden': ['Memòria, parelles, ordre', 'Memoria, parellas, orde', 'Memoria, bikoteak, ordena', 'Memory, pairs, order'],
+  'Cuenta atrás': ['Compte enrere', 'Conta atrás', 'Atzerako kontaketa', 'Countdown'],
+  'Cuántos días faltan': ['Quants dies falten', 'Cantos días faltan', 'Zenbat egun falta diren', 'How many days to go'],
   'Temporizador': ['Temporitzador', 'Temporizador', 'Tenporizadorea', 'Timer'],
   'Tiempo visual': ['Temps visual', 'Tempo visual', 'Denbora ikusgarria', 'Visual time'],
   'Historias sociales': ['Històries socials', 'Historias sociais', 'Istorio sozialak', 'Social stories'],

@@ -47,7 +47,7 @@ test('copias inválidas se rechazan', () => {
   assert.equal(validateBackup({ format: 'pictomaru-backup', version: 9 }).ok, false);
   assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [] }).ok, false);
   assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [{}] }).ok, false);
-  assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [{ meta: {} }] }, 70e6).ok, false);
+  assert.equal(validateBackup({ format: 'pictomaru-backup', version: 3, profiles: [{ meta: {} }] }, 210e6).ok, false);
 });
 test('metadatos de perfil seguros', () => {
   const m = normProfileMeta({ id: '../../x', name: '   ', ageGroup: 'bebé' });
@@ -95,4 +95,21 @@ test('aulas: se normalizan y solo conservan alumnos existentes', () => {
   assert.equal(c[0].name, '2º B');
   assert.equal(c[1].name, 'Aula');
   assert.deepEqual(normClasses('basura', []), []);
+});
+test('1.16: eventos, franjas, registro ABC, avisos y vídeo se validan', async () => {
+  const { normProfileData, normAgendaItem, normRoutine, mediaOk, refOk } = await import('../../src/js/core/validate.js');
+  const d = normProfileData({
+    events: [{ id: 'e1', title: 'Cumple', date: '2026-12-03', createdAt: 'mal' }, { title: 'Sin fecha' }],
+    timeBoards: [{ from: '13:00', to: '14:30', cat: 'comida' }, { from: '25:00', to: '14:30', cat: 'x' }, { from: '09:00', to: '10:00', cat: '../x' }],
+    abc: [{ behavior: '  ', intensity: 3 }, { behavior: 'Grita', intensity: 9, minutes: -4, antecedents: ['Espera', 5], by: 'familia' }],
+    games: { sort: 9, missing: 0 }
+  });
+  assert.equal(d.events.length, 1); assert.equal(d.events[0].createdAt, '2026-12-03');
+  assert.deepEqual(d.timeBoards, [{ from: '13:00', to: '14:30', cat: 'comida' }]);
+  assert.equal(d.abc.length, 1); assert.equal(d.abc[0].intensity, 5); assert.equal(d.abc[0].minutes, 0); assert.deepEqual(d.abc[0].antecedents, ['Espera']);
+  assert.equal(d.games.sort, 5); assert.equal(d.games.missing, 1);
+  assert.equal(normAgendaItem({ title: 'Recreo', warn: 5 }).warn, 5); assert.equal(normAgendaItem({ warn: 7 }).warn, 0);
+  assert.equal(normRoutine({ steps: [{ text: 'a', video: 'vid:p1.abc' }, { text: 'b', video: 'javascript:x' }] }).steps.map(s => s.video).join('|'), 'vid:p1.abc|');
+  assert.ok(refOk('vid:p1.abc'));
+  assert.ok(mediaOk('vid:x', 'data:video/mp4;base64,AAAA')); assert.ok(!mediaOk('vid:x', 'data:text/html;base64,AAAA')); assert.ok(!mediaOk('vid:x', 'data:image/png;base64,AAAA'));
 });

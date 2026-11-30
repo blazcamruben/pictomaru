@@ -1,5 +1,16 @@
 # Cambios
 
+## 1.16.0 (30/11/2026)
+- **🎉 Cuenta atrás de eventos**: «faltan 3 días para el cumpleaños», con un calendario de bolitas que se van tachando y voz. El próximo evento aparece en el inicio.
+- **🕒 Tablero según la hora**: franjas (por ejemplo, Comida de 13:00 a 14:30) en las que Comunicar se abre en esa categoría. Si la persona cambia de categoría, se respeta.
+- **Dos juegos nuevos**: **Clasificar** (arrastrar o tocar cada pictograma y su caja) y **¿Qué falta?** (memoria visual). Se adaptan solos de nivel, como los demás.
+- **🎬 Vídeo en los pasos de rutina** (vídeo-modelado): grabar o elegir un vídeo corto (máx. 20 MB) que se ve al hacer la rutina. Se guarda en la tablet y va en las copias (el límite de las copias sube a 200 MB).
+- **🧭 Registro ABC de conducta** en Seguimiento: antecedente, conducta (intensidad y duración) y consecuencia, con resumen y gráficas de los últimos 30 días; incluido en el informe y el CSV.
+- **📚 Tableros temáticos**: dentista, peluquería, piscina, cumpleaños, supermercado, autobús y playa, listos para añadir.
+- **📤 Compartir un tablero como imagen** (JPG con la atribución de ARASAAC) por WhatsApp, correo, etc.
+- **⏳ Avisos de transición** en la agenda: 5, 10 o 15 minutos antes, pantalla con el pictograma, cuenta atrás, sonido suave y voz. En Android también como notificación.
+- Corregido: los colores y columnas que se pasaban como variables CSS (`--c`, `--gcols`) no se aplicaban; ahora las fichas del inicio y las cuadrículas de juego usan su color y sus columnas.
+
 ## 1.15.0 (30/11/2026)
 - **Imprimir tableros** (familia y profesorado): PDF A4 con los pictogramas de una categoría, la agenda del día, una rutina o una historia social, de 2 a 6 por fila, con texto, borde de color Fitzgerald y la atribución de ARASAAC. Para plastificar y usar sin tablet.
 - **Cartel con código QR** que lleva a la última versión de la app, para el tablón del aula o las familias (el código se comprueba en las pruebas leyéndolo con OpenCV y comparándolo con la biblioteca «qrcode»).

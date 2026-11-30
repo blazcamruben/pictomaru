@@ -54,8 +54,15 @@ export const notifications = {
     const list = [];
     let nid = 1000;
     for (const { name: profileName, items } of groups) for (const it of items) {
-      if (!it.reminder || !it.time) continue;
+      if ((!it.reminder && !it.warn) || !it.time) continue;
       const [hour, minute] = it.time.split(':').map(Number);
+      // Aviso de transición: n minutos antes (si cae antes de las 00:00 no se programa).
+      const wt = hour * 60 + minute - (it.warn || 0), wh = Math.floor(wt / 60), wm = wt % 60, wbody = 'En ' + it.warn + ' minutos: ' + it.emoji + ' ' + it.title;
+      if (it.warn && wt >= 0) {
+        if (it.date && !it.days.length) { const at = new Date(it.date + 'T' + String(wh).padStart(2, '0') + ':' + String(wm).padStart(2, '0') + ':00'); if (at > new Date()) list.push({ id: nid++, title: 'PICTOMARU · ' + profileName, body: wbody, schedule: { at, allowWhileIdle: true } }); }
+        else for (const d of it.days) list.push({ id: nid++, title: 'PICTOMARU · ' + profileName, body: wbody, schedule: { on: { weekday: d + 1, hour: wh, minute: wm }, allowWhileIdle: true } });
+      }
+      if (!it.reminder) continue;
       const days = it.days.length ? it.days : [];
       if (it.date && !days.length) {
         const at = new Date(it.date + 'T' + it.time + ':00');

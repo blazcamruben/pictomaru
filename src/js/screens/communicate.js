@@ -11,10 +11,17 @@ import { shareText, vibrate, saveFile } from '../core/native.js';
 import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
 import { requestRole, go } from '../main.js';
 import { sceneView, newScene, ensureDemoScene } from '../core/scenes.js';
-import { POS } from '../data/defaults.js';
+import { POS, themedBoards } from '../data/defaults.js';
+import { normBoard } from '../core/validate.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
 let currentCat = null;
+let lastSlot = '';
+// Franja de «tablero según la hora» que incluye la hora hm (admite franjas que pasan de medianoche).
+export function timeSlot(rules = [], hm) {
+  const r = rules.find(x => x.from <= x.to ? hm >= x.from && hm < x.to : hm >= x.from || hm < x.to);
+  return r ? { cat: r.cat, key: r.from + '-' + r.to + '-' + r.cat } : null;
+}
 let modeling = false;         // modo modelado: el adulto señala pictogramas sin tocar la frase
 // Métricas de la frase en curso (para el seguimiento): toques, cambios de categoría e inicio.
 let cur = { taps: 0, navs: 0, core: 0, start: 0 };
@@ -27,6 +34,11 @@ export function render(root, params = []) {
   // Práctica de frases con el tablero real: #/communicate/practicar/<id>
   let drill = params[0] === 'practicar' ? d.drills.find(x => x.id === params[1]) : null, drillIdx = 0;
   if (drill) { sentence = []; view = 'board'; }
+  // Tablero según la hora: se aplica al entrar en una franja nueva; dentro de la franja manda la elección de la persona.
+  const slot = timeSlot(d.timeBoards, new Date().toTimeString().slice(0, 5));
+  if (slot) slot.key += new Date().toDateString();
+  if (slot && slot.key !== lastSlot && d.board.some(c => c.id === slot.cat && !c.hidden)) { currentCat = slot.cat; view = 'board'; }
+  lastSlot = slot?.key || '';
   if (!d.board.some(c => c.id === currentCat)) currentCat = d.board.find(c => !c.hidden)?.id || d.board[0]?.id;
 
   const sentenceBox = h('div', { class: 'sentence', 'aria-live': 'polite', 'aria-label': 'Frase' });
@@ -262,7 +274,7 @@ export function render(root, params = []) {
       cats.append(b);
       void i;
     });
-    if (editing) cats.append(h('button', { type: 'button', class: 'cat', text: '➕ Categoría', onclick: addCategory }));
+    if (editing) cats.append(h('button', { type: 'button', class: 'cat', text: '➕ Categoría', onclick: addCategory }), h('button', { type: 'button', class: 'cat', text: '📚 Tableros temáticos', onclick: addThemed }));
   }
   function drawBoard() {
     const cat = d.board.find(c => c.id === currentCat);
@@ -322,7 +334,22 @@ export function render(root, params = []) {
       cat ? h('button', { type: 'button', class: 'btn', text: '✏️ Categoría', onclick: () => editCategory(cat) }) : null,
       cat ? h('button', { type: 'button', class: 'btn', text: '◀ Mover', 'aria-label': 'Mover categoría a la izquierda', onclick: () => moveCat(-1) }) : null,
       cat ? h('button', { type: 'button', class: 'btn', text: 'Mover ▶', 'aria-label': 'Mover categoría a la derecha', onclick: () => moveCat(1) }) : null,
+      cat ? h('button', { type: 'button', class: 'btn', text: '📤 Compartir como imagen', onclick: e => shareBoard(cat, e.currentTarget) }) : null,
       h('button', { type: 'button', class: 'btn', text: '⬇️ Descargar pictogramas', onclick: downloadMissing }));
+  }
+  // Imagen JPG de la categoría (con la atribución de ARASAAC) para enviarla por WhatsApp, correo, etc.
+  async function shareBoard(cat, btn) {
+    const items = cat.items.filter(i => !i.hidden);
+    if (!items.length) return toast('La categoría está vacía.', 'warn');
+    btn.disabled = true;
+    try {
+      const { renderSheets } = await import('./print.js');
+      const [img] = await renderSheets(cat.name, items, { cols: items.length > 16 ? 5 : 4, compact: true, colors: store.settings.fitzgerald, upper: store.settings.upper });
+      const name = 'pictomaru-' + cat.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 30) + '.jpg';
+      await saveFile(name, img.bytes, 'image/jpeg');
+      if (items.length > (items.length > 16 ? 60 : 48)) toast('La imagen incluye los primeros pictogramas. Para todos, usa «Imprimir tableros».', 'warn');
+    } catch (e) { if (!/cancel/i.test(e?.message || '')) toast('No se pudo crear la imagen.', 'error'); }
+    finally { btn.disabled = false; }
   }
   function redraw() { drawCats(); drawBoard(); drawScenes(); drawTools(); drawFavorites(); drawSuggestions(); }
   async function drawScenes() {
@@ -393,6 +420,19 @@ export function render(root, params = []) {
     if (!name) return;
     const c = { id: uid(), name, emoji: '📁', img: '', hidden: false, items: [] };
     d.board.push(c); currentCat = c.id; store.save(); redraw();
+  }
+  // Tableros temáticos listos (dentista, peluquería, piscina…): se añaden como categorías normales y se pueden cambiar.
+  async function addThemed() {
+    const list = themedBoards(), has = t => d.board.some(c => c.id === t.id);
+    const body = h('div', { class: 'stack' }, h('p', { class: 'muted', text: 'Frases listas para situaciones concretas. Se añaden como una categoría más y puedes cambiarlas.' }),
+      list.map(tb => h('div', { class: 'list-item' }, h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: tb.emoji }),
+        h('div', { class: 'grow' }, h('strong', { text: tb.name }), h('div', { class: 'muted', text: tb.items.map(i => i.label).join(' · ') })),
+        has(tb) ? h('span', { class: 'badge ok', text: '✔ Añadido' }) : h('button', { type: 'button', class: 'btn small primary', text: '➕ Añadir', 'aria-label': 'Añadir ' + tb.name, onclick: e => {
+          if (d.board.length >= 40) return toast('Máximo de 40 categorías.', 'warn');
+          d.board.push(normBoard([tb])[0]); store.save(); e.currentTarget.replaceWith(h('span', { class: 'badge ok', text: '✔ Añadido' })); currentCat = tb.id; toast('«' + tb.name + '» añadido.');
+        } }))));
+    await modal('📚 Tableros temáticos', body);
+    redraw();
   }
   async function editCategory(cat) {
     const name = h('input', { maxlength: 40, value: cat.name, name: 'n' });

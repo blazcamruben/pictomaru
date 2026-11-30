@@ -1,4 +1,5 @@
-import { h, toast, confirmDialog, pageHeader, todayKey, DAYS, DAYS_SHORT, uid, field } from '../core/ui.js';
+import { h, toast, confirmDialog, pageHeader, todayKey, DAYS, DAYS_SHORT, uid, field, modal } from '../core/ui.js';
+import { playSamples } from '../core/audio.js';
 import { store } from '../core/store.js';
 import { speech } from '../core/speech.js';
 import { pictoImage } from '../core/picto.js';
@@ -32,14 +33,44 @@ export async function syncReminders(silent = false) {
 // Avisos dentro de la app (navegador y Android con la app abierta).
 const alerted = new Set();
 export function startInAppReminders() {
-  setInterval(() => {
+  const check = () => {
     if (!store.data) return;
     const now = new Date(), hm = now.toTimeString().slice(0, 5), key = todayKey(now);
     for (const it of todayItems()) {
       const id = key + it.id + hm;
       if (it.reminder && it.time === hm && !alerted.has(id)) { alerted.add(id); toast('⏰ ' + it.emoji + ' ' + it.title); speech.speak('Es la hora de: ' + it.title, store.settings); }
+      // Aviso de transición: en cualquier momento de la ventana (también si la app se abre dentro de ella), una vez al día.
+      if (it.warn && it.time) {
+        const [hh, mm] = it.time.split(':').map(Number), at = new Date(now); at.setHours(hh, mm, 0, 0);
+        const left = at - now, wkey = 'w' + key + it.id;
+        if (left > 0 && left <= it.warn * 60000 && !alerted.has(wkey)) { alerted.add(wkey); showTransition(it, at); }
+      }
     }
-  }, 20000);
+  };
+  setInterval(check, 15000); setTimeout(check, 3000);
+}
+
+// Dos notas suaves para avisar sin asustar (no suenan si el audio aún está bloqueado).
+function chime() {
+  const rate = 22050, n = Math.floor(rate * 0.9), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = i / rate, f = t < 0.4 ? 660 : 880, local = t < 0.4 ? t : t - 0.4; out[i] = 0.25 * Math.sin(2 * Math.PI * f * t) * Math.exp(-4 * local); }
+  return playSamples(out, rate).catch(() => {});
+}
+// Aviso de transición: pantalla grande con el pictograma, cuenta atrás y voz.
+export async function showTransition(it, at) {
+  const end = +at, mins = Math.max(1, Math.round((end - Date.now()) / 60000)), total = end - Date.now();
+  const text = mins === 1 ? 'En 1 minuto: ' + it.title : 'En ' + mins + ' minutos: ' + it.title;
+  const clock = h('p', { class: 'transition-clock', 'aria-live': 'off' });
+  const bar = h('span');
+  const tick = () => { const left = Math.max(0, end - Date.now()), m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+    clock.textContent = m + ':' + String(sec).padStart(2, '0'); bar.style.width = (left / total * 100) + '%'; };
+  tick(); const iv = setInterval(tick, 1000);
+  await chime();
+  setTimeout(() => speech.speak(text, store.settings), 900);
+  await modal('⏳ ' + text, h('div', { class: 'transition-box' },
+    h('div', { class: 'transition-picto' }, pictoImage(it, { alt: '' })), h('p', { class: 'step-text', text: it.title }), clock,
+    h('div', { class: 'progress', 'aria-hidden': 'true' }, bar)), [{ label: 'Entendido', value: true, kind: 'primary' }]);
+  clearInterval(iv);
 }
 
 let view = 'hoy';
@@ -121,19 +152,22 @@ export function render(root) {
       onclick: e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); } })));
     const date = h('input', { type: 'date', value: st.date });
     const rem = h('input', { type: 'checkbox' }); rem.checked = st.reminder;
+    const warn = h('select', {}, [[0, 'Sin aviso'], [5, '5 minutos antes'], [10, '10 minutos antes'], [15, '15 minutos antes']].map(([v, t]) => h('option', { value: String(v), text: t })));
+    warn.value = String(st.warn || 0);
     const routine = h('select', {}, h('option', { value: '', text: '— Ninguna —' }), d.routines.map(r => h('option', { value: r.id, text: r.emoji + ' ' + r.name })));
     routine.value = st.routine || '';
     const extra = h('div', { class: 'stack' }, field('Hora', time), h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Se repite' }), dayBtns),
       field('O solo un día concreto', date, 'Si eliges fecha, no se repite.'), field('Rutina asociada', routine),
-      h('label', { class: 'switch' }, rem, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Recordatorio a esa hora' })));
+      h('label', { class: 'switch' }, rem, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Recordatorio a esa hora' })),
+      field('Aviso de transición', warn, 'Pantalla con el pictograma, sonido y voz: «En 5 minutos: …». Ayuda a cambiar de actividad.'));
     const r = await pictoEditor({ label: st.title, emoji: st.emoji, kw: st.kw, img: st.img }, { title: it ? 'Editar actividad' : 'Nueva actividad', withText: false, withAudio: false, extra, labelMax: 80, labelText: 'Actividad' });
     if (!r) return;
     const days = [...dayBtns.querySelectorAll('button')].map((b, i) => b.getAttribute('aria-pressed') === 'true' ? [1, 2, 3, 4, 5, 6, 0][i] : null).filter(x => x !== null);
-    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, routine: routine.value };
+    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, warn: Number(warn.value), routine: routine.value };
     if (!out.date && !out.days.length) return toast('Elige al menos un día o una fecha.', 'warn');
-    if (out.reminder && !out.time) return toast('Para el recordatorio hace falta una hora.', 'warn');
+    if ((out.reminder || out.warn) && !out.time) return toast('Para el recordatorio o el aviso hace falta una hora.', 'warn');
     if (it) Object.assign(it, out); else { if (d.agenda.length >= 150) return toast('Máximo de 150 actividades.'); d.agenda.push(out); }
-    store.save(); draw(); if (out.reminder || it?.reminder) syncReminders();
+    store.save(); draw(); if (out.reminder || out.warn || it?.reminder || it?.warn) syncReminders();
   }
   draw();
 }

@@ -2,12 +2,12 @@
 // Cada perfil guarda sus datos bajo su propia clave ("p:<id>") y sus fotos/audios bajo "img:<id>.*" / "aud:<id>.*",
 // de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
 import { db } from './db.js';
-import { normProfileData, normProfileMeta, normRoutine, normStory, normAgendaItem, normBoard, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, LIMITS } from './validate.js';
+import { normProfileData, normProfileMeta, normRoutine, normStory, normAgendaItem, normBoard, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, mediaOk, LIMITS } from './validate.js';
 import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.15.0';
+export const APP_VERSION = '1.16.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -111,7 +111,7 @@ export const store = {
     if (this.meta.profiles.length <= 1) throw new Error('Debe existir al menos un perfil.');
     await this.snapshot('antes de eliminar un perfil');
     const keys = await db.keys();
-    const dels = ['p:' + id, ...keys.filter(k => typeof k === 'string' && (k.startsWith('img:' + id + '.') || k.startsWith('aud:' + id + '.')))];
+    const dels = ['p:' + id, ...keys.filter(k => typeof k === 'string' && ['img:', 'aud:', 'vid:'].some(pre => k.startsWith(pre + id + '.')))];
     await db.batch({}, dels);
     this.meta.profiles = this.meta.profiles.filter(p => p.id !== id);
     for (const c of this.meta.classes) c.students = c.students.filter(s => s !== id);
@@ -167,7 +167,7 @@ export const store = {
     const NORM = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0] };
     const items = obj.items.slice(0, 300).filter(i => i && NORM[i.kind] && i.data && typeof i.data === 'object' && !(i.kind === 'category' && i.data.core)).map(i => ({ kind: i.kind, data: NORM[i.kind](i.data) }));
     const media = {}; let rejected = 0;
-    for (const [k, v] of Object.entries(obj.media || {})) { if (refOk(k) && (k.startsWith('img:') ? isImageDataURL(v) : isAudioDataURL(v))) media[k] = v; else rejected++; }
+    for (const [k, v] of Object.entries(obj.media || {})) { if (refOk(k) && mediaOk(k, v)) media[k] = v; else rejected++; }
     return items.length ? { ok: true, items, media, rejected } : { ok: false, error: 'El archivo no contiene materiales válidos.' };
   },
   // Añade los materiales al perfil activo. Si ya se importaron antes (mismo origen), se actualizan.
@@ -189,7 +189,7 @@ export const store = {
 
   // Medios (fotos y audios) del perfil activo.
   async putMedia(dataURL, kind = 'img', profileId = this.meta.active) {
-    if (kind === 'img' ? !isImageDataURL(dataURL) : !isAudioDataURL(dataURL)) throw new Error('Archivo no válido');
+    if (!mediaOk(kind + ':', dataURL)) throw new Error('Archivo no válido');
     const ref = kind + ':' + profileId + '.' + uid().replace(/-/g, '').slice(0, 20);
     await db.set(ref, dataURL);
     mediaCache.set(ref, dataURL);
@@ -203,7 +203,7 @@ export const store = {
     return v || null;
   },
   async _collectMedia(profileId, data) {
-    const refs = new Set(JSON.stringify(data).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
+    const refs = new Set(JSON.stringify(data).match(/(img|aud|vid):[A-Za-z0-9_.:-]+/g) || []);
     const out = {};
     for (const r of refs) { const v = await db.get(r); if (typeof v === 'string') out[r] = v; }
     return out;
@@ -212,9 +212,9 @@ export const store = {
   async cleanupMedia() {
     await this.flush();
     const id = this.meta.active, keys = await db.keys();
-    const used = new Set(JSON.stringify(this.data).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
+    const used = new Set(JSON.stringify(this.data).match(/(img|aud|vid):[A-Za-z0-9_.:-]+/g) || []);
     const meta = this.profile; if (meta?.photo) used.add(meta.photo);
-    const dels = keys.filter(k => typeof k === 'string' && (k.startsWith('img:' + id + '.') || k.startsWith('aud:' + id + '.')) && !used.has(k));
+    const dels = keys.filter(k => typeof k === 'string' && ['img:', 'aud:', 'vid:'].some(pre => k.startsWith(pre + id + '.')) && !used.has(k));
     if (dels.length) await db.batch({}, dels);
     return dels.length;
   },
@@ -332,7 +332,7 @@ export function applyAgeContent(data, ageGroup) {
   for (const c of data.board) for (const it of c.items) if (hide.has(it.id)) it.hidden = true;
 }
 async function mediaFor(p, media) {
-  const refs = new Set(JSON.stringify({ d: p.data, m: p.meta.photo }).match(/(img|aud):[A-Za-z0-9_.:-]+/g) || []);
+  const refs = new Set(JSON.stringify({ d: p.data, m: p.meta.photo }).match(/(img|aud|vid):[A-Za-z0-9_.:-]+/g) || []);
   const out = {}; for (const r of refs) if (media[r]) out[r] = media[r];
   return out;
 }
@@ -346,7 +346,7 @@ function rekeyMedia(newId, data, media, meta) {
     map[k] = nk; outMedia[nk] = v;
   }
   let json = JSON.stringify(data ?? {});
-  json = json.replace(/(img|aud):[A-Za-z0-9_.:-]+/g, m => map[m] || '');
+  json = json.replace(/(img|aud|vid):[A-Za-z0-9_.:-]+/g, m => map[m] || '');
   if (meta && meta.photo) meta.photo = map[meta.photo] || '';
   return { data: JSON.parse(json), media: outMedia };
 }
