@@ -597,14 +597,19 @@ async def main():
 
         async def t_cats():
             await go(page, 'games/categories')
-            for r in range(6):
+            waited = None
+            for r in range(12):
+                if await page.get_by_role('button', name='↺ Jugar otra vez').count(): break
                 for b in await page.locator('.choice-grid .btn').all():
                     if await b.is_disabled(): continue
                     await b.click(); await page.wait_for_timeout(150)
                     if 'Correcto' in await page.locator('.feedback').last.inner_text(): break
-                await page.wait_for_timeout(1000)
+                if waited is None:   # tras acertar no salta enseguida: espera a que termine la voz y una pausa
+                    q1 = await page.locator('.feedback').last.inner_text(); await page.wait_for_timeout(1800)
+                    waited = q1 == await page.locator('.feedback').last.inner_text()
+                await page.wait_for_timeout(3800)
             fb = await page.locator('.feedback').first.inner_text()
-            return 'Terminado' in fb or 'clasificado' in fb, fb
+            return ('Terminado' in fb or 'clasificado' in fb) and waited, f'{fb}; sigue en el mismo ejercicio 1,8 s después de acertar: {waited}'
         await step('Juegos: clasificar en categorías', t_cats())
 
         async def t_emo_game():
@@ -655,9 +660,11 @@ async def main():
                 await page.get_by_role('radio', name=f'Nivel {lvl}').click(); await page.wait_for_timeout(300)
                 tgt = await page.locator('[data-target]').get_attribute('data-target')
                 if lvl <= 2:
-                    kid = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).find(i=>i.label.toLowerCase()===w).id)", tgt)
+                    kids = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).filter(i=>i.label.toLowerCase()===w).map(i=>i.id))", tgt)
                     shown = await page.locator('.read-word').inner_text()
-                    await page.locator(f'.choice-grid [data-key="{kid}"]').click()
+                    # La misma palabra puede estar en dos categorías (p. ej. «jugar» en Núcleo y en Acciones): se toca la que sale.
+                    sel = ', '.join(f'.choice-grid [data-key="{k}"]' for k in kids)
+                    await page.locator(sel).first.click()
                     ok_l = shown == tgt
                 elif lvl == 3:
                     await page.locator('.choice-grid .picto', has=page.locator('.read-word', has_text=tgt)).first.click(); ok_l = True
@@ -1521,6 +1528,58 @@ async def main():
             c0 = await sec.locator('.usage-cell').nth(0).get_attribute('class'); c1 = await sec.locator('.usage-cell').nth(1).get_attribute('class')
             return cells > 5 and used >= 2 and 'u3' in c0 and 'u1' in c1 and rows == cells and f'{used} de {cells}' in summary, f'{cells} pictogramas, usados {used}: {q[:3]}; "{summary}"'
         await step('Mapa de uso: el tablero coloreado por uso, con tabla de datos', t_usage_map())
+
+        async def t_grades():
+            await go(page, 'communicate'); await page.get_by_role('button', name='✏️ Editar tablero').click(); await unlock_family_no_pin(page)
+            before = await page.evaluate(STORE % "return store.data.board.length")
+            if before > 33: await page.evaluate(STORE % "store.data.board=store.data.board.filter(c=>!String(c.id).startsWith('tema-')&&!String(c.id).startsWith('x')&&!c.name.startsWith('📥')); store.save();")
+            before = await page.evaluate(STORE % "return store.data.board.length")
+            await page.get_by_role('button', name='🎓 Por cursos y niveles').click(); await page.wait_for_timeout(200)
+            stages = await page.locator('dialog [role=tablist][aria-label="Etapa"] [role=tab]').all_inner_texts()
+            await page.locator('dialog').get_by_role('button', name='➕ Añadir todo el curso').click(); await page.wait_for_timeout(200)
+            await page.locator('dialog').get_by_role('tab', name='3.er ciclo (5.º y 6.º)').click(); await page.wait_for_timeout(150)
+            p3 = await page.locator('dialog .list-item strong').all_inner_texts()
+            await page.locator('dialog').get_by_role('button', name='Añadir 5.º-6.º · Matemáticas').click()
+            await page.locator('dialog').get_by_role('button', name='Añadir Núcleo universal (36)').click()
+            await shot(page, '79-cursos')
+            await page.locator('dialog').get_by_role('button', name='Cerrar').click(); await page.wait_for_timeout(300)
+            after = await page.evaluate(STORE % "return store.data.board.map(c=>c.id)")
+            uc = await page.evaluate(STORE % "return store.data.board.find(c=>c.id==='nucleo-universal').items.length")
+            await page.get_by_role('button', name='✓ Terminar edición').click()
+            inf = [x for x in after if x.startswith('curso-inf-')]
+            return len(stages) == 4 and len(inf) == 5 and 'curso-p3-mates' in after and uc == 36 and len(after) == before + 7 and '5.º-6.º · Valores Cívicos y Éticos' in p3, \
+                f'etapas={stages}; añadidas: {inf} + curso-p3-mates + núcleo universal ({uc} palabras); categorías {before} → {len(after)}'
+        await step('Pictogramas por cursos (Infantil y Primaria por ciclos) y núcleo universal', t_grades())
+
+        async def t_support():
+            await go(page, 'settings/accesibilidad'); await unlock_family_no_pin(page); await page.wait_for_timeout(200)
+            card = page.locator('section[aria-label="Tablero según el apoyo"]')
+            n = await card.locator('.support-preset').count()
+            await card.locator('.support-preset', has_text='Muchísimo apoyo').click(); await page.wait_for_timeout(300)
+            st = await page.evaluate(STORE % "const s=store.settings; return [s.columns,s.langLevel,s.simple,s.holdMs]")
+            pressed = await page.locator('section[aria-label="Tablero según el apoyo"] .support-preset[aria-pressed=true]').inner_text()
+            await go(page, 'communicate'); await page.wait_for_timeout(300)
+            core_visible = await page.locator('#board .picto:not(.ghost)').count()
+            await shot(page, '80-apoyo-generalizado')
+            await page.evaluate(STORE % "Object.assign(store.settings,{columns:4,langLevel:5,simple:false,holdMs:0,textScale:1,keyboard:true}); store.save();")
+            await go(page, 'home')
+            return n == 4 and st == [2, 0, True, 600] and 'Muchísimo apoyo' in pressed, f'{n} configuraciones; «Muchísimo apoyo» → columnas={st[0]}, nivel={st[1]}, sencillo={st[2]}, pulsación={st[3]} ms; pictogramas en Comunicar={core_visible}'
+        await step('Tablero según el apoyo: cuatro configuraciones que ajustan varias opciones a la vez', t_support())
+
+        async def t_no_null():
+            bad = []
+            routes = ['home', 'communicate', 'agenda', 'routines', 'textpicto', 'calm', 'tales', 'lists/', 'passport', 'countdown', 'timer', 'games', 'emotions', 'stories', 'practice', 'help', 'choices', 'motivation', 'panel', 'diary', 'transfer', 'print', 'stats/todos', 'class', 'profiles', 'settings']
+            await go(page, 'passport'); await unlock_family_no_pin(page)
+            await page.evaluate(STORE % "store.settings.simple=true; store.save();")
+            for simple in (True, False):
+                for r in routes:
+                    await go(page, 'help' if r != 'help' else 'home'); await go(page, r); await page.wait_for_timeout(250)
+                    found = await page.evaluate("""() => { const w = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT); const out = [];
+                      while (w.nextNode()) { const t = w.currentNode.nodeValue.trim(); if (/^(null|undefined|NaN|\\[object Object\\])+$/.test(t)) out.push(t); } return out; }""")
+                    if found: bad.append(f'{r}{" (sencillo)" if simple else ""}: {found}')
+                await page.evaluate(STORE % "store.settings.simple=false; store.save();")
+            return not bad, f'{len(routes)} pantallas revisadas en modo normal y sencillo' + (': ' + '; '.join(bad) if bad else ', sin textos «null», «undefined» ni «NaN»')
+        await step('Ninguna pantalla muestra «null», «undefined» o «NaN» por error', t_no_null())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

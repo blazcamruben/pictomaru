@@ -11,6 +11,10 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **Perfil** (avatar y nombre): toca para cambiar de persona.
 - **🔒 Rol**: toca para entrar como familia o profesional (con PIN). Vuelve a tocar para salir. La sesión se cierra sola tras 10 minutos sin uso.
 
+## 🤝 Tablero según el apoyo (Ajustes → Accesibilidad)
+
+Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila, el nivel de lenguaje y las opciones de Comunicar: **Muchísimo apoyo** (2 por fila, 5 palabras, modo sencillo y pulsación sostenida), **Bastante apoyo** (3 por fila), **Algo de apoyo** (4 por fila) y **Poco apoyo** (6 por fila, todo el vocabulario y teclado). Inspiradas en las intensidades de apoyo de la AAIDD (generalizado, extenso, limitado, intermitente). Son orientativas, no un diagnóstico; cada ajuste se puede cambiar después.
+
 ## 💬 Comunicar
 
 ### Vocabulario núcleo, colores y niveles
@@ -46,6 +50,11 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **⬇️ Descargar pictogramas**: descarga de ARASAAC las imágenes que falten para tenerlas sin conexión.
 - **📚 Tableros temáticos**: frases listas para el dentista, la peluquería, la piscina, un cumpleaños, el supermercado, el autobús y la playa. Se añaden como una categoría más y se pueden cambiar.
 - **📤 Compartir como imagen**: crea un JPG de la categoría (con la atribución de ARASAAC) y abre «Compartir» para enviarlo por WhatsApp, correo, etc. Incluye hasta 48 pictogramas (60 en categorías grandes); para más, usa «Imprimir tableros».
+
+**🎓 Por cursos y niveles** (en «Editar tablero»):
+- **Por cursos**: vocabulario de aula para Infantil (3 a 6 años) y para cada ciclo de Primaria (1.º-2.º, 3.º-4.º y 5.º-6.º), organizado por las áreas del currículo LOMLOE (Real Decreto 95/2022 de Infantil y 157/2022 de Primaria): Lengua, Matemáticas, Conocimiento del Medio, Educación Artística, Educación Física y, en 5.º-6.º, Valores Cívicos y Éticos. Se añade por categoría o el curso entero, y se puede cambiar y repartir al aula. Es una selección de PICTOMARU, no una lista oficial; cada centro la adapta. No incluye Lengua Extranjera porque la voz es en castellano.
+- **Por nivel de lenguaje**: además de los niveles del núcleo (Ajustes → Voz y tablero → Nivel de lenguaje, del 0 al 5), se puede añadir el **núcleo universal de 36 palabras**, adaptación al castellano del «Universal Core vocabulary» (Center for Literacy and Disability Studies, Universidad de Carolina del Norte).
+- **Por apoyo**: ver «Tablero según el apoyo» en Ajustes → Accesibilidad.
 
 **📥 📤 Formato OBF/OBZ** (en «Editar tablero»): el formato abierto que usan otras apps de comunicación para intercambiar tableros. **Exportar categoría (OBF)** guarda la categoría con sus textos, colores e imágenes (fotos propias y pictogramas incluidos en la app, con su licencia de ARASAAC). **Exportar todo (OBZ)** guarda todas las categorías visibles en un archivo. **Importar tablero** acepta .obf y .obz de otras apps: cada tablero se añade como una categoría nueva (📥). Las imágenes que vienen dentro del archivo se importan; las que son enlaces a internet o SVG no, y la app avisa de cuántas. Los pictogramas que solo tienen emoji se exportan solo con su texto.
 
@@ -101,7 +110,7 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **Clasificar**: todos los pictogramas a la vez en 2 a 4 cajas. Se arrastran con el dedo o se toca el pictograma y luego la caja (también con teclado o pulsador).
 - **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.
 
-El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
+Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa antes de pasar al siguiente ejercicio. El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
 
 **Leer**: niveles 1-2 leer una palabra y tocar su dibujo, 3 elegir la palabra de un dibujo, 4 formarla con sílabas, 5 con letras. **Mi nombre**: escribir el nombre con letras; en los niveles 1-2 se ve el modelo, en el 5 aparece todo el abecedario.
 

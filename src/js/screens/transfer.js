@@ -81,6 +81,6 @@ export function render(root) {
     auth.can('backup') ? h('div', { class: 'card stack' }, h('h2', { text: '👥 Enviar alumnos' }),
       h('p', { class: 'muted', text: 'Perfiles completos con su tablero, agenda, fotos y seguimiento. El archivo va cifrado con contraseña.' }),
       h('fieldset', { class: 'stack' }, h('legend', { class: 'visually-hidden', text: 'Alumnos' }), ...store.meta.profiles.map(p => box(p.avatar + ' ' + p.name, p.id, 'profile'))),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔐 Crear archivo de alumnos', onclick: sendStudents }))) : null,
-    isNative() ? h('p', { class: 'muted', text: 'En Android se abrirá «Compartir»: elige Bluetooth, Quick Share, Drive o correo.' }) : null);
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔐 Crear archivo de alumnos', onclick: sendStudents }))) : '',
+    isNative() ? h('p', { class: 'muted', text: 'En Android se abrirá «Compartir»: elige Bluetooth, Quick Share, Drive o correo.' }) : '');
 }
