@@ -47,12 +47,15 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **📚 Tableros temáticos**: frases listas para el dentista, la peluquería, la piscina, un cumpleaños, el supermercado, el autobús y la playa. Se añaden como una categoría más y se pueden cambiar.
 - **📤 Compartir como imagen**: crea un JPG de la categoría (con la atribución de ARASAAC) y abre «Compartir» para enviarlo por WhatsApp, correo, etc. Incluye hasta 48 pictogramas (60 en categorías grandes); para más, usa «Imprimir tableros».
 
+**📥 📤 Formato OBF/OBZ** (en «Editar tablero»): el formato abierto que usan otras apps de comunicación para intercambiar tableros. **Exportar categoría (OBF)** guarda la categoría con sus textos, colores e imágenes (fotos propias y pictogramas incluidos en la app, con su licencia de ARASAAC). **Exportar todo (OBZ)** guarda todas las categorías visibles en un archivo. **Importar tablero** acepta .obf y .obz de otras apps: cada tablero se añade como una categoría nueva (📥). Las imágenes que vienen dentro del archivo se importan; las que son enlaces a internet o SVG no, y la app avisa de cuántas. Los pictogramas que solo tienen emoji se exportan solo con su texto.
+
 **🕒 Tablero según la hora** (Ajustes → Voz y tablero): franjas como «Comida de 13:00 a 14:30». Al abrir Comunicar dentro de una franja se muestra su categoría. Si la persona elige otra, se respeta hasta la franja siguiente.
 
 ## 📅 Agenda
 
 - **Hoy**: actividades ordenadas por hora, la actual o siguiente destacada. **✓ Hecho** marca la actividad (cuenta para el seguimiento).
 - **Semana**: los 7 días de un vistazo.
+- **Mes**: calendario del mes con los días especiales marcados (actividades con fecha concreta y eventos de la cuenta atrás, con su pictograma). Al tocar un día se ve su agenda completa y se puede escuchar.
 - **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
 - **Aviso de transición** (5, 10 o 15 minutos antes): con la app abierta aparece una pantalla grande con el pictograma, una cuenta atrás, un sonido suave y la voz («En 5 minutos: Recreo»). Si se abre la app dentro de ese tiempo, el aviso sale con los minutos que quedan. En Android también se programa una notificación del sistema a esa hora.
 
@@ -156,6 +159,7 @@ En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català,
 - **🗂️ Trimestral** (en cada alumno): PDF por áreas con la evolución de cada objetivo en los últimos 90 días, asistencia, comunicación, emociones, observaciones, y la valoración y propuestas que escribas.
 - **📤 Repartir al aula**: elige una rutina, historia social, actividad de agenda o categoría del perfil en uso y se copia a todos los alumnos del aula con sus fotos y audios. Si la vuelves a repartir tras cambiarla, se actualiza (no se duplica).
 - **Informe PDF** de cada alumno e **Informe del aula** en PDF o CSV (solo los alumnos del aula elegida). Se generan en el dispositivo; contienen datos personales, compártelos solo con el equipo docente y las familias autorizadas.
+- **🗳️ Votar** (en la Asamblea): pregunta («¿A qué jugamos?») y de 2 a 4 opciones elegidas entre los pictogramas del tablero. Se vota tocando la opción, por turnos en el orden de la lista (sin los que no han venido; se puede saltar a alguien) o libremente. Los votos no se ven hasta el final; el resultado se dice en voz alta y se muestra en barras (con empate si lo hay).
 - **📈 Gráficas**: frases con pictogramas por día (suma del aula), frases por alumno, asistencia, índice de logro de objetivos y emociones, de los últimos 7, 14, 30 o 90 días. Pasa el dedo o el ratón por un punto o una barra para ver el valor; «Ver los datos en tabla» muestra los mismos datos en una tabla.
 - **📽️ Modo proyector** (en la Asamblea): pantalla completa, sin menús y con todo más grande para la pizarra digital. Se quita con «Salir del modo proyector» o al cambiar de pantalla.
 
