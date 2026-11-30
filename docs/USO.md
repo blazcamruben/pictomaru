@@ -59,6 +59,7 @@ Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila
 - **Emoji**: alternativa rápida.
 - **🎙️ Grabar mensaje**: hasta 20 s con la voz de alguien de confianza; se reproduce en lugar de la voz sintética.
 - Ordenar (◀ ▶), ocultar o eliminar pictogramas; crear, renombrar, ocultar, mover o eliminar categorías.
+- **🕘 Frases recientes** (botón junto a ⭐ en la barra de la frase): las últimas 20 frases dichas; al tocar una se repite, y ☆ la guarda como favorita.
 - **⬇️ Descargar pictogramas**: descarga de ARASAAC las imágenes que falten para tenerlas sin conexión.
 - **📚 Tableros temáticos**: frases listas para el dentista, la peluquería, la piscina, un cumpleaños, el supermercado, el autobús y la playa. Se añaden como una categoría más y se pueden cambiar.
 - **📤 Compartir como imagen**: crea un JPG de la categoría (con la atribución de ARASAAC) y abre «Compartir» para enviarlo por WhatsApp, correo, etc. Incluye hasta 48 pictogramas (60 en categorías grandes); para más, usa «Imprimir tableros».
@@ -120,6 +121,8 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **Asociación**: escucha una palabra y elige su pictograma (2 a 6 opciones; en niveles altos sin texto o solo con audio).
 - **Secuencias**: ordenar los pasos de una de las rutinas del perfil.
 - **Clasificar**: todos los pictogramas a la vez en 2 a 4 cajas. Se arrastran con el dedo o se toca el pictograma y luego la caja (también con teclado o pulsador).
+- **¿Con qué letra empieza?**: se ve y se oye la palabra de un pictograma y se elige su primera letra (de 2 a 4 letras; en los niveles altos sin la palabra escrita y con letras que se confunden, como b/d/p o m/n).
+- **¿Cuántas sílabas?**: se da una palmada por sílaba con el botón 👏 y se elige el número; al acertar se ve la palabra separada (pe-lo-ta).
 - **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.
 
 Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa antes de pasar al siguiente ejercicio. El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
@@ -219,6 +222,10 @@ Elige qué imprimir (una categoría del tablero, la agenda de hoy, una rutina o 
 | Ajustes de accesibilidad y voz | | ✓ | ✓ | |
 | Panel de clase, gráficas y asamblea | | ✓ | ✓ | ✓ |
 | Imprimir tableros y cartel QR | | ✓ | ✓ | ✓ |
+
+## ⏱️ Tiempo de juegos (Ajustes → Secciones)
+
+Máximo de minutos al día (de 10 minutos a 2 horas) y horario permitido para los **Juegos**. Al acabarse aparece «Ahora toca descansar de los juegos» con accesos a Comunicar, Cuentos y Calma; un adulto puede dar 15 minutos más. Solo cuenta el tiempo con la pantalla de un juego visible y solo para la persona usuaria. **Comunicar, Pedir ayuda, Calma y el resto de secciones nunca se limitan.**
 
 ## 📱 Accesos directos (Android)
 

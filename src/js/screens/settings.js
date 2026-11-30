@@ -1,4 +1,4 @@
-import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtDate } from '../core/ui.js';
+import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtDate, todayKey } from '../core/ui.js';
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { speech } from '../core/speech.js';
@@ -277,7 +277,19 @@ export function render(root, [initialTab]) {
         auth.anyPin() ? toggle('Activar modo bloqueado en este perfil', s.locked, v => { set('locked', v); toast(v ? 'Se aplicará al salir del modo familia/profesional.' : 'Modo bloqueado desactivado.'); })
           : h('p', { class: 'error', text: 'Configura antes un PIN (pestaña Roles y PIN); sin PIN cualquiera podría salir.' }),
         h('p', { class: 'muted', text: 'Para impedir también salir de la app, usa la «Fijación de pantalla» de Android (Ajustes → Seguridad → Fijar aplicaciones).' })),
-      shortcutsCard());
+      gamesTimeCard(), shortcutsCard());
+  }
+  // Tiempo de juegos: límite diario y horario (Comunicar, Pedir ayuda y Calma nunca se limitan).
+  function gamesTimeCard() {
+    const today = Math.round((store.data.gameTime[todayKey()] || 0) / 60);
+    const from = h('input', { type: 'time', value: s.gamesFrom, 'aria-label': 'Juegos desde', onchange: e => set('gamesFrom', e.target.value) });
+    const to = h('input', { type: 'time', value: s.gamesTo, 'aria-label': 'Juegos hasta', onchange: e => set('gamesTo', e.target.value) });
+    return h('div', { class: 'card stack' }, h('h2', { text: '⏱️ Tiempo de juegos' }),
+      h('p', { class: 'muted', text: 'Solo limita los Juegos. Comunicar, Pedir ayuda, Calma y el resto nunca se bloquean: comunicarse siempre está permitido.' }),
+      field('Máximo al día', select([[0, 'Sin límite'], [10, '10 minutos'], [15, '15 minutos'], [20, '20 minutos'], [30, '30 minutos'], [45, '45 minutos'], [60, '1 hora'], [90, '1 hora y media'], [120, '2 horas']], s.gamesLimit, { onchange: e => set('gamesLimit', Number(e.target.value)) })),
+      h('div', { class: 'row time-board' }, h('span', { text: 'Horario: de' }), from, h('span', { text: 'a' }), to,
+        h('button', { type: 'button', class: 'btn small', text: 'Sin horario', onclick: () => { set('gamesFrom', ''); set('gamesTo', ''); from.value = ''; to.value = ''; } })),
+      h('p', { class: 'muted', text: 'Hoy: ' + today + ' min jugados. Al acabar el tiempo aparece «Ahora toca descansar» con accesos a Comunicar, Cuentos y Calma; un adulto puede dar 15 minutos más.' }));
   }
   // Accesos directos en el escritorio de Android.
   function shortcutsCard() {
