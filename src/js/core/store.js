@@ -2,12 +2,12 @@
 // Cada perfil guarda sus datos bajo su propia clave ("p:<id>") y sus fotos/audios bajo "img:<id>.*" / "aud:<id>.*",
 // de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
 import { db } from './db.js';
-import { normProfileData, normProfileMeta, normRoutine, normStory, normAgendaItem, normBoard, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, mediaOk, LIMITS } from './validate.js';
+import { normProfileData, normProfileMeta, normRoutine, normStory, normTale, normAgendaItem, normBoard, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, mediaOk, LIMITS } from './validate.js';
 import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.16.0';
+export const APP_VERSION = '1.17.0';
 const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
@@ -91,8 +91,8 @@ export const store = {
     if (copyFrom && this.meta.profiles.some(p => p.id === copyFrom)) {
       const src = copyFrom === this.meta.active ? this.data : normProfileData(await db.get('p:' + copyFrom));
       // Se copia solo la configuración del tablero (no historial, emociones ni objetivos).
-      data.board = structuredClone(src.board); data.routines = structuredClone(src.routines); data.stories = structuredClone(src.stories);
-      media = await this._collectMedia(copyFrom, { board: data.board, routines: data.routines, stories: data.stories });
+      data.board = structuredClone(src.board); data.routines = structuredClone(src.routines); data.stories = structuredClone(src.stories); data.tales = structuredClone(src.tales);
+      media = await this._collectMedia(copyFrom, { board: data.board, routines: data.routines, stories: data.stories, tales: data.tales });
     }
     const preset = AGE_PRESETS[meta.ageGroup];
     if (preset) Object.assign(data.settings, { columns: preset.columns, textScale: preset.textScale, rate: preset.rate, contrast: !!preset.contrast });
@@ -130,9 +130,9 @@ export const store = {
   // Reparte una rutina, historia, actividad de agenda o categoría del perfil activo a otros perfiles (un aula).
   // Copia también sus fotos y audios con claves del perfil destino; si ya se repartió antes, la actualiza.
   async shareContent(targetIds, kind, obj) {
-    const key = { routine: 'routines', story: 'stories', agenda: 'agenda', category: 'board' }[kind];
-    const norm = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0] }[kind];
-    const max = { routine: LIMITS.routines, story: LIMITS.stories, agenda: LIMITS.agenda, category: LIMITS.categories }[kind];
+    const key = { routine: 'routines', story: 'stories', agenda: 'agenda', category: 'board', tale: 'tales' }[kind];
+    const norm = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0], tale: normTale }[kind];
+    const max = { routine: LIMITS.routines, story: LIMITS.stories, agenda: LIMITS.agenda, category: LIMITS.categories, tale: 30 }[kind];
     if (!key || kind === 'category' && obj.core) throw new Error('Este contenido no se puede repartir.');
     await this.flush();
     const media = await this._collectMedia(this.meta.active, obj), origin = obj.shared || obj.id;
@@ -164,7 +164,7 @@ export const store = {
   },
   parseMaterials(obj) {
     if (!obj || obj.format !== 'pictomaru-materiales' || !Array.isArray(obj.items)) return { ok: false, error: 'No es un archivo de materiales de PICTOMARU.' };
-    const NORM = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0] };
+    const NORM = { routine: normRoutine, story: normStory, agenda: normAgendaItem, category: c => normBoard([c])[0], tale: normTale };
     const items = obj.items.slice(0, 300).filter(i => i && NORM[i.kind] && i.data && typeof i.data === 'object' && !(i.kind === 'category' && i.data.core)).map(i => ({ kind: i.kind, data: NORM[i.kind](i.data) }));
     const media = {}; let rejected = 0;
     for (const [k, v] of Object.entries(obj.media || {})) { if (refOk(k) && mediaOk(k, v)) media[k] = v; else rejected++; }
@@ -172,7 +172,7 @@ export const store = {
   },
   // Añade los materiales al perfil activo. Si ya se importaron antes (mismo origen), se actualizan.
   async importMaterials(parsed) {
-    const KEY = { routine: 'routines', story: 'stories', agenda: 'agenda', category: 'board' }, MAX = { routine: LIMITS.routines, story: LIMITS.stories, agenda: LIMITS.agenda, category: LIMITS.categories };
+    const KEY = { routine: 'routines', story: 'stories', agenda: 'agenda', category: 'board', tale: 'tales' }, MAX = { routine: LIMITS.routines, story: LIMITS.stories, agenda: LIMITS.agenda, category: LIMITS.categories, tale: 30 };
     const { data, media } = rekeyMedia(this.meta.active, parsed.items, parsed.media, null);
     let added = 0, updated = 0, full = 0;
     for (const it of data) {

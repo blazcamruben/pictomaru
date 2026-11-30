@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.17.0 (30/11/2026)
+- **🧩 Texto a pictogramas** (adultos): escribe o dicta una frase y la app la muestra con pictogramas y la lee. Reconoce verbos conjugados, gerundios, imperativos con pronombre («ponte», «lávate las manos»), plurales y frases del tablero; las palabras sin pictograma se pueden buscar en ARASAAC con internet.
+- **📚 Cuentos adaptados**: pictograma encima de cada palabra, lectura entera o palabra a palabra resaltando la que suena. Tres cuentos originales de ejemplo; los adultos crean los suyos con fotos. Se reparten al aula y se pasan a otra tablet.
+- **🪪 Pasaporte de comunicación**: una página (PDF) sobre cómo se comunica la persona, qué le gusta, qué le agobia y qué le calma, para quien la conoce por primera vez.
+- **🌙 Registro de hábitos** en Seguimiento: sueño, comidas y baño, con resumen y gráficas de 14 días, en el informe y el CSV.
+- **📝 Listas con pictogramas** («La compra», «Recoger mi cuarto»…) para tachar; se añaden varias cosas a la vez escribiéndolas separadas por comas.
+- **📱 Accesos directos de Android**: al mantener pulsado el icono salen «Pedir ayuda» y «Comunicar»; también se pueden poner en el escritorio desde Ajustes.
+
 ## 1.16.0 (30/11/2026)
 - **🎉 Cuenta atrás de eventos**: «faltan 3 días para el cumpleaños», con un calendario de bolitas que se van tachando y voz. El próximo evento aparece en el inicio.
 - **🕒 Tablero según la hora**: franjas (por ejemplo, Comida de 13:00 a 14:30) en las que Comunicar se abre en esa categoría. Si la persona cambia de categoría, se respeta.

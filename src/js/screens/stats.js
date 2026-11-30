@@ -30,15 +30,16 @@ export function hbars(rows, { max, unit = '' }) {
   return s;
 }
 // Línea de una serie con puntos (≥ 8 px) y tooltip por punto.
-function line(points) {
-  const W = 640, H = 220, L = 40, B = 30, T = 14, R = 14, max = Math.max(1, ...points.map(p => p[1]));
+export function line(points, label = 'Frases por día', unit = ' frases') {
+  const W = 640, H = 220, L = 40, B = 30, T = 14, R = 14, max = Math.max(1, ...points.map(p => p[1] || 0));
   const x = i => L + (W - L - R) * (points.length === 1 ? 0.5 : i / (points.length - 1)), y = v => T + (H - T - B) * (1 - v / max);
-  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Frases por día: ' + points.map(p => p[0] + ' ' + p[1]).join(', ') });
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': label + ': ' + points.map(p => p[0] + ' ' + (p[1] ?? 'sin dato')).join(', ') });
   for (const f of [0, 0.5, 1]) s.append(svg('line', { x1: L, x2: W - R, y1: y(max * f), y2: y(max * f), stroke: 'currentColor', 'stroke-opacity': 0.12 }),
     svg('text', { x: L - 6, y: y(max * f) + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'currentColor', opacity: 0.6 }, document.createTextNode(String(Math.round(max * f)))));
-  s.append(svg('polyline', { points: points.map((p, i) => x(i) + ',' + y(p[1])).join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  s.append(svg('polyline', { points: points.map((p, i) => p[1] == null ? '' : x(i) + ',' + y(p[1])).filter(Boolean).join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
   points.forEach((p, i) => {
-    const g = svg('g', {}, svg('title', {}, document.createTextNode(p[0] + ': ' + p[1] + ' frases')));
+    if (p[1] == null) { if (i % Math.ceil(points.length / 7) === 0 || i === points.length - 1) s.append(svg('text', { x: x(i), y: H - 8, 'text-anchor': 'middle', 'font-size': 12, fill: 'currentColor', opacity: 0.6 }, document.createTextNode(p[0]))); return; }
+    const g = svg('g', {}, svg('title', {}, document.createTextNode(p[0] + ': ' + p[1] + unit)));
     g.append(svg('circle', { cx: x(i), cy: y(p[1]), r: 12, fill: 'transparent' }), svg('circle', { cx: x(i), cy: y(p[1]), r: 4, fill: BLUE, stroke: 'var(--bg, #fff)', 'stroke-width': 2 }));
     s.append(g);
     if (i % Math.ceil(points.length / 7) === 0 || i === points.length - 1) s.append(svg('text', { x: x(i), y: H - 8, 'text-anchor': 'middle', 'font-size': 12, fill: 'currentColor', opacity: 0.6 }, document.createTextNode(p[0])));

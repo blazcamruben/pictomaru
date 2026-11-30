@@ -3,11 +3,18 @@ package es.pictomaru.app;
 // Actualización desde la propia app: descarga la APK de la versión publicada en GitHub y abre el instalador de
 // Android. Android siempre pide confirmar la instalación y solo la acepta si está firmada con la misma clave,
 // así que los datos se conservan y nadie puede colar otra app.
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import androidx.core.content.FileProvider;
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.drawable.IconCompat;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -22,6 +29,56 @@ import java.net.URL;
 @CapacitorPlugin(name = "ApkInstaller")
 public class ApkInstallerPlugin extends Plugin {
     private static final String PREFIX = "https://github.com/blazcamruben/pictomaru/releases/download/";
+    // Pantallas a las que se puede entrar desde un acceso directo (pictomaru://help, pictomaru://communicate).
+    private static final Set<String> ROUTES = new HashSet<>(Arrays.asList("help", "communicate"));
+
+    private static String routeOf(Intent i) {
+        if (i == null || i.getData() == null) return null;
+        Uri u = i.getData();
+        if (!"pictomaru".equals(u.getScheme())) return null;
+        return ROUTES.contains(u.getHost()) ? u.getHost() : null;
+    }
+
+    // Pantalla pedida al abrir la app desde un acceso directo (se consume una sola vez).
+    @PluginMethod
+    public void getLaunchRoute(PluginCall call) {
+        JSObject r = new JSObject();
+        Intent i = getActivity() == null ? null : getActivity().getIntent();
+        String route = routeOf(i);
+        if (route != null) i.setData(null);
+        r.put("route", route == null ? "" : route);
+        call.resolve(r);
+    }
+
+    // Con la app ya abierta, Android entrega el acceso directo aquí.
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        String route = routeOf(intent);
+        if (route == null) return;
+        JSObject o = new JSObject();
+        o.put("route", route);
+        notifyListeners("route", o, true);
+    }
+
+    // Pide al escritorio de Android que añada un icono propio (Android muestra su confirmación).
+    @PluginMethod
+    public void pinShortcut(PluginCall call) {
+        String route = call.getString("route", "");
+        String label = call.getString("label", "PICTOMARU");
+        if (!ROUTES.contains(route)) { call.reject("Pantalla no válida"); return; }
+        Context ctx = getContext();
+        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(ctx)) { call.reject("Este escritorio de Android no permite añadir accesos directos desde la app"); return; }
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("pictomaru://" + route));
+        i.setClassName(ctx.getPackageName(), ctx.getPackageName() + ".MainActivity");
+        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(ctx, "pin-" + route)
+            .setShortLabel(label.length() > 25 ? label.substring(0, 25) : label)
+            .setIcon(IconCompat.createWithResource(ctx, R.mipmap.ic_launcher))
+            .setIntent(i).build();
+        JSObject r = new JSObject();
+        r.put("requested", ShortcutManagerCompat.requestPinShortcut(ctx, info, null));
+        call.resolve(r);
+    }
 
     @PluginMethod
     public void canInstall(PluginCall call) {

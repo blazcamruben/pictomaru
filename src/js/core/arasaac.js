@@ -23,6 +23,7 @@ export function bundledFor(kw) {
   return typeof f === 'string' && /^[a-z0-9-]+\.png$/.test(f) ? 'assets/arasaac/' + f : null;
 }
 export const bundledCount = () => Object.keys(bundled).length;
+export const bundledKeys = () => Object.keys(bundled);
 
 async function fetchJSON(url, ms = 9000) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);

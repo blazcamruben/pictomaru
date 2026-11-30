@@ -74,7 +74,7 @@ story = [
     P('8. Idiomas', 'h2'),
     P('La voz y el vocabulario núcleo funcionan en castellano, catalán, gallego, euskera e inglés. La parte que usa el niño o la niña (inicio y comunicador) también cambia de idioma; la parte de adultos está en castellano.'),
     Spacer(1, 6),
-    P('Código y avisos: github.com/blazcamruben/pictomaru · Licencia GPL-3.0-or-later. Esta guía describe la versión 1.15.0.', 'small'),
+    P('Código y avisos: github.com/blazcamruben/pictomaru · Licencia GPL-3.0-or-later. Esta guía describe la versión 1.15; las novedades posteriores están en docs/USO.md.', 'small'),
 ]
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm, bottomMargin=2 * cm,
                   title='PICTOMARU · Guía rápida', author='PICTOMARU').build(story, onFirstPage=footer, onLaterPages=footer)

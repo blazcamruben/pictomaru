@@ -17,6 +17,11 @@ let manifest = await readFile(manifestPath, 'utf8');
 const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.REQUEST_INSTALL_PACKAGES'];
 for (const p of perms) if (!manifest.includes(`"${p}"`)) manifest = manifest.replace('</manifest>', `    <uses-permission android:name="${p}" />\n</manifest>`);
 if (!manifest.includes('android.intent.action.TTS_SERVICE')) manifest = manifest.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>');
+// Accesos directos (res/xml/shortcuts.xml) en la actividad principal.
+if (!manifest.includes('android.app.shortcuts')) {
+  manifest = manifest.replace(/(<activity[^>]*android:name="[\w.]*MainActivity"[\s\S]*?)(\s*<\/activity>)/, '$1\n            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />$2');
+  if (!manifest.includes('android.app.shortcuts')) { console.error('patch-android: no se pudieron declarar los accesos directos'); process.exit(1); }
+}
 // Evitar que Android restaure copias en la nube de datos personales sin control del usuario.
 manifest = manifest.replace(/android:allowBackup="true"/, 'android:allowBackup="false"');
 await writeFile(manifestPath, manifest);

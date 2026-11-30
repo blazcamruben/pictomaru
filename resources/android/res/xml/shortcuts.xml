@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accesos directos estáticos: aparecen al mantener pulsado el icono y se pueden arrastrar al escritorio. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="ayuda" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_help_short" android:shortcutLongLabel="@string/shortcut_help_long">
+        <intent android:action="android.intent.action.VIEW" android:data="pictomaru://help"
+            android:targetPackage="es.pictomaru.app" android:targetClass="es.pictomaru.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="comunicar" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_communicate_short" android:shortcutLongLabel="@string/shortcut_communicate_long">
+        <intent android:action="android.intent.action.VIEW" android:data="pictomaru://communicate"
+            android:targetPackage="es.pictomaru.app" android:targetClass="es.pictomaru.app.MainActivity" />
+    </shortcut>
+</shortcuts>

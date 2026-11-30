@@ -1318,6 +1318,105 @@ async def main():
             return bool(ok_meta) and ok_meta.get('src') == 'blob:' and (ok_meta.get('w') == 160 or ok_meta.get('err') == 4), f'vídeo: {ok_meta}, etiqueta="{label}"'
         await step('Vídeo en un paso de rutina: elegirlo, guardarlo y verlo', t_video())
 
+        async def t_textpicto():
+            await go(page, 'textpicto'); await unlock_family_no_pin(page)
+            await page.get_by_label('Texto para convertir').fill('Bebe agua y vamos jugando al parque')
+            await page.get_by_role('button', name='🧩 Convertir').click(); await page.wait_for_timeout(300)
+            cells = await page.locator('.t2p .t2p-cell').evaluate_all('els => els.map(e => [e.getAttribute("aria-label"), e.className.includes("glue") ? "unión" : e.className.includes("none") ? "texto" : "picto"])')
+            info = await page.locator('main p.muted').last.inner_text()
+            await page.get_by_role('button', name='🔊 Leer').click(); await page.wait_for_timeout(200)
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await page.locator('.t2p .t2p-cell', has_text='parque').click(); await page.wait_for_timeout(150)
+            word = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '70-texto-pictogramas')
+            d = dict(cells)
+            return all(d.get(w) == 'picto' for w in ['Bebe agua', 'vamos', 'jugando', 'parque']) and d.get('al') == 'unión' and spoken == 'Bebe agua y vamos jugando al parque' and word == 'parque', f'{cells}; {info}; voz="{spoken}"'
+        await step('Texto a pictogramas: verbos conjugados e imperativos con pictograma y lectura', t_textpicto())
+
+        async def t_tales():
+            await go(page, 'tales')
+            n = await page.locator('.tiles a.tile').count()
+            await page.locator('.tiles a.tile', has_text='Toby tiene sed').click(); await page.wait_for_timeout(400)
+            words = await page.locator('.tale-text .t2p-cell').count(); pictos = await page.locator('.tale-text .t2p-cell:not(.none):not(.glue)').count()
+            await page.get_by_role('button', name='🔊 Leer la página').click(); await page.wait_for_timeout(200)
+            whole = await page.evaluate('__spoken.slice(-1)[0]')
+            before = await page.evaluate('__spoken.length')
+            await page.get_by_role('button', name='👆 Palabra a palabra').click()
+            seen_reading = False
+            for _ in range(30):
+                if await page.locator('.tale-text .t2p-cell.reading').count(): seen_reading = True; break
+                await page.wait_for_timeout(50)
+            for _ in range(200):
+                if not await page.locator('.tale-text .reading').count(): break
+                await page.wait_for_timeout(100)
+            said = await page.evaluate('__spoken.slice(%d)' % before)
+            await page.get_by_role('button', name='Siguiente ▶').click(); await page.wait_for_timeout(200)
+            counter = await page.locator('.tale p.muted').inner_text()
+            await shot(page, '71-cuento')
+            return n == 3 and words >= 7 and pictos >= 3 and whole == 'Este es Toby. Toby es un perro.' and seen_reading and said[:3] == ['Este', 'es', 'Toby'] and counter == 'Página 2 de 5', \
+                f'{n} cuentos; página 1: {words} palabras ({pictos} con pictograma); palabra a palabra={said}; {counter}'
+        await step('Cuentos: pictograma sobre cada palabra, lectura entera y palabra a palabra', t_tales())
+
+        async def t_lists():
+            await go(page, 'lists/')
+            await page.locator('.tiles a.tile', has_text='La compra').click(); await page.wait_for_timeout(300)
+            cards = page.locator('.list-card'); n = await cards.count()
+            for i in range(n): await cards.nth(i).click(); await page.wait_for_timeout(80)
+            status = await page.locator('main p.step-text').inner_text()
+            done = await page.locator('.list-card.done').count()
+            await shot(page, '72-lista')
+            await page.get_by_role('button', name='↺ Empezar de nuevo').click()
+            reset = await page.locator('.list-card.done').count()
+            await go(page, 'passport'); await unlock_family_no_pin(page); await go(page, 'lists/lista-compra')
+            await page.get_by_role('link', name='✏️ Editar').click(); await page.wait_for_timeout(300)
+            await page.get_by_label('Añadir varias cosas').fill('Agua, zumo de naranja, galletas')
+            await page.get_by_role('button', name='➕ Añadir', exact=True).click(); await page.wait_for_timeout(300)
+            items = await page.locator('ul.list li').count()
+            await page.get_by_role('link', name='✓ Hecho').click(); await page.wait_for_timeout(300)
+            n2 = await page.locator('.list-card').count()
+            return n == 5 and done == 5 and 'terminada' in status and reset == 0 and items == 8 and n2 == 8, f'{n} cosas, tachadas {done}, "{status}", tras reiniciar {reset}; añadidas desde texto → {n2}'
+        await step('Listas con pictogramas: tachar, terminar, reiniciar y añadir desde texto', t_lists())
+
+        async def t_passport():
+            await go(page, 'passport'); await unlock_family_no_pin(page)
+            boxes = page.locator('main textarea'); nb = await boxes.count()
+            await boxes.nth(0).fill('Uso PICTOMARU en la tablet y señalo lo que quiero.')
+            await boxes.nth(4).fill('Los ruidos fuertes y esperar mucho.')
+            await boxes.nth(5).fill('Un sitio tranquilo y mis auriculares.')
+            await boxes.nth(5).blur()
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='📄 Crear PDF').click()
+            d = await dl.value; data = open(await d.path(), 'rb').read(); jp = pdf_jpegs(data)
+            open(os.path.join(args.out, '73-pasaporte.jpg'), 'wb').write(jp[0])
+            saved = await page.evaluate(STORE % "return store.data.passport.calma")
+            return nb == 8 and data.startswith(b'%PDF-') and len(jp) == 1 and saved.startswith('Un sitio tranquilo') and d.suggested_filename == 'pasaporte-principal.pdf', f'{nb} apartados; {d.suggested_filename}, 1 página A4; guardado="{saved}"'
+        await step('Pasaporte de comunicación: se guarda y crea un PDF de una página', t_passport())
+
+        async def t_habits():
+            await go(page, 'panel'); await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='🌙 Hábitos').click(); await page.wait_for_timeout(200)
+            await page.get_by_label('Se acostó').fill('21:30'); await page.get_by_label('Se levantó').fill('07:15'); await page.get_by_label('Despertares').fill('2')
+            await page.get_by_role('button', name='Guardar noche').click(); await page.wait_for_timeout(300)
+            await page.get_by_role('radio', name='Comida', exact=True).click(); await page.get_by_role('radio', name='La mitad').click()
+            await page.get_by_role('button', name='Guardar comida').click(); await page.wait_for_timeout(300)
+            await page.get_by_role('radio', name='Escape').click(); await page.get_by_role('button', name='Guardar', exact=True).click(); await page.wait_for_timeout(300)
+            await page.get_by_role('radio', name='En el váter u orinal').click(); await page.get_by_role('button', name='Guardar', exact=True).click(); await page.wait_for_timeout(300)
+            sleep_card = await page.locator('section.card', has_text='Horas de sueño').inner_text()
+            toilet_card = await page.locator('section.card', has_text='Baño').first.inner_text()
+            charts = await page.locator('section.card svg').count()
+            await shot(page, '74-habitos')
+            await page.get_by_role('tab', name='🖨️ Informe').click(); await page.wait_for_timeout(200)
+            rep = await page.locator('#report-preview').inner_text()
+            return '9.8 h' in sleep_card and '2 despertares' in sleep_card.replace('2.0', '2') and '50 % en el váter' in toilet_card and charts >= 3 and 'Hábitos' in rep and 'Sueño: 1 noches' in rep, \
+                f'sueño: {sleep_card.splitlines()[1] if len(sleep_card.splitlines())>1 else sleep_card}; baño: {toilet_card.splitlines()[1] if len(toilet_card.splitlines())>1 else ""}; gráficas={charts}'
+        await step('Registro de hábitos: sueño, comidas y baño con resumen e informe', t_habits())
+
+        async def t_shortcuts_card():
+            await go(page, 'settings/secciones'); await unlock_family_no_pin(page); await page.wait_for_timeout(200)
+            card = await page.locator('.card', has_text='Accesos directos').inner_text()
+            return 'Pedir ayuda' in card and 'solo funcionan en la app de Android' in card, card.replace('\n', ' ')[:160]
+        await step('Ajustes: explicación de los accesos directos (fuera de Android, sin botones)', t_shortcuts_card())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

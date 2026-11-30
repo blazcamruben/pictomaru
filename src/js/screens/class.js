@@ -256,7 +256,7 @@ export function render(root) {
   }
   // Repartir una rutina, historia, actividad de agenda o categoría del perfil en uso a todos los alumnos del aula.
   async function shareToClass(c) {
-    const src = store.data, KINDS = { routine: ['🪜 Rutina', src.routines, x => x.emoji + ' ' + x.name], story: ['📖 Historia social', src.stories, x => x.emoji + ' ' + x.title],
+    const src = store.data, KINDS = { routine: ['🪜 Rutina', src.routines, x => x.emoji + ' ' + x.name], story: ['📖 Historia social', src.stories, x => x.emoji + ' ' + x.title], tale: ['📚 Cuento', src.tales, x => x.emoji + ' ' + x.title],
       agenda: ['📅 Actividad de la agenda', src.agenda, x => x.emoji + ' ' + x.title + (x.time ? ' · ' + x.time : '')], category: ['🗂️ Categoría del tablero', src.board.filter(b => !b.core), x => x.emoji + ' ' + x.name + ' (' + x.items.length + ')'] };
     const kindSel = select(Object.entries(KINDS).map(([k, [l]]) => [k, l]), 'routine', { 'aria-label': 'Qué repartir' });
     const itemSel = h('select', { 'aria-label': 'Contenido' });

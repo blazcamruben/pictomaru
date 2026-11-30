@@ -6,7 +6,7 @@ import { auth } from '../core/auth.js';
 import { saveFile, isNative } from '../core/native.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 
-const KINDS = [['routine', '🪜 Rutinas', d => d.routines, x => x.emoji + ' ' + x.name], ['story', '📖 Historias sociales', d => d.stories, x => x.emoji + ' ' + x.title],
+const KINDS = [['routine', '🪜 Rutinas', d => d.routines, x => x.emoji + ' ' + x.name], ['story', '📖 Historias sociales', d => d.stories, x => x.emoji + ' ' + x.title], ['tale', '📚 Cuentos', d => d.tales, x => x.emoji + ' ' + x.title],
   ['agenda', '📅 Actividades de la agenda', d => d.agenda, x => x.emoji + ' ' + x.title + (x.time ? ' · ' + x.time : '')], ['category', '🗂️ Categorías del tablero', d => d.board.filter(c => !c.core), x => x.emoji + ' ' + x.name + ' (' + x.items.length + ' pictogramas)']];
 const stamp = () => new Date().toISOString().slice(0, 10);
 const safe = s => s.replace(/[^\w-]+/g, '_');

@@ -17,6 +17,10 @@ const SCREENS = {
   communicate: { title: 'Comunicar', load: () => import('./screens/communicate.js') },
   agenda: { title: 'Agenda', load: () => import('./screens/agenda.js') },
   routines: { title: 'Rutinas', sub: { edit: 'edit-content' }, load: () => import('./screens/routines.js') },
+  textpicto: { title: 'Texto a pictogramas', perm: 'edit-content', load: () => import('./screens/textpicto.js') },
+  tales: { title: 'Cuentos', load: () => import('./screens/tales.js') },
+  lists: { title: 'Listas', load: () => import('./screens/lists.js') },
+  passport: { title: 'Pasaporte de comunicación', perm: 'view-panel', load: () => import('./screens/passport.js') },
   countdown: { title: 'Cuenta atrás', load: () => import('./screens/countdown.js') },
   timer: { title: 'Temporizador', load: () => import('./screens/timer.js') },
   games: { title: 'Juegos', load: () => import('./screens/games.js') },
@@ -107,6 +111,16 @@ async function route() {
   requestAnimationFrame(() => (main.querySelector('.page-title') || $('#screen-title')).focus({ preventScroll: true }));
   main.scrollTop = 0; window.scrollTo(0, 0);
   if (store.settings.scan) startScanner(main, store.settings.scanMs);
+}
+
+// Accesos directos de Android («Pedir ayuda», «Comunicar»): al abrir la app desde uno se va a esa pantalla.
+const SHORTCUT_ROUTES = ['help', 'communicate'];
+function installShortcuts() {
+  if (!(isNative() && hasPlugin('ApkInstaller'))) return;
+  const P = plugin('ApkInstaller');
+  const open = r => { if (SHORTCUT_ROUTES.includes(r) && store.meta?.profiles?.length) location.hash = '#/' + r; };
+  P.getLaunchRoute?.().then(r => open(r?.route)).catch(() => {});
+  P.addListener?.('route', e => open(e?.route));
 }
 
 // Pide entrar como familia/profesional cuando una acción lo requiere.
@@ -265,6 +279,7 @@ async function boot() {
     finally { bar.remove(); }
   };
   installAudioUnlock();
+  installShortcuts();
   autoCheck(offerUpdate).catch(() => {});
   setTimeout(() => speech.warmup(store.settings).catch(() => {}), 2500);
   if (isNative() && hasPlugin('App')) plugin('App').addListener('resume', () => autoCheck(offerUpdate, { minGapMs: 3600e3 }).catch(() => {}));
