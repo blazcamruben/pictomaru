@@ -660,9 +660,11 @@ async def main():
                 await page.get_by_role('radio', name=f'Nivel {lvl}').click(); await page.wait_for_timeout(300)
                 tgt = await page.locator('[data-target]').get_attribute('data-target')
                 if lvl <= 2:
-                    kid = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).find(i=>i.label.toLowerCase()===w).id)", tgt)
+                    kids = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).filter(i=>i.label.toLowerCase()===w).map(i=>i.id))", tgt)
                     shown = await page.locator('.read-word').inner_text()
-                    await page.locator(f'.choice-grid [data-key="{kid}"]').click()
+                    # La misma palabra puede estar en dos categorías (p. ej. «jugar» en Núcleo y en Acciones): se toca la que sale.
+                    sel = ', '.join(f'.choice-grid [data-key="{k}"]' for k in kids)
+                    await page.locator(sel).first.click()
                     ok_l = shown == tgt
                 elif lvl == 3:
                     await page.locator('.choice-grid .picto', has=page.locator('.read-word', has_text=tgt)).first.click(); ok_l = True
