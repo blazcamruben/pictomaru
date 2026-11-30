@@ -11,7 +11,7 @@ import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/cr
 import { checkUpdate, installUpdate } from '../core/updates.js';
 import { vault } from '../core/vault.js';
 import { MODULES } from '../core/validate.js';
-import { POS } from '../data/defaults.js';
+import { POS, SUPPORT_PRESETS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
 
 let tab = 'accesibilidad';
@@ -28,10 +28,21 @@ export function render(root, [initialTab]) {
     body.replaceChildren();
     ({ accesibilidad, voz, secciones, ficha, roles, copias, acerca })[tab]();
   }
+  // Tablero según el apoyo que necesita: aplica a la vez varios ajustes (orientativo; cada ajuste se puede cambiar después).
+  function supportCard() {
+    const matches = p => Object.entries(p.settings).every(([k, v]) => s[k] === v);
+    return h('section', { class: 'card stack', 'aria-label': 'Tablero según el apoyo' }, h('h2', { text: '🤝 Tablero según el apoyo' }),
+      h('p', { class: 'muted', text: 'Elige cuánto apoyo necesita ahora para comunicarse: se ajustan juntos el tamaño, los pictogramas por fila, el nivel de lenguaje y las opciones de Comunicar. Es orientativo (no es un diagnóstico) y cada ajuste se puede cambiar después; lo ideal es ir dando más vocabulario a medida que lo usa.' }),
+      h('div', { class: 'support-presets' }, SUPPORT_PRESETS.map(p => h('button', { type: 'button', class: 'support-preset', 'aria-pressed': String(matches(p)), onclick: () => {
+        for (const [k, v] of Object.entries(p.settings)) s[k] = v;
+        store.save(); applySettings(); toast('Aplicado: ' + p.label.toLowerCase() + '.'); draw();
+      } }, h('strong', { text: p.label }), h('span', { text: p.desc })))),
+      h('p', { class: 'muted', text: 'Basado en las intensidades de apoyo (generalizado, extenso, limitado, intermitente) del modelo de apoyos de la AAIDD.' }));
+  }
   function accesibilidad() {
     const size = h('input', { type: 'range', min: 0.85, max: 1.6, step: 0.05, value: s.textScale, 'aria-label': 'Tamaño del texto', oninput: e => { set('textScale', Number(e.target.value)); out.textContent = Math.round(s.textScale * 100) + '%'; } });
     const out = h('output', { text: Math.round(s.textScale * 100) + '%' });
-    body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Visión' }),
+    body.append(supportCard(), h('div', { class: 'card stack' }, h('h2', { text: 'Visión' }),
       h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Tamaño del texto ' }), h('div', { class: 'row' }, size, out)),
       toggle('Alto contraste', s.contrast, v => set('contrast', v)),
       field('Tema', select([['auto', 'Automático (según el sistema)'], ['light', 'Claro'], ['dark', 'Oscuro']], s.theme, { onchange: e => set('theme', e.target.value) })),

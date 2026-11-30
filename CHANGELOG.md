@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.20.0 (30/11/2026)
+- **🎓 Pictogramas por cursos**: vocabulario de aula para Infantil y para cada ciclo de Primaria, por áreas del currículo LOMLOE (21 categorías, 190 pictogramas), para añadir por categoría o por curso entero.
+- **🌐 Núcleo universal de 36 palabras** (adaptación al castellano del Universal Core vocabulary de la Universidad de Carolina del Norte), como alternativa al núcleo por niveles.
+- **🤝 Tablero según el apoyo** en Ajustes → Accesibilidad: cuatro configuraciones (de muchísimo a poco apoyo) que ajustan juntos tamaño, pictogramas por fila, nivel de lenguaje y opciones.
+- **Juegos más pausados**: tras un acierto se espera a que la voz termine de hablar y una pausa antes del siguiente ejercicio (antes saltaba a los 1-2 segundos aunque la voz no hubiera terminado).
+- Corregido: en «Pedir ayuda», «Pasar a otra tablet», «Perfiles» y en Comunicar con el modo sencillo aparecía el texto «null». Nueva prueba que revisa todas las pantallas.
+
 ## 1.19.0 (30/11/2026)
 - **🧘 Rincón de calma**: respirar con un globo (con voz), contar despacio, sonidos suaves generados sin internet (lluvia, mar, ruido suave) y «lo que me calma» con pictogramas que elige la familia.
 - **🗺️ Mapa de uso del vocabulario** en Seguimiento → Actividad: el tablero coloreado según cuánto se usa cada pictograma, con número y tabla de datos.

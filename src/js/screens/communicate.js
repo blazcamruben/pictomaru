@@ -11,7 +11,7 @@ import { shareText, vibrate, saveFile } from '../core/native.js';
 import { bundledFor, downloadByKeyword } from '../core/arasaac.js';
 import { requestRole, go } from '../main.js';
 import { sceneView, newScene, ensureDemoScene } from '../core/scenes.js';
-import { POS, themedBoards } from '../data/defaults.js';
+import { POS, themedBoards, gradeBoards, universalCore } from '../data/defaults.js';
 import { normBoard, isImageDataURL } from '../core/validate.js';
 
 let sentence = [];            // se conserva al cambiar de pantalla dentro de la sesión
@@ -72,7 +72,7 @@ export function render(root, params = []) {
     h('button', { type: 'button', class: 'btn', text: t('👍 Sí / 👎 No'), onclick: yesNo }));
   buildKeyboard();
   root.append(h('h1', { class: 'visually-hidden page-title', tabindex: '-1', text: 'Comunicar' }),
-    modelBanner, drillBanner, bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, corebar, scenesBox, board, tools);
+    ...[modelBanner, drillBanner, bar, quick, kbPanel, s.simple ? null : suggest, s.simple ? null : favRow, cats, corebar, scenesBox, board, tools].filter(Boolean));
 
   function buildKeyboard() {
     const ta = h('textarea', { rows: 2, maxlength: 300, 'aria-label': 'Escribe lo que quieres decir', placeholder: 'Escribe aquí lo que quieres decir…', style: { fontSize: '1.3rem' } });
@@ -274,7 +274,7 @@ export function render(root, params = []) {
       cats.append(b);
       void i;
     });
-    if (editing) cats.append(h('button', { type: 'button', class: 'cat', text: '➕ Categoría', onclick: addCategory }), h('button', { type: 'button', class: 'cat', text: '📚 Tableros temáticos', onclick: addThemed }));
+    if (editing) cats.append(h('button', { type: 'button', class: 'cat', text: '➕ Categoría', onclick: addCategory }), h('button', { type: 'button', class: 'cat', text: '📚 Tableros temáticos', onclick: addThemed }), h('button', { type: 'button', class: 'cat', text: '🎓 Por cursos y niveles', onclick: addGrades }));
   }
   function drawBoard() {
     const cat = d.board.find(c => c.id === currentCat);
@@ -481,6 +481,40 @@ export function render(root, params = []) {
           d.board.push(normBoard([tb])[0]); store.save(); e.currentTarget.replaceWith(h('span', { class: 'badge ok', text: '✔ Añadido' })); currentCat = tb.id; toast('«' + tb.name + '» añadido.');
         } }))));
     await modal('📚 Tableros temáticos', body);
+    redraw();
+  }
+  // Vocabulario por cursos (Infantil y ciclos de Primaria, por áreas del currículo) y núcleo universal de 36 palabras.
+  let gradeStage = 'inf';
+  async function addGrades() {
+    const stages = gradeBoards(), has = b => d.board.some(c => c.id === b.id);
+    const add = b => { if (has(b)) return true; if (d.board.length >= 40) { toast('Máximo de 40 categorías. Borra alguna antes.', 'warn'); return false; } d.board.push(normBoard([b])[0]); currentCat = b.id; return true; };
+    const badge = () => h('span', { class: 'badge ok', text: '✔ Añadido' });
+    const list = h('div', { class: 'stack' });
+    const drawList = () => {
+      const st = stages.find(x => x.id === gradeStage);
+      list.replaceChildren(h('div', { class: 'row' }, h('strong', { class: 'grow', text: st.stage }),
+        h('button', { type: 'button', class: 'btn small primary', text: '➕ Añadir todo el curso', onclick: () => { let n = 0; for (const b of st.boards) { if (!has(b) && add(b)) n++; } store.save(); drawList(); if (n) toast('Añadidas ' + n + ' categorías.'); } })),
+        ...st.boards.map(b => h('div', { class: 'list-item' }, h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: b.emoji }),
+          h('div', { class: 'grow' }, h('strong', { text: b.name }), h('div', { class: 'muted', text: b.items.map(i => i.label).join(' · ') })),
+          has(b) ? badge() : h('button', { type: 'button', class: 'btn small', text: '➕ Añadir', 'aria-label': 'Añadir ' + b.name, onclick: e => { if (add(b)) { store.save(); e.currentTarget.replaceWith(badge()); } } }))));
+    };
+    const seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Etapa' }, stages.map(st => h('button', { type: 'button', role: 'tab', 'aria-selected': String(st.id === gradeStage), text: st.stage.replace('Primaria · ', ''),
+      onclick: e => { gradeStage = st.id; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b === e.currentTarget))); drawList(); } })));
+    drawList();
+    const uc = universalCore();
+    const body = h('div', { class: 'stack' },
+      h('h3', { text: '🎓 Por cursos' }),
+      h('p', { class: 'muted', text: 'Vocabulario de aula organizado por las áreas del currículo (Infantil; Primaria por ciclos: Lengua, Matemáticas, Conocimiento del Medio, Educación Artística, Educación Física y, en 5.º-6.º, Valores Cívicos y Éticos). Se añade como categorías normales que puedes cambiar o repartir al aula.' }),
+      seg, list,
+      h('h3', { text: '📈 Por nivel de lenguaje' }),
+      h('p', { class: 'muted', text: 'El núcleo de PICTOMARU ya crece por niveles (Ajustes → Voz y tablero → Nivel de lenguaje: del 0, con 5 palabras, al 5, con todo). Como alternativa, puedes añadir el núcleo universal de 36 palabras, muy útiles para hablar de cualquier tema.' }),
+      h('div', { class: 'list-item' }, h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: uc.emoji }),
+        h('div', { class: 'grow' }, h('strong', { text: uc.name }), h('div', { class: 'muted', text: uc.items.map(i => i.label).join(' · ') }),
+          h('small', { class: 'muted', text: 'Adaptación al castellano del «Universal Core vocabulary» (Center for Literacy and Disability Studies, Universidad de Carolina del Norte).' })),
+        has(uc) ? badge() : h('button', { type: 'button', class: 'btn small', text: '➕ Añadir', 'aria-label': 'Añadir ' + uc.name, onclick: e => { if (add(uc)) { store.save(); e.currentTarget.replaceWith(badge()); } } })),
+      h('h3', { text: '🤝 Por apoyo que necesita' }),
+      h('p', { class: 'muted', text: 'En Ajustes → Accesibilidad → «Tablero según el apoyo» hay cuatro configuraciones (de muchísimo a poco apoyo) que ajustan a la vez el tamaño, el número de pictogramas y las opciones.' }));
+    await modal('🎓 Pictogramas por cursos y niveles', body);
     redraw();
   }
   async function editCategory(cat) {

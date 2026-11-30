@@ -18,7 +18,7 @@ export function render(root) {
         h('button', { type: 'button', class: 'btn small', text: 'Editar', 'aria-label': 'Editar ' + p.name, onclick: () => editProfile(p) }),
         store.meta.profiles.length > 1 ? h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', 'aria-label': 'Eliminar ' + p.name, onclick: () => remove(p) }) : null) : null));
   }
-  root.append(list, !manage ? h('p', { class: 'muted', text: 'Para crear, editar o eliminar perfiles entra en modo familia (🔒 arriba).' }) : null,
+  root.append(list, !manage ? h('p', { class: 'muted', text: 'Para crear, editar o eliminar perfiles entra en modo familia (🔒 arriba).' }) : '',
     h('div', { class: 'card' }, h('h2', { text: 'Protección de los datos' }),
       h('ul', {}, h('li', { text: 'Los datos de cada perfil se guardan por separado en este dispositivo.' }),
         h('li', { text: 'Antes de eliminar un perfil o importar una copia, la app guarda automáticamente una copia interna que se puede restaurar desde Ajustes → Copias.' }),

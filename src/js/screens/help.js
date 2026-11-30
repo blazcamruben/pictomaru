@@ -26,7 +26,7 @@ export function render(root) {
 }
 
 function cardView(c) {
-  if (!c.show || !(c.name || c.contactName || c.phone || c.notes)) return null;
+  if (!c.show || !(c.name || c.contactName || c.phone || c.notes)) return '';
   const tel = p => h('a', { class: 'btn big primary', href: 'tel:' + p.replace(/[^0-9+]/g, ''), text: '📞 Llamar ' + p });
   return h('section', { class: 'card stack', style: { marginTop: '16px' }, 'aria-label': 'Ficha de ayuda' },
     h('h2', { text: '🪪 Para quien me ayude' }),
