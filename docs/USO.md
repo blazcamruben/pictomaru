@@ -56,6 +56,14 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
 - **Aviso de transición** (5, 10 o 15 minutos antes): con la app abierta aparece una pantalla grande con el pictograma, una cuenta atrás, un sonido suave y la voz («En 5 minutos: Recreo»). Si se abre la app dentro de ese tiempo, el aviso sale con los minutos que quedan. En Android también se programa una notificación del sistema a esa hora.
 
+## 📚 Cuentos
+
+Cuentos cortos con un pictograma encima de cada palabra (vienen tres de ejemplo: «Toby tiene sed», «Vamos a la playa» y «Buenas noches»). **🔊 Leer la página** lo lee entero; **👆 Palabra a palabra** dice cada palabra resaltándola mientras suena (se para con «⏹ Parar» o al cambiar de página). Tocar una palabra la dice. Los adultos crean cuentos propios: título, portada y páginas con texto y un dibujo o foto opcional; el texto se convierte solo en pictogramas. Se pueden repartir al aula y pasar a otra tablet.
+
+## 📝 Listas
+
+Listas con pictogramas para seguirlas y tachar: vienen «La compra» y «Recoger mi cuarto». Al tocar una cosa se tacha y se oye; al terminar avisa «¡Lista terminada!». **↺ Empezar de nuevo** las desmarca. Un adulto las edita: «Añadir varias cosas a la vez» (separadas por comas; cada una recibe el pictograma de su palabra principal) o una a una con pictograma o foto.
+
 ## 🎉 Cuenta atrás
 
 Para anticipar días especiales (cumpleaños, excursión, vacaciones). Un adulto añade el evento con pictograma y fecha. Se ve el número de días que faltan, la fecha y un calendario de bolitas: las de los días ya pasados aparecen tachadas (se muestran hasta 31). Al tocar el pictograma se oye «Faltan 3 días para el cumpleaños». En las dos semanas anteriores, el inicio muestra el próximo evento.
@@ -111,6 +119,7 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - **Objetivos**: título, área, criterio de logro, notas y estado. Cada intento se registra como *Conseguido*, *Con apoyo*, *En proceso* o *No conseguido*, con nota. Se muestra un índice de logro (con apoyo cuenta la mitad).
 - **Observaciones**: notas fechadas, opcionalmente vinculadas a un objetivo.
 - **🧭 Registro ABC**: para entender a qué responde una conducta. **A** (antecedente: qué pasó justo antes, con opciones frecuentes y texto libre), **B** (conducta: descripción objetiva, intensidad de 1 a 5 y duración) y **C** (consecuencia: qué pasó después). También cuándo y dónde. El resumen de los últimos 30 días muestra en qué franja del día pasa más y los antecedentes y consecuencias más frecuentes, con gráficas y tablas. Va incluido en el informe (PDF, HTML, TXT) y en el CSV.
+- **🌙 Hábitos**: **sueño** (noche, hora de acostarse y levantarse, despertares), **comidas** (desayuno, comida, merienda o cena y cuánto: nada, poco, la mitad o todo) y **baño** (pis o caca; en el váter u orinal, escape o pañal). Resumen de 14 días con horas de sueño por noche, cuánto come de media y porcentaje en el váter, cada gráfica con su tabla. Incluido en el informe y el CSV. Son datos para llevar a la consulta, no un diagnóstico.
 - **Actividad**: vocabulario más usado y pictogramas aún sin usar, y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
@@ -150,6 +159,14 @@ En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català,
 - **📈 Gráficas**: frases con pictogramas por día (suma del aula), frases por alumno, asistencia, índice de logro de objetivos y emociones, de los últimos 7, 14, 30 o 90 días. Pasa el dedo o el ratón por un punto o una barra para ver el valor; «Ver los datos en tabla» muestra los mismos datos en una tabla.
 - **📽️ Modo proyector** (en la Asamblea): pantalla completa, sin menús y con todo más grande para la pizarra digital. Se quita con «Salir del modo proyector» o al cambiar de pantalla.
 
+## 🧩 Texto a pictogramas (familia, profesional o profesor)
+
+Escribe una frase (o díctala con el micrófono del teclado de Android) y pulsa **Convertir**: la app la muestra con pictogramas y la lee. Reconoce verbos conjugados («quieres», «vamos»), gerundios, participios e imperativos con pronombre («ponte», «lávate las manos»), plurales y frases del tablero. Las palabras de unión (el, la, de…) salen pequeñas; las que no tienen pictograma, solo con texto. **🔎 Buscar las que faltan en ARASAAC** (con internet) completa las demás. También: pantalla completa y compartir como imagen. Sirve para hablarle a la persona con su propio sistema (modelado).
+
+## 🪪 Pasaporte de comunicación
+
+Una página sobre la persona, escrita en primera persona, para quien la conoce por primera vez (profesorado nuevo, médico, monitor): cómo se comunica, cómo dice sí y no, sus gestos, lo que le gusta, lo que le agobia, lo que le calma, cómo ayudarle y algo importante. **📄 Crear PDF** genera un A4 con su foto o avatar. Lo editan familia, profesional o profesor; se guarda solo en la tablet.
+
 ## 🖨️ Imprimir tableros (familia, profesional o profesor)
 
 Elige qué imprimir (una categoría del tablero, la agenda de hoy, una rutina o una historia social), el tamaño (de 2 a 6 pictogramas por fila) y si quieres texto debajo, borde de color por tipo de palabra o mayúsculas. «Crear PDF» genera un A4 en el propio dispositivo con la atribución de ARASAAC. Imprime al 100 % y plastifica.
@@ -169,6 +186,10 @@ Elige qué imprimir (una categoría del tablero, la agenda de hoy, una rutina o 
 | Ajustes de accesibilidad y voz | | ✓ | ✓ | |
 | Panel de clase, gráficas y asamblea | | ✓ | ✓ | ✓ |
 | Imprimir tableros y cartel QR | | ✓ | ✓ | ✓ |
+
+## 📱 Accesos directos (Android)
+
+Mantén pulsado el icono de PICTOMARU: aparecen **Pedir ayuda** y **Comunicar**, que abren la app directamente en esa pantalla. Se pueden arrastrar al escritorio, o añadirlos desde **Ajustes → Secciones → Accesos directos** (Android pide confirmar dónde poner el icono). Abren la pantalla de la persona activa; con el modo bloqueado siguen funcionando porque son las dos pantallas permitidas.
 
 ## 🧩 Secciones y modo bloqueado (familia)
 

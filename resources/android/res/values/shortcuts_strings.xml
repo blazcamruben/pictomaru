@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de los accesos directos (mantener pulsado el icono de PICTOMARU). -->
+<resources>
+    <string name="shortcut_help_short">Pedir ayuda</string>
+    <string name="shortcut_help_long">PICTOMARU · Pedir ayuda</string>
+    <string name="shortcut_communicate_short">Comunicar</string>
+    <string name="shortcut_communicate_long">PICTOMARU · Comunicar</string>
+</resources>

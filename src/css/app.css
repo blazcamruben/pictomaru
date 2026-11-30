@@ -359,3 +359,37 @@ html.projector .step-text { font-size: 2.4rem; }
 .transition-picto .pemoji { font-size: 9rem; line-height: 1; }
 .countdown-picto .pimg { width: 100%; height: 100%; display: grid; place-items: center; }
 .countdown-picto .pemoji { font-size: 5.5rem; }
+
+/* Texto a pictogramas y cuentos */
+.t2p { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 12px 0; }
+.t2p-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 6px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.t2p-cell .pimg { width: 88px; height: 88px; display: grid; place-items: center; }
+.t2p-cell .pimg.empty { height: 88px; width: 20px; }
+.t2p-cell .pemoji { font-size: 3.2rem; }
+.t2p-word { font-weight: 700; font-size: 1.15rem; }
+.t2p-cell.glue { border-color: transparent; background: none; min-width: 0; }
+.t2p-cell.glue .t2p-word { font-weight: 500; color: var(--muted); }
+.t2p-cell.none { border-style: dashed; }
+.t2p-cell.reading { outline: 5px solid var(--brand); outline-offset: 2px; background: var(--surface-2); }
+.t2p.big { background: var(--surface); padding: 24px; align-content: center; justify-content: center; overflow: auto; }
+.t2p.big .t2p-cell .pimg { width: 170px; height: 170px; }
+.t2p.big .t2p-word { font-size: 1.8rem; }
+
+/* Listas con pictogramas */
+.list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.list-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 3px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; min-height: 170px; }
+.list-card .pimg { width: 110px; height: 110px; display: grid; place-items: center; }
+.list-card .pemoji { font-size: 4rem; }
+.list-card.done { background: var(--surface-2); border-color: var(--green); }
+.list-card.done .pimg { opacity: .45; }
+.list-card.done .plabel { text-decoration: line-through; }
+.list-check { position: absolute; top: 6px; right: 10px; font-size: 2.4rem; font-weight: 900; color: var(--green); }
+/* Cuentos */
+.tale-art { width: min(60vw, 280px); margin: 0 auto; }
+.tale-art .pimg { width: 100%; height: auto; aspect-ratio: 1; display: grid; place-items: center; }
+.tale-art .pemoji { font-size: 9rem; }
+.tale-text { justify-content: center; }
+.tale-thumb { width: 90px; height: 90px; flex: none; border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); padding: 4px; cursor: pointer; display: grid; place-items: center; }
+.tale-thumb.small { width: 64px; height: 64px; cursor: default; }
+.tale-thumb .pemoji { font-size: 3rem; }
+.habit-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }

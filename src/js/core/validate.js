@@ -1,6 +1,6 @@
 // Normalización y validación de datos. Se aplica al cargar, al importar copias y al migrar
 // datos antiguos: cualquier valor inesperado se descarta o se recorta a límites seguros.
-import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, POS } from '../data/defaults.js';
+import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, defaultTales, defaultLists, POS } from '../data/defaults.js';
 
 export const LIMITS = { categories: 40, items: 120, favorites: 100, agenda: 150, routines: 60, steps: 30, goals: 100, logs: 400,
   observations: 500, activity: 3000, moods: 3000, stories: 60, profiles: 20, backupBytes: 200e6, imageBytes: 3e6, videoBytes: 20e6 };
@@ -27,7 +27,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 
 // Módulos que se pueden ocultar por perfil.
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
-export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown'];
+export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
   holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es' };
 
@@ -65,6 +65,21 @@ export function normBoard(b) {
   });
 }
 const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), video: ref(s?.video), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/, DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
+function normHabits(x) {
+  x = x && typeof x === 'object' ? x : {};
+  return {
+    sleep: arr(x.sleep, 400).filter(r => r && DAYKEY.test(r.date) && HM.test(r.bed) && HM.test(r.up)).map(r => ({ date: r.date, bed: r.bed, up: r.up, wakes: Math.round(num(r.wakes, 0, 20, 0)), note: str(r.note, 200) })),
+    meals: arr(x.meals, 1500).filter(m => m && ['desayuno', 'comida', 'merienda', 'cena'].includes(m.meal)).map(m => ({ at: iso(m.at), meal: m.meal, amount: Math.round(num(m.amount, 0, 3, 3)), note: str(m.note, 200) })),
+    toilet: arr(x.toilet, 3000).filter(t => t && ['pis', 'caca'].includes(t.kind) && ['vater', 'escape', 'panal'].includes(t.result)).map(t => ({ at: iso(t.at), kind: t.kind, result: t.result }))
+  };
+}
+// Cuento adaptado: título, portada y hasta 20 páginas de texto con dibujo opcional.
+export function normTale(t) {
+  const pic = x => ({ emoji: emoji(x?.emoji) || '📖', kw: str(x?.kw, 60), img: ref(x?.img) });
+  const pages = arr(t.pages, 20).filter(x => x && typeof x === 'object').map(x => ({ text: str(x.text, 300), ...pic(x) }));
+  return { id: id(t.id, gen), title: str(t.title, 60) || 'Cuento', shared: shared(t.shared), ...pic(t), pages: pages.length ? pages : [{ text: '', emoji: '📖', kw: '', img: '' }] };
+}
 export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', shared: shared(r?.shared), steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
 export function normAgendaItem(a) {
   const days = arr(a?.days, 7).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
@@ -116,6 +131,10 @@ export function normProfileData(p = {}) {
     usage, bigrams,
     agenda: Array.isArray(p.agenda) ? p.agenda.slice(0, LIMITS.agenda).map(normAgendaItem) : defaultAgenda(),
     agendaDone: done, diary, attendance,
+    passport: Object.fromEntries(['comunica', 'si_no', 'gestos', 'gusta', 'agobia', 'calma', 'ayuda', 'importante'].map(k => [k, str(p.passport?.[k], 500)])),
+    habits: normHabits(p.habits),
+    lists: Array.isArray(p.lists) ? arr(p.lists, 20).filter(l => l && typeof l === 'object').map(l => ({ id: id(l.id, gen), name: str(l.name, 60) || 'Lista', emoji: emoji(l.emoji) || '📝',
+      items: arr(l.items, 40).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 60) || 'Cosa', emoji: emoji(i.emoji), kw: str(i.kw, 60), img: ref(i.img), done: bool(i.done) })) })) : defaultLists(),
     abc: arr(p.abc, 1000).filter(r => r && typeof r === 'object' && typeof r.behavior === 'string' && r.behavior.trim()).map(r => ({ id: id(r.id, gen), at: iso(r.at), place: str(r.place, 40),
       antecedents: arr(r.antecedents, 12).filter(x => typeof x === 'string').map(x => str(x, 60)), antecedent: str(r.antecedent, 200), behavior: str(r.behavior, 300),
       intensity: Math.round(num(r.intensity, 1, 5, 2)), minutes: Math.round(num(r.minutes, 0, 600, 0)),
@@ -129,6 +148,7 @@ export function normProfileData(p = {}) {
     activity: arr(p.activity, LIMITS.activity).map(a => ({ at: iso(a?.at), type: str(a?.type, 30), detail: str(a?.detail, 200), ok: typeof a?.ok === 'boolean' ? a.ok : undefined })).filter(a => a.type),
     moods: arr(p.moods, LIMITS.moods).map(m => ({ at: iso(m?.at), emotion: str(m?.emotion, 30), level: Math.round(num(m?.level, 1, 5, 3)), need: str(m?.need, 120), note: str(m?.note, 500) })),
     stories: Array.isArray(p.stories) ? p.stories.slice(0, LIMITS.stories).map(normStory) : defaultStories(),
+    tales: Array.isArray(p.tales) ? p.tales.slice(0, 30).filter(t => t && typeof t === 'object').map(normTale) : defaultTales(),
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },

@@ -335,3 +335,28 @@ export function themedBoards() {
       ['Agua', '💧', 'agua', 'Tengo sed'], ['Toalla', '🧺', 'toalla', 'Dame la toalla'], ['Helado', '🍦', 'helado', '¿Me compras un helado?']])
   ];
 }
+
+// Cuentos cortos originales de PICTOMARU (frases sencillas con vocabulario del tablero).
+export function defaultTales() {
+  const pg = (text, emoji, kw) => ({ text, emoji, kw, img: '' });
+  return [
+    { id: 'cuento-perro', title: 'Toby tiene sed', emoji: '🐶', kw: 'perro', img: '', pages: [
+      pg('Este es Toby. Toby es un perro.', '🐶', 'perro'), pg('Toby juega en el parque.', '🌳', 'parque'), pg('Toby corre mucho. Toby tiene sed.', '🥵', 'sed'),
+      pg('Toby bebe agua.', '💧', 'agua'), pg('¡Toby está contento!', '😊', 'contento')] },
+    { id: 'cuento-playa', title: 'Vamos a la playa', emoji: '🏖️', kw: 'playa', img: '', pages: [
+      pg('Hoy vamos a la playa.', '🏖️', 'playa'), pg('Me pongo crema.', '🧴', 'crema solar'), pg('Juego con la arena.', '🪣', 'arena'),
+      pg('Me baño en el mar.', '🌊', 'mar'), pg('¡Qué divertido!', '😄', 'divertido')] },
+    { id: 'cuento-noche', title: 'Buenas noches', emoji: '🌙', kw: 'noche', img: '', pages: [
+      pg('Es de noche.', '🌙', 'noche'), pg('Me pongo el pijama.', '👕', 'pijama'), pg('Me lavo los dientes.', '🪥', 'lavarse los dientes'),
+      pg('Mamá me lee un cuento.', '📖', 'cuento'), pg('Buenas noches. A dormir.', '😴', 'dormir')] }
+  ];
+}
+
+// Listas con pictogramas de ejemplo (se pueden cambiar o borrar).
+export function defaultLists() {
+  const it = (id, label, emoji, kw) => ({ id, label, emoji, kw, img: '', done: false });
+  return [
+    { id: 'lista-compra', name: 'La compra', emoji: '🛒', items: [it('lc-leche', 'Leche', '🥛', 'leche'), it('lc-pan', 'Pan', '🥖', 'pan'), it('lc-fruta', 'Fruta', '🍎', 'fruta'), it('lc-huevos', 'Huevos', '🥚', 'huevo'), it('lc-agua', 'Agua', '💧', 'agua')] },
+    { id: 'lista-cuarto', name: 'Recoger mi cuarto', emoji: '🧸', items: [it('lr-juguetes', 'Juguetes a la caja', '🧸', 'recoger los juguetes'), it('lr-ropa', 'Ropa al cesto', '👕', 'ropa sucia'), it('lr-libros', 'Libros a la estantería', '📚', 'libro'), it('lr-cama', 'Hacer la cama', '🛏️', 'hacer la cama')] }
+  ];
+}

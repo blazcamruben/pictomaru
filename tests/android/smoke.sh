@@ -65,6 +65,18 @@ log "== Ventana tras abrir el instalador: ${INST:-$F}"
 [ -z "$INST" ] && adb logcat -d 2>/dev/null | grep -qE "START u0.*(packageinstaller|PackageInstaller)" && INST="(visto en el registro del sistema)"
 [ -n "$INST" ] && log "OK: se abre el instalador de Android con la actualización" || { log "FALLO: no se abrió el instalador de Android"; fail=1; }
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+log "== Accesos directos"
+SC=$(adb shell dumpsys shortcut 2>/dev/null | tr -d '\r' | grep -oE "id=(ayuda|comunicar)" | sort -u | tr '\n' ' ')
+echo "$SC" | grep -q "id=ayuda" && echo "$SC" | grep -q "id=comunicar" && log "OK: accesos directos «Pedir ayuda» y «Comunicar» declarados" || { log "FALLO: no aparecen los accesos directos ($SC)"; fail=1; }
+# Con la app abierta (onNewIntent) y en frío (getLaunchRoute).
+wait_text() { local T=""; for n in $(seq 1 8); do T=$(ui); echo "$T" | grep -q "$1" && return 0; sleep 3; done; return 1; }
+adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW -d pictomaru://communicate >/dev/null 2>&1
+wait_text "Decir la frase" && log "OK: el acceso directo «Comunicar» abre Comunicar con la app abierta" || { log "FALLO: el acceso directo no abrió Comunicar"; fail=1; }
+adb exec-out screencap -p > "$OUT/06-acceso-comunicar.png"
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW -d pictomaru://help >/dev/null 2>&1
+wait_text "Necesito ayuda" && log "OK: el acceso directo «Pedir ayuda» abre la ayuda al arrancar la app" || { log "FALLO: el acceso directo no abrió la ayuda en frío"; fail=1; }
+adb exec-out screencap -p > "$OUT/07-acceso-ayuda.png"
 log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"

@@ -2,7 +2,7 @@ import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtD
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { speech } from '../core/speech.js';
-import { saveFile, isNative, notifications } from '../core/native.js';
+import { saveFile, isNative, notifications, plugin, hasPlugin } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { LANGS, translateCore } from '../data/languages.js';
 import { espeakAvailable } from '../core/espeak.js';
@@ -255,7 +255,7 @@ export function render(root, [initialTab]) {
   }
   function secciones() {
     const names = { communicate: '💬 Comunicar', help: '🆘 Pedir ayuda', agenda: '📅 Agenda', routines: '🪜 Rutinas', emotions: '😊 Emociones', games: '🧩 Juegos',
-      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación', diary: '📒 Cuaderno (Hoy he…)', countdown: '🎉 Cuenta atrás' };
+      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación', diary: '📒 Cuaderno (Hoy he…)', countdown: '🎉 Cuenta atrás', tales: '📚 Cuentos', lists: '📝 Listas' };
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Secciones visibles para ' + store.profile.name }),
       h('p', { class: 'muted', text: 'Oculta lo que no necesite para simplificar el inicio. Familia y profesionales siguen viendo todo.' }),
       h('div', { class: 'grid-2' }, MODULES.map(id => toggle(names[id], !s.hiddenModules.includes(id), v => set('hiddenModules', v ? s.hiddenModules.filter(m => m !== id) : [...s.hiddenModules, id]))))),
@@ -263,7 +263,19 @@ export function render(root, [initialTab]) {
         h('p', { text: 'La persona usuaria solo puede usar Comunicar y Pedir ayuda. Para salir hay que tocar 🔒 e introducir el PIN.' }),
         auth.anyPin() ? toggle('Activar modo bloqueado en este perfil', s.locked, v => { set('locked', v); toast(v ? 'Se aplicará al salir del modo familia/profesional.' : 'Modo bloqueado desactivado.'); })
           : h('p', { class: 'error', text: 'Configura antes un PIN (pestaña Roles y PIN); sin PIN cualquiera podría salir.' }),
-        h('p', { class: 'muted', text: 'Para impedir también salir de la app, usa la «Fijación de pantalla» de Android (Ajustes → Seguridad → Fijar aplicaciones).' })));
+        h('p', { class: 'muted', text: 'Para impedir también salir de la app, usa la «Fijación de pantalla» de Android (Ajustes → Seguridad → Fijar aplicaciones).' })),
+      shortcutsCard());
+  }
+  // Accesos directos en el escritorio de Android.
+  function shortcutsCard() {
+    const pin = (route, label) => h('button', { type: 'button', class: 'btn', text: '➕ ' + label, onclick: async () => {
+      try { const r = await plugin('ApkInstaller').pinShortcut({ route, label }); toast(r?.requested ? 'Android te pedirá confirmar dónde poner el icono «' + label + '».' : 'El escritorio no aceptó el acceso directo.', r?.requested ? 'ok' : 'warn'); }
+      catch (e) { toast(e?.message || 'No se pudo añadir el acceso directo.', 'error'); } } });
+    return h('div', { class: 'card stack' }, h('h2', { text: '📱 Accesos directos' }),
+      h('p', { text: 'Mantén pulsado el icono de PICTOMARU en la tablet: aparecen «Pedir ayuda» y «Comunicar», que abren directamente esa pantalla y se pueden arrastrar al escritorio.' }),
+      isNative() && hasPlugin('ApkInstaller')
+        ? h('div', { class: 'row' }, pin('help', 'Pedir ayuda'), pin('communicate', 'Comunicar'))
+        : h('p', { class: 'muted', text: 'Los botones para añadir el icono al escritorio solo funcionan en la app de Android.' }));
   }
   function ficha() {
     const c = store.data.card;

@@ -45,7 +45,7 @@ def box(html):
 
 def footer(c, doc):
     c.saveState(); c.setFont('Sans', 7.5); c.setFillColor(colors.HexColor('#666666'))
-    c.drawString(2 * cm, 1.25 * cm, 'PICTOMARU 1.16 · Gratis y de código abierto (GPL-3.0) · github.com/blazcamruben/pictomaru · Guía completa: docs/USO.md')
+    c.drawString(2 * cm, 1.25 * cm, 'PICTOMARU 1.17 · Gratis y de código abierto (GPL-3.0) · github.com/blazcamruben/pictomaru · Guía completa: docs/USO.md')
     c.drawString(2 * cm, 0.9 * cm, 'Pictogramas: Sergio Palao. Origen: ARASAAC (arasaac.org). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón.')
     c.restoreState()
 
@@ -73,14 +73,14 @@ familias = [
           '<b>Compartir como imagen</b> envía una categoría por WhatsApp.'),
         P('3. Organizar el día', 'h2'),
         P('<b>Agenda</b> con avisos «En 5 minutos…» para los cambios de actividad · <b>Rutinas</b> paso a paso (con vídeo si ayuda) · '
-          '<b>Cuenta atrás</b> para cumpleaños o excursiones · <b>Primero / después</b> y fichas.'),
+          '<b>Cuenta atrás</b> para cumpleaños o excursiones · <b>Listas</b> para tachar · <b>Cuentos</b> con pictogramas.'),
     ], shot('22-cuaderno.jpg', 6.9 * cm, 'Cuaderno: nota del cole y mensaje de casa')),
     P('4. Cuaderno casa‑cole («Hoy he…»)', 'h2'),
     P('Muestra con pictogramas lo que ha hecho en el día. El colegio escribe su <b>nota</b> y la familia, el <b>mensaje de casa</b>; '
       'con «Contar mi día» lo dice en voz alta. Funciona si la tablet va con el niño o la niña entre casa y el cole.'),
     P('5. Seguimiento', 'h2'),
     P('<b>Observaciones</b>, <b>Registro ABC</b> cuando hay conductas difíciles (qué pasó antes, qué hizo, qué pasó después) e <b>informes</b> en PDF '
-      'para el pediatra, la logopeda o el orientador. Si hay PIN de profesional o de profesor, los <b>objetivos</b> los gestionan ellos y la familia los ve.'),
+      'para el pediatra, la logopeda o el orientador; <b>Hábitos</b> (sueño, comidas, baño) y <b>Pasaporte de comunicación</b> para quien le conoce por primera vez. Si hay PIN de profesional o de profesor, los <b>objetivos</b> los gestionan ellos y la familia los ve.'),
     P('6. Copia de seguridad cada semana', 'h2'),
     P('Los datos <b>solo están en esta tablet</b>. La app avisa cada 7 días: <b>Ajustes → Copias</b> → guarda el archivo en Drive, el correo o un ordenador. '
       ),
@@ -97,7 +97,7 @@ profes = [
         P('<b>Panel de clase → Crear aula</b>: nombre y alumnos. Cada alumno es un <b>perfil</b> de la tablet; el profesor puede crear perfiles nuevos.'),
         P('2. El día a día', 'h2'),
         P('<b>Pasar lista</b> · <b>Asamblea</b> (día, tiempo, menú, resumen) con <b>Modo proyector</b> para la pizarra digital · '
-          '<b>Turnos</b> · <b>Semáforo de ruido</b> · <b>Normas</b> del aula con pictogramas.'),
+          '<b>Turnos</b> · <b>Semáforo de ruido</b> · <b>Normas</b> · <b>Texto a pictogramas</b> para explicarle algo al momento.'),
         P('3. Repartir material', 'h2'),
         P('<b>Repartir al aula</b> copia una rutina, historia social, actividad de agenda o categoría a todos los alumnos a la vez. '
           'Hay <b>9 plantillas de rutinas de clase</b> en Rutinas (llegar a clase, recreo, comedor, simulacro…).'),

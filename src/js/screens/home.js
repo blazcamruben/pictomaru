@@ -53,6 +53,8 @@ export function render(root) {
     tile('games', '🧩', 'Juegos', 'Memoria, parejas, orden', 'var(--purple)'),
     tile('timer', '⏳', 'Temporizador', 'Tiempo visual', 'var(--blue)'),
     tile('countdown', '🎉', 'Cuenta atrás', 'Cuántos días faltan', 'var(--red)'),
+    tile('tales', '📚', 'Cuentos', 'Leer con pictogramas', 'var(--purple)'),
+    tile('lists', '📝', 'Listas', 'La compra, tareas…', 'var(--green)'),
     tile('stories', '📖', 'Historias sociales', 'Saber qué va a pasar', 'var(--green)'),
     tile('practice', '🛒', 'Practicar', 'Situaciones reales', 'var(--orange)'),
     tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)'),
@@ -65,6 +67,8 @@ export function render(root) {
       tile('class', '🏫', 'Panel de clase', 'Crea aulas y sigue a tus alumnos', 'var(--green)'),
       tile('transfer', '📦', 'Pasar a otra tablet', 'Materiales y alumnos sin internet', 'var(--purple)'),
       tile('print', '🖨️', 'Imprimir tableros', 'PDF con pictogramas para plastificar', 'var(--orange)'),
+      tile('textpicto', '🧩', 'Texto a pictogramas', 'Escribe y enséñaselo con pictogramas', 'var(--blue)'),
+      tile('passport', '🪪', 'Pasaporte de comunicación', 'Una página para quien le conoce', 'var(--purple)'),
       tile('profiles', '👥', 'Perfiles', store.meta.profiles.length + ' en este dispositivo', 'var(--blue)'),
       tile('settings', '⚙️', 'Ajustes', 'Accesibilidad, voz, PIN y copias', 'var(--muted)')),
     !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : null);
