@@ -5,6 +5,7 @@ import { saveFile, isNative } from '../core/native.js';
 import { makePdf } from '../core/pdf.js';
 import { EMOTIONS, THERMO, GOAL_BANK } from '../data/defaults.js';
 import { requestRole } from '../main.js';
+import { pictoImage } from '../core/picto.js';
 import { abcTab, abcStats } from './abc.js';
 import { habitsTab, habitsStats } from './habits.js';
 
@@ -20,6 +21,7 @@ export function bankPicker(onPick) {
 export const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
 let tab = 'objetivos';
 
+let usageCat = '';
 export function render(root) {
   const d = store.data;
   const tabs = h('div', { class: 'seg no-print', role: 'tablist', 'aria-label': 'Secciones del panel' });
@@ -119,10 +121,37 @@ export function render(root) {
       h('p', { class: 'muted', text: usage.length + ' expresiones distintas usadas · ' + unused + ' de ' + boardTexts.length + ' pictogramas del tablero aún no se han usado' }),
       usage.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', { text: 'Más usado' }), h('th', { text: 'Veces' }))),
         h('tbody', {}, usage.slice(0, 20).map(([t, n]) => h('tr', {}, h('td', { text: t }), h('td', { text: String(n) }))))) : h('p', { class: 'empty', text: 'Aún no hay uso registrado.' })));
+    body.append(usageMap(d));
     body.append(h('div', { class: 'card' }, h('h2', { text: 'Últimos 30 días' }), h('table', { class: 'data' }, h('tbody', {},
       Object.keys(TYPES).map(t => h('tr', {}, h('td', { text: TYPES[t] }), h('td', { text: String(counts[t] || 0) })))))),
       h('div', { class: 'card' }, h('h2', { text: 'Registro reciente' }), d.activity.length ? h('table', { class: 'data' }, h('tbody', {}, d.activity.slice(0, 80).map(a => h('tr', {},
         h('td', { text: fmtDate(a.at) }), h('td', { text: TYPES[a.type] || a.type }), h('td', { text: a.detail + (a.ok === true ? ' ✓' : a.ok === false ? ' ✗' : '') }))))) : h('p', { class: 'empty', text: 'Sin actividad registrada.' })));
+  }
+  // Mapa de uso: el tablero tal cual, cada pictograma coloreado por las veces que se ha usado (un solo tono, de claro a oscuro).
+  function usageMap(d) {
+    const BANDS = [[0, 'Sin usar', 'u0'], [1, '1-2 veces', 'u1'], [3, '3-9 veces', 'u2'], [10, '10-29 veces', 'u3'], [30, '30 o más', 'u4']];
+    const band = n => [...BANDS].reverse().find(b => n >= b[0]);
+    const cats = d.board.filter(c => !c.hidden && c.items.some(i => !i.hidden));
+    const sel = h('select', { 'aria-label': 'Categoría del mapa' }, cats.map(c => h('option', { value: c.id, text: c.emoji + ' ' + c.name })));
+    sel.value = usageCat && cats.some(c => c.id === usageCat) ? usageCat : cats[0]?.id;
+    const grid = h('div', { class: 'usage-map' }), summary = h('p', { class: 'muted' }), tbl = h('details', {});
+    const drawMap = () => {
+      usageCat = sel.value;
+      const c = cats.find(x => x.id === sel.value); if (!c) return;
+      const items = c.items.filter(i => !i.hidden), n = i => d.usage[i.text || i.label] || 0;
+      grid.style.setProperty('--cols', Math.min(8, store.settings.columns || 5));
+      grid.replaceChildren(...items.map(i => { const v = n(i), b = band(v); return h('div', { class: 'usage-cell ' + b[2], role: 'img', 'aria-label': i.label + ': ' + (v === 1 ? '1 vez' : v + ' veces') },
+        h('span', { class: 'pimg-wrap' }, pictoImage(i)), h('span', { class: 'usage-label', text: i.label }), h('span', { class: 'usage-n', text: String(v) })); }));
+      const used = items.filter(i => n(i) > 0).length;
+      summary.textContent = used + ' de ' + items.length + ' pictogramas de «' + c.name + '» se han usado alguna vez (desde el principio).';
+      tbl.replaceChildren(h('summary', { text: 'Ver los datos en tabla' }), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', { text: 'Pictograma' }), h('th', { text: 'Veces' }))),
+        h('tbody', {}, [...items].sort((a, b) => n(b) - n(a)).map(i => h('tr', {}, h('td', { text: i.label }), h('td', { text: String(n(i)) }))))));
+    };
+    sel.addEventListener('change', drawMap); drawMap();
+    return h('section', { class: 'card stack', 'aria-label': 'Mapa de uso del tablero' }, h('h2', { text: '🗺️ Mapa de uso del tablero' }),
+      h('p', { class: 'muted', text: 'Cada pictograma, en su sitio del tablero, con más color cuanto más se usa. Ayuda a ver qué vocabulario falta modelar y qué está mal colocado.' }),
+      field('Categoría', sel), h('div', { class: 'usage-legend', 'aria-hidden': 'true' }, BANDS.map(b => h('span', { class: 'usage-key' }, h('span', { class: 'usage-swatch ' + b[2] }), b[1]))),
+      grid, summary, tbl);
   }
   // ---------- Evolución ----------
   function evolucion() {

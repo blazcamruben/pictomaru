@@ -18,6 +18,7 @@ const SCREENS = {
   agenda: { title: 'Agenda', load: () => import('./screens/agenda.js') },
   routines: { title: 'Rutinas', sub: { edit: 'edit-content' }, load: () => import('./screens/routines.js') },
   textpicto: { title: 'Texto a pictogramas', perm: 'edit-content', load: () => import('./screens/textpicto.js') },
+  calm: { title: 'Calma', load: () => import('./screens/calm.js') },
   tales: { title: 'Cuentos', load: () => import('./screens/tales.js') },
   lists: { title: 'Listas', load: () => import('./screens/lists.js') },
   passport: { title: 'Pasaporte de comunicación', perm: 'view-panel', load: () => import('./screens/passport.js') },

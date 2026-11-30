@@ -417,3 +417,31 @@ html.projector .step-text { font-size: 2.4rem; }
 .month-pics .pimg { width: 32px; height: 32px; }
 .month-title { margin: 0; }
 @media (max-width: 600px) { .month-cell { min-height: 56px; } .month-pics .pimg { width: 22px; height: 22px; } }
+
+/* Mapa de uso del vocabulario: un tono (verde azulado), de claro a oscuro; «sin usar» en blanco con borde discontinuo */
+.usage-map { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; }
+.usage-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; border: 2px solid transparent; color: #0b1f1e; }
+.usage-cell .pimg-wrap { width: 54px; height: 54px; display: block; }
+.usage-cell .pimg { width: 100%; height: 100%; display: grid; place-items: center; }
+.usage-cell .pemoji { font-size: 2.2rem; }
+.usage-label { font-size: .85rem; font-weight: 700; text-align: center; line-height: 1.1; }
+.usage-n { position: absolute; top: 3px; right: 6px; font-size: .8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.u0, .usage-swatch.u0 { background: #fff; border: 2px dashed #9aa5a4; }
+.u1, .usage-swatch.u1 { background: #dff3f1; }
+.u2, .usage-swatch.u2 { background: #a9dcd7; }
+.u3, .usage-swatch.u3 { background: #5fb8b0; }
+.u4, .usage-swatch.u4 { background: #0b5e5a; color: #fff; }
+.usage-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; }
+.usage-key { display: inline-flex; align-items: center; gap: 6px; }
+.usage-swatch { width: 18px; height: 18px; border-radius: 5px; display: inline-block; }
+@media (max-width: 600px) { .usage-map { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Rincón de calma */
+.calm-card { align-items: center; text-align: center; }
+.calm-text { font-size: 1.6rem; font-weight: 700; margin: 6px 0; }
+.calm-num { font-size: 9rem; font-weight: 800; line-height: 1; margin: 10px 0; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.calm-progress { width: min(100%, 520px); }
+.balloon { font-size: 7rem; line-height: 1; transform: scale(.7); transition: transform var(--dur, 4s) ease-in-out; margin: 64px 0 48px; }
+.balloon.grow { transform: scale(1.6); }
+.balloon.shrink { transform: scale(.7); }
+.reduce-motion .balloon, html.reduce-motion .balloon { transition: none; transform: none; }

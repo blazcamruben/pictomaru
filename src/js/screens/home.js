@@ -53,6 +53,7 @@ export function render(root) {
     tile('games', '🧩', 'Juegos', 'Memoria, parejas, orden', 'var(--purple)'),
     tile('timer', '⏳', 'Temporizador', 'Tiempo visual', 'var(--blue)'),
     tile('countdown', '🎉', 'Cuenta atrás', 'Cuántos días faltan', 'var(--red)'),
+    tile('calm', '🧘', 'Calma', 'Respirar, contar, sonidos', 'var(--blue)'),
     tile('tales', '📚', 'Cuentos', 'Leer con pictogramas', 'var(--purple)'),
     tile('lists', '📝', 'Listas', 'La compra, tareas…', 'var(--green)'),
     tile('stories', '📖', 'Historias sociales', 'Saber qué va a pasar', 'var(--green)'),

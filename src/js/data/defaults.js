@@ -360,3 +360,11 @@ export function defaultLists() {
     { id: 'lista-cuarto', name: 'Recoger mi cuarto', emoji: '🧸', items: [it('lr-juguetes', 'Juguetes a la caja', '🧸', 'recoger los juguetes'), it('lr-ropa', 'Ropa al cesto', '👕', 'ropa sucia'), it('lr-libros', 'Libros a la estantería', '📚', 'libro'), it('lr-cama', 'Hacer la cama', '🛏️', 'hacer la cama')] }
   ];
 }
+
+// «Lo que me calma» (rincón de calma), editable por la familia.
+export function defaultCalm() {
+  const it = (id, label, emoji, kw, text) => ({ id, label, text, emoji, kw, img: '' });
+  return [it('calma-abrazo', 'Abrazo', '🤗', 'abrazo', 'Quiero un abrazo'), it('calma-auriculares', 'Auriculares', '🎧', 'auriculares', 'Quiero mis auriculares'),
+    it('calma-tranquilo', 'Sitio tranquilo', '🛋️', 'tranquilo', 'Necesito un sitio tranquilo'), it('calma-agua', 'Beber agua', '💧', 'agua', 'Quiero beber agua'),
+    it('calma-peluche', 'Peluche', '🧸', 'peluche', 'Quiero mi peluche'), it('calma-solo', 'Estar solo', '🚪', 'solo', 'Necesito estar solo un rato')];
+}

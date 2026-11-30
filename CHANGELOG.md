@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.19.0 (30/11/2026)
+- **🧘 Rincón de calma**: respirar con un globo (con voz), contar despacio, sonidos suaves generados sin internet (lluvia, mar, ruido suave) y «lo que me calma» con pictogramas que elige la familia.
+- **🗺️ Mapa de uso del vocabulario** en Seguimiento → Actividad: el tablero coloreado según cuánto se usa cada pictograma, con número y tabla de datos.
+
 ## 1.18.0 (30/11/2026)
 - **📥 📤 Tableros en formato abierto OBF/OBZ** (Open Board Format), el que usan otras apps de comunicación: exportar una categoría o todo el tablero (con textos, colores Fitzgerald e imágenes) e importar tableros de otras apps como categorías nuevas. Sin conexión.
 - **🗳️ Votación del aula** en la Asamblea: 2 a 4 opciones con pictograma, votos por turnos o libres, resultado en voz alta y en barras.

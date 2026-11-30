@@ -3,7 +3,7 @@
 // Si no hay red, no falla: la app usa emojis como alternativa y se puede descargar después desde la app.
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defaultBoard, defaultRoutines, defaultAgenda, EMOTIONS, themedBoards, classRoutines, defaultTales, defaultLists } from '../src/js/data/defaults.js';
+import { defaultBoard, defaultRoutines, defaultAgenda, EMOTIONS, themedBoards, classRoutines, defaultTales, defaultLists, defaultCalm } from '../src/js/data/defaults.js';
 import { slug } from '../src/js/data/defaults.js';
 const dest = process.argv[2] || 'www/assets/arasaac';
 const kws = new Set();
@@ -12,6 +12,7 @@ for (const r of defaultRoutines()) for (const s of r.steps) if (s.kw) kws.add(s.
 for (const a of defaultAgenda()) if (a.kw) kws.add(a.kw);
 for (const e of EMOTIONS) kws.add(e.kw);
 for (const t of defaultTales()) for (const x of [t, ...t.pages]) if (x.kw) kws.add(x.kw);
+for (const i of defaultCalm()) kws.add(i.kw);
 for (const l of defaultLists()) for (const i of l.items) kws.add(i.kw);
 for (const c of themedBoards()) for (const i of c.items) kws.add(i.kw);
 for (const r of classRoutines()) for (const s of r.steps) if (s.kw) kws.add(s.kw);

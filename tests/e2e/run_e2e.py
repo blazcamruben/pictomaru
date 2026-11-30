@@ -1482,6 +1482,46 @@ async def main():
             return cells == nd and 'Excursión' in lab and 'solo este día' in detail and title != title2, f'"{title}" con {cells} días; día 15: "{lab}"; siguiente: "{title2}"'
         await step('Agenda: vista de mes con días especiales y detalle del día', t_month())
 
+        async def t_calm():
+            await go(page, 'calm'); await page.wait_for_timeout(200)
+            await page.get_by_role('button', name='▶ Empezar').click(); await page.wait_for_timeout(300)
+            l1 = await page.locator('.calm-text').inner_text(); s1 = await page.evaluate('__spoken.slice(-1)[0]')
+            grow = await page.locator('.balloon.grow').count()
+            await page.wait_for_timeout(4200)
+            l2 = await page.locator('.calm-text').inner_text(); s2 = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '77-calma-respirar')
+            await page.get_by_role('button', name='⏹ Parar').click()
+            await page.get_by_role('tab', name='🔢 Contar').click(); await page.get_by_role('button', name='1 → 10').click(); await page.wait_for_timeout(1900)
+            nums = await page.evaluate('__spoken.slice(-2)')
+            await page.get_by_role('button', name='⏹ Parar').click()
+            await page.get_by_role('tab', name='🌊 Sonidos').click(); await page.get_by_role('button', name='Mar').click(); await page.wait_for_timeout(600)
+            pressed = await page.get_by_role('button', name='Mar').get_attribute('aria-pressed')
+            state = await page.evaluate("import('./js/core/audio.js').then(m => m.audioState())")
+            await page.get_by_role('button', name='Mar').click()
+            await page.get_by_role('tab', name='🧸 Lo que me calma').click(); await page.wait_for_timeout(200)
+            n = await page.locator('.calm-card .choice-grid .picto').count()
+            await page.get_by_role('button', name='Auriculares').click(); await page.wait_for_timeout(150)
+            s3 = await page.evaluate('__spoken.slice(-1)[0]')
+            await go(page, 'home')
+            return l1.startswith('Coge aire') and s1 == 'Coge aire' and grow == 1 and l2 == 'Suelta el aire… (1 de 5)' and l1 == 'Coge aire… (1 de 5)' and s2 == 'Suelta' and nums == ['1', '2'] and pressed == 'true' and state == 'running' and n == 6 and s3 == 'Quiero mis auriculares', \
+                f'"{l1}" → "{l2}"; contar={nums}; sonido mar={pressed} (audio {state}); {n} estrategias, voz="{s3}"'
+        await step('Rincón de calma: respirar, contar, sonidos y lo que me calma', t_calm())
+
+        async def t_usage_map():
+            await page.evaluate(STORE % "const b=store.data.board.find(c=>c.id==='basico').items; store.data.usage[b[0].text||b[0].label]=12; store.data.usage[b[1].text||b[1].label]=2; store.save();")
+            await go(page, 'home'); await go(page, 'panel'); await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='📊 Actividad').click(); await page.wait_for_timeout(300)
+            sec = page.locator('section[aria-label="Mapa de uso del tablero"]')
+            await sec.get_by_label('Categoría del mapa').select_option(label='⭐ Básico'); await page.wait_for_timeout(200)
+            cells = await sec.locator('.usage-cell').count(); used = await sec.locator('.usage-cell:not(.u0)').count()
+            q = await sec.locator('.usage-cell').evaluate_all('els => els.filter(e => !e.classList.contains("u0")).map(e => e.getAttribute("aria-label"))')
+            summary = await sec.locator('p.muted').last.inner_text()
+            await sec.locator('summary').click(); rows = await sec.locator('table tbody tr').count()
+            await sec.scroll_into_view_if_needed(); await shot(page, '78-mapa-uso')
+            c0 = await sec.locator('.usage-cell').nth(0).get_attribute('class'); c1 = await sec.locator('.usage-cell').nth(1).get_attribute('class')
+            return cells > 5 and used >= 2 and 'u3' in c0 and 'u1' in c1 and rows == cells and f'{used} de {cells}' in summary, f'{cells} pictogramas, usados {used}: {q[:3]}; "{summary}"'
+        await step('Mapa de uso: el tablero coloreado por uso, con tabla de datos', t_usage_map())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()
