@@ -64,7 +64,7 @@ export const speech = {
     text = String(text || '').trim();
     if (!text) return;
     this.stop();
-    document.dispatchEvent(new CustomEvent('pictomaru:spoken', { detail: { text } }));
+    document.dispatchEvent(new CustomEvent('pictomaru:spoken', { detail: { text, lang: s.lang || 'es' } }));
     // Voces incluidas en la app: la natural (IA, Piper) y, como último recurso, la robótica (eSpeak).
     const natural = async () => {
       if (!['es', 'gl'].includes(s.lang || 'es') || !(await piperAvailable())) return false;

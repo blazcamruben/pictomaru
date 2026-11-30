@@ -7,6 +7,8 @@ Todo funciona en el propio dispositivo, sin cuentas ni servidores. Los datos de 
 
 **📲 Descargar la app (Android 6 o superior):** https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk — siempre la última versión.
 
+Versión **ligera** (unos 60 MB menos, sin la voz natural; usa la voz de la tablet o la voz incluida eSpeak): https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU-ligera.apk
+
 ## Descargar la APK
 
 | Qué | Dónde |

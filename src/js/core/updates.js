@@ -5,6 +5,13 @@
 import { APP_VERSION, store } from './store.js';
 import { isNative, plugin, hasPlugin } from './native.js';
 export const REPO = 'blazcamruben/pictomaru';
+// Versión ligera (sin voz natural): la compilación añade build.json con {"lite": true}; así se actualiza a la ligera.
+export const buildInfo = { lite: false, loaded: false };
+export async function loadBuildInfo() {
+  if (buildInfo.loaded) return buildInfo;
+  try { const r = await fetch('build.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); buildInfo.lite = j?.lite === true; } } catch { /* versión completa */ }
+  buildInfo.loaded = true; return buildInfo;
+}
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 
 export async function checkUpdate() {
@@ -16,7 +23,9 @@ export async function checkUpdate() {
   const rel = await r.json();
   const version = String(rel.tag_name || '').replace(/^v/, '');
   if (!/^\d+\.\d+\.\d+$/.test(version)) return { status: 'error' };
-  const apk = (rel.assets || []).find(a => /instalable\.apk$/.test(a.name));
+  await loadBuildInfo();
+  const assets = rel.assets || [];
+  const apk = (buildInfo.lite && assets.find(a => /-ligera\.apk$/.test(a.name))) || assets.find(a => /instalable\.apk$/.test(a.name));
   return { status: newer(version, APP_VERSION) ? 'available' : 'current', version, url: apk?.browser_download_url || rel.html_url, page: rel.html_url, notes: String(rel.body || '').slice(0, 400) };
 }
 // Abre la descarga en el navegador del sistema (Android pide confirmar la instalación).

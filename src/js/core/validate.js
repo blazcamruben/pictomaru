@@ -29,7 +29,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es' };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false };
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -44,14 +44,16 @@ export function normSettings(s = {}) {
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
     locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
     lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(s.lang) ? s.lang : 'es',
-    fitzgerald: bool(s.fitzgerald, true), langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
+    fitzgerald: bool(s.fitzgerald, true), showSigns: bool(s.showSigns), langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
     coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
   };
 }
 // Contenido repartido a un aula: guarda el id de origen para actualizarlo si se vuelve a repartir.
 const shared = v => (idOk(v) ? v : '');
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
-  img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0 });
+  img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0,
+  // Idioma propio del pictograma (p. ej. inglés del cole en un perfil en castellano); vacío = el del perfil.
+  lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(it?.lang) ? it.lang : '', sign: ref(it?.sign) });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
   return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => {

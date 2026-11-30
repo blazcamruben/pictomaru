@@ -2,13 +2,14 @@ import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtD
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { speech } from '../core/speech.js';
-import { saveFile, isNative, notifications, plugin, hasPlugin } from '../core/native.js';
+import { saveFile, isNative, notifications, plugin, hasPlugin, shareText } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
 import { LANGS, translateCore } from '../data/languages.js';
 import { espeakAvailable } from '../core/espeak.js';
 import { piperSpeakers, piperAvailable } from '../core/piper.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
-import { checkUpdate, installUpdate } from '../core/updates.js';
+import { checkUpdate, installUpdate, buildInfo } from '../core/updates.js';
+import { startTour } from '../core/guide.js';
 import { vault } from '../core/vault.js';
 import { MODULES } from '../core/validate.js';
 import { POS, SUPPORT_PRESETS } from '../data/defaults.js';
@@ -120,7 +121,8 @@ export function render(root, [initialTab]) {
         toggle('Barra núcleo fija en todas las categorías', s.coreBar, v => set('coreBar', v)),
         toggle('Colores por tipo de palabra (Fitzgerald)', s.fitzgerald, v => set('fitzgerald', v)),
         h('div', { class: 'fz-legend', 'aria-label': 'Leyenda de colores' }, Object.values(POS).map(p => h('span', {}, h('i', { style: { background: p.color } }), p.label))),
-        toggle('Conjugar verbos tras «yo», «tú»… (yo + querer → yo quiero)', s.conjugate, v => set('conjugate', v))),
+        toggle('Conjugar verbos tras «yo», «tú»… (yo + querer → yo quiero)', s.conjugate, v => set('conjugate', v)),
+        toggle('🤟 Mostrar signos: al tocar un pictograma con signo grabado, se ve el vídeo o la foto del signo', s.showSigns, v => set('showSigns', v))),
       timeBoards());
   }
   // Tablero según la hora: al abrir Comunicar en esa franja se muestra esa categoría.
@@ -310,6 +312,18 @@ export function render(root, [initialTab]) {
         private: 'No se puede comprobar automáticamente porque las versiones del proyecto no son públicas. Descarga la nueva APK desde GitHub Releases.', error: 'No se pudo comprobar ahora. Inténtalo más tarde.' })[r.status];
     } });
     const autoT = toggle('Buscar actualizaciones al abrir la app y ofrecer instalarlas', store.meta.updateCheck !== false, v => { store.meta.updateCheck = v; store.saveMeta(); });
+    // Opinión: se prepara un texto con datos técnicos (sin datos personales) para enviarlo como quieras o publicarlo en GitHub.
+    const info = () => 'PICTOMARU ' + APP_VERSION + (buildInfo.lite ? ' (ligera)' : '') + ' · ' + (isNative() ? 'Android' : 'navegador') + ' · pantalla ' + screen.width + '×' + screen.height + ' · voz: ' + speech.engine + ' · ' + navigator.userAgent.replace(/\s+/g, ' ').slice(0, 160);
+    const opinion = h('textarea', { rows: 3, maxlength: 1500, 'aria-label': '¿Qué mejorarías?', placeholder: 'Qué te ha gustado, qué falla o qué echarías en falta. No escribas datos personales del niño o la niña.' });
+    const msg = () => '¿Qué mejorarías en PICTOMARU?\n\n' + (opinion.value.trim() || '(escribe aquí tu opinión)') + '\n\n— Datos técnicos (sin datos personales): ' + info();
+    body.append(h('div', { class: 'card stack' }, h('h2', { text: '💬 ¿Qué mejorarías?' }),
+      h('p', { class: 'muted', text: 'Tu opinión ayuda a mejorar la app. Se añade la versión, el tipo de dispositivo y la voz, nada más. La app no envía nada por sí sola: tú eliges cómo mandarlo.' }), opinion,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn primary', text: '📤 Enviar (WhatsApp, correo…)', onclick: async () => { try { if (!(await shareText(msg()))) { await navigator.clipboard?.writeText(msg()); toast('Copiado: pégalo donde quieras.'); } } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo compartir.', 'error'); } } }),
+        h('a', { class: 'btn', target: '_blank', rel: 'noopener', text: '🐙 Abrir en GitHub', href: '#', onclick: e => { e.currentTarget.href = 'https://github.com/blazcamruben/pictomaru/issues/new?title=' + encodeURIComponent('Opinión: ' + (opinion.value.trim().slice(0, 60) || 'sugerencia')) + '&body=' + encodeURIComponent(msg()); } })),
+      h('p', { class: 'muted', text: 'GitHub necesita una cuenta gratuita y lo que escribas allí es público.' })),
+      h('div', { class: 'card stack' }, h('h2', { text: '🧭 Visita guiada' }), h('p', { class: 'muted', text: 'Un recorrido corto por las partes principales para familias y profesionales.' }),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '▶ Repetir la visita guiada', onclick: () => { location.hash = '#/home'; setTimeout(() => startTour(true), 500); } }))));
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Actualizaciones' }),
       h('p', { class: 'muted', text: 'Versión instalada: ' + APP_VERSION + '. Al abrir la app se busca si hay versión nueva. Si la hay, PICTOMARU la descarga y Android te pide confirmar la instalación (Android no deja que una app se instale sin preguntar). Los datos se conservan.' }),
       h('div', { class: 'row' }, upBtn), upMsg, autoT));

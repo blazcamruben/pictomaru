@@ -1,6 +1,7 @@
 import { store, APP_VERSION } from './core/store.js';
 import { auth, ROLES } from './core/auth.js';
 import { t, setLang } from './core/i18n.js';
+import { startTour, tourDone } from './core/guide.js';
 import { h, $, toast, modal } from './core/ui.js';
 import { loadBundled } from './core/arasaac.js';
 import { speech } from './core/speech.js';
@@ -235,6 +236,9 @@ async function boot() {
     const { name, params } = parseHash(), def = SCREENS[name], perm = def.perm || def.sub?.[params[0]];
     if (perm && !auth.can(perm) && !pendingRole) go('home');
     else if (isLocked() && !LOCKED_ALLOWED.includes(name)) go('communicate');
+    else if (name === 'home' || name === '') route();   // el buscador de acciones solo se ve en modo familia/profesional
+    // Primera vez como familia o profesional en esta tablet: visita guiada.
+    if (auth.role !== 'usuario' && !tourDone()) setTimeout(() => { if (auth.role !== 'usuario' && !document.querySelector('dialog[open]')) startTour(); }, 700);
   });
   setInterval(() => auth.role, 30000); // comprueba la inactividad aunque no se toque la pantalla
   // Con los datos protegidos, si la app pasa más de 15 minutos en segundo plano se vuelve a pedir la contraseña.
@@ -281,6 +285,7 @@ async function boot() {
   };
   installAudioUnlock();
   installShortcuts();
+  import('./core/updates.js').then(m => m.loadBuildInfo()).catch(() => {});
   autoCheck(offerUpdate).catch(() => {});
   setTimeout(() => speech.warmup(store.settings).catch(() => {}), 2500);
   if (isNative() && hasPlugin('App')) plugin('App').addListener('resume', () => autoCheck(offerUpdate, { minGapMs: 3600e3 }).catch(() => {}));
