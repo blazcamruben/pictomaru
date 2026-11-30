@@ -310,3 +310,52 @@ html.projector .picto .plabel { font-size: 1.6rem; }
 html.projector h1 { font-size: 2.6rem; }
 html.projector .card h2 { font-size: 2.2rem !important; }
 html.projector .step-text { font-size: 2.4rem; }
+
+/* Vídeo de un paso de rutina */
+.step-video { width: min(100%, 560px); max-height: 50vh; border-radius: 16px; background: #000; display: block; margin: 0 auto; }
+.video-add { position: relative; }
+.video-add > summary { list-style: none; }
+.video-add > summary::-webkit-details-marker { display: none; }
+.video-add[open] > .stack { position: absolute; right: 0; z-index: 5; background: var(--surface, #fff); padding: 8px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); min-width: 200px; }
+
+/* Aviso de transición */
+.transition-box { text-align: center; }
+.transition-picto { width: min(60vw, 260px); margin: 0 auto; }
+.transition-clock { font-size: 3rem; font-weight: 800; margin: 8px 0; font-variant-numeric: tabular-nums; }
+
+/* Cuenta atrás */
+.countdown-picto { width: 120px; height: 120px; border: 0; background: none; padding: 0; cursor: pointer; flex: none; border-radius: 16px; }
+.countdown-num { font-size: 3.4rem; font-weight: 800; line-height: 1; margin: 0; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.beads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.bead { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--brand); background: var(--surface); position: relative; }
+.bead.done { background: var(--surface-2); border-color: var(--muted); }
+.bead.done::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; color: var(--muted); }
+.time-board input[type=time] { width: auto; } .time-board select { flex: 1; min-width: 160px; }
+
+/* Juego Clasificar */
+.sort-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 120px; margin: 10px 0 16px; }
+.sort-tray .picto { width: 110px; touch-action: none; }
+.sort-tray .picto.selected { outline: 5px solid var(--brand); outline-offset: 2px; }
+.sort-bins { display: grid; grid-template-columns: repeat(var(--bins), minmax(0, 1fr)); gap: 12px; }
+.sort-bin { min-height: 170px; border: 4px dashed var(--line); border-radius: 18px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; font: inherit; color: inherit; cursor: pointer; }
+.sort-bin-title { font-weight: 800; font-size: 1.15rem; }
+.sort-bin-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sort-done { width: 56px; height: 56px; display: block; }
+.sort-bin.hint { border-color: var(--brand); border-style: solid; outline: 4px solid var(--green); animation: hint-pulse .8s ease-in-out infinite alternate; }
+.sort-bin.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.missing-gap { border-style: dashed !important; display: grid; place-items: center; font-size: 3rem; }
+@media (max-width: 600px) { .sort-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sort-tray .picto.selected { z-index: 3; position: relative; }
+
+/* Registro ABC */
+.abc-step { border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.abc-step legend { font-weight: 800; padding: 0 6px; }
+.abc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.abc-chip { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.abc-chip[aria-pressed="true"] { background: var(--brand-ink); border-color: var(--brand-ink); color: var(--surface); font-weight: 700; }
+.abc-line { margin: 2px 0; }
+.transition-picto .pimg { width: 100%; height: auto; aspect-ratio: 1; display: grid; place-items: center; }
+.transition-picto .pemoji { font-size: 9rem; line-height: 1; }
+.countdown-picto .pimg { width: 100%; height: 100%; display: grid; place-items: center; }
+.countdown-picto .pemoji { font-size: 5.5rem; }

@@ -109,7 +109,29 @@ export function render(root, [initialTab]) {
         toggle('Barra núcleo fija en todas las categorías', s.coreBar, v => set('coreBar', v)),
         toggle('Colores por tipo de palabra (Fitzgerald)', s.fitzgerald, v => set('fitzgerald', v)),
         h('div', { class: 'fz-legend', 'aria-label': 'Leyenda de colores' }, Object.values(POS).map(p => h('span', {}, h('i', { style: { background: p.color } }), p.label))),
-        toggle('Conjugar verbos tras «yo», «tú»… (yo + querer → yo quiero)', s.conjugate, v => set('conjugate', v))));
+        toggle('Conjugar verbos tras «yo», «tú»… (yo + querer → yo quiero)', s.conjugate, v => set('conjugate', v))),
+      timeBoards());
+  }
+  // Tablero según la hora: al abrir Comunicar en esa franja se muestra esa categoría.
+  function timeBoards() {
+    const d = store.data, box = h('div', { class: 'stack' });
+    const cats = d.board.filter(c => !c.hidden);
+    const drawTB = () => {
+      box.replaceChildren(...d.timeBoards.map((r, i) => {
+        const from = h('input', { type: 'time', value: r.from, 'aria-label': 'Desde (franja ' + (i + 1) + ')', onchange: e => { r.from = e.target.value || r.from; store.save(); } });
+        const to = h('input', { type: 'time', value: r.to, 'aria-label': 'Hasta (franja ' + (i + 1) + ')', onchange: e => { r.to = e.target.value || r.to; store.save(); } });
+        const cat = select(cats.map(c => [c.id, c.emoji + ' ' + c.name]), r.cat, { 'aria-label': 'Categoría (franja ' + (i + 1) + ')', onchange: e => { r.cat = e.target.value; store.save(); } });
+        return h('div', { class: 'row time-board' }, h('span', { text: 'De' }), from, h('span', { text: 'a' }), to, cat,
+          h('button', { type: 'button', class: 'btn small danger', 'aria-label': 'Quitar franja ' + (i + 1), text: '✕', onclick: () => { d.timeBoards.splice(i, 1); store.save(); drawTB(); } }));
+      }));
+      if (!d.timeBoards.length) box.append(h('p', { class: 'muted', text: 'No hay franjas. Comunicar se abre en la última categoría usada.' }));
+    };
+    drawTB();
+    return h('div', { class: 'card stack' }, h('h2', { text: '🕒 Tablero según la hora' }),
+      h('p', { class: 'muted', text: 'Al abrir Comunicar dentro de una franja se muestra su categoría (por ejemplo, Comida de 13:00 a 14:30). Si la persona cambia de categoría, se respeta hasta la franja siguiente.' }),
+      box, h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '➕ Añadir franja', onclick: () => {
+        if (d.timeBoards.length >= 12) return toast('Máximo de 12 franjas.', 'warn');
+        d.timeBoards.push({ from: '13:00', to: '14:30', cat: (cats.find(c => /comid/i.test(c.name)) || cats[0])?.id || '' }); store.save(); drawTB(); } })));
   }
   function roles() {
     const box = h('div', { class: 'card stack' }, h('h2', { text: 'Roles' }),
@@ -202,7 +224,7 @@ export function render(root, [initialTab]) {
           h('button', { type: 'button', class: 'btn', text: '👤 Solo ' + store.profile.name, onclick: () => doExport([store.meta.active], 'pictomaru-' + store.profile.name.replace(/[^\w-]+/g, '_') + '-' + stamp()) })),
         isNative() ? h('p', { class: 'muted', text: 'En Android se abrirá «Compartir»: elige Drive, Archivos o la app donde quieras guardarla.' }) : null),
       h('div', { class: 'card stack' }, h('h2', { text: 'Importar copia' }),
-        h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 60 MB) y cada imagen y audio antes de guardar nada.' }),
+        h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 200 MB) y cada imagen, audio y vídeo antes de guardar nada.' }),
         h('div', { class: 'row' }, h('label', { class: 'btn', for: 'imp-file', text: '📂 Elegir archivo de copia' }), file, h('a', { class: 'btn', href: '#/transfer', text: '📦 Pasar materiales o alumnos a otra tablet' }))),
       h('div', { class: 'card stack' }, h('h2', { text: '🔐 Proteger los datos de este dispositivo' }),
         h('p', { text: store.meta.vault ? 'Activado: todos los perfiles, fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
@@ -233,7 +255,7 @@ export function render(root, [initialTab]) {
   }
   function secciones() {
     const names = { communicate: '💬 Comunicar', help: '🆘 Pedir ayuda', agenda: '📅 Agenda', routines: '🪜 Rutinas', emotions: '😊 Emociones', games: '🧩 Juegos',
-      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación', diary: '📒 Cuaderno (Hoy he…)' };
+      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación', diary: '📒 Cuaderno (Hoy he…)', countdown: '🎉 Cuenta atrás' };
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Secciones visibles para ' + store.profile.name }),
       h('p', { class: 'muted', text: 'Oculta lo que no necesite para simplificar el inicio. Familia y profesionales siguen viendo todo.' }),
       h('div', { class: 'grid-2' }, MODULES.map(id => toggle(names[id], !s.hiddenModules.includes(id), v => set('hiddenModules', v ? s.hiddenModules.filter(m => m !== id) : [...s.hiddenModules, id]))))),

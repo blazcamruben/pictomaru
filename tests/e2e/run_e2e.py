@@ -1179,6 +1179,145 @@ async def main():
             return 'Talk' in tile and title == 'Talk' and 'Speak' in speak and 'Ajustes' in adult and 'Comunicar' in back, f'inglés: {tile!r}, título={title!r}, botón={speak!r}, adultos={adult!r}; vuelta al castellano={back!r}'
         await step('Idioma: la parte del niño cambia de idioma y la de adultos sigue en castellano', t_i18n())
 
+        STORE = "import('./js/core/store.js').then(({store})=>{%s})"
+        async def t_countdown():
+            await page.evaluate(STORE % """const k=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+              store.data.events=[{id:'ev-cumple',title:'Cumpleaños',emoji:'🎂',kw:'cumpleaños',img:'',date:k(3),createdAt:k(-2)}]; store.save();""")
+            await go(page, 'agenda'); await go(page, 'home')
+            home = await page.locator('a.next-up[href="#/countdown"]').inner_text()
+            await go(page, 'countdown')
+            num = await page.locator('.countdown-num').first.inner_text()
+            beads = await page.locator('.bead').count(); crossed = await page.locator('.bead.done').count()
+            await page.locator('.countdown-picto').first.click(); await page.wait_for_timeout(200)
+            spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '64-cuenta-atras')
+            return 'Faltan 3 días para Cumpleaños' in home and num == '3' and beads == 5 and crossed == 2 and spoken == 'Faltan 3 días para Cumpleaños', f'inicio="{home.strip()}", número={num}, bolitas={beads} (tachadas {crossed}), voz="{spoken}"'
+        await step('Cuenta atrás: días que faltan, bolitas tachadas, voz y aviso en el inicio', t_countdown())
+
+        async def t_time_board():
+            cat = await page.evaluate(STORE % """const c=store.data.board.filter(c=>!c.hidden&&!c.core)[2]; store.data.timeBoards=[{from:'00:00',to:'23:59',cat:c.id}]; store.save(); return c.name;""")
+            await go(page, 'home'); await go(page, 'communicate')
+            sel = await page.locator('[role=tab][aria-selected=true]').first.inner_text()
+            await page.get_by_role('tab', name='Básico').click()
+            await go(page, 'home'); await go(page, 'communicate')
+            kept = await page.locator('[role=tab][aria-selected=true]').first.inner_text()
+            await page.evaluate(STORE % "store.data.timeBoards=[]; store.save();")
+            return cat in sel and 'Básico' in kept, f'franja → "{sel.strip()}" (esperada {cat}); tras elegir otra categoría se respeta: "{kept.strip()}"'
+        await step('Tablero según la hora: abre la categoría de la franja y respeta la elección', t_time_board())
+
+        async def t_sort():
+            await go(page, 'games/sort'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            total = await page.locator('.sort-tray .picto').count()
+            bins = page.locator('.sort-bin')
+            # Primera pieza arrastrando con el ratón (eventos de puntero), el resto tocando pieza y caja.
+            dragged = False
+            p0 = page.locator('.sort-tray .picto').first; b0 = await p0.bounding_box()
+            for k in range(await bins.count()):
+                bb = await bins.nth(k).bounding_box()
+                await page.mouse.move(b0['x'] + b0['width'] / 2, b0['y'] + b0['height'] / 2); await page.mouse.down()
+                await page.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2, steps=6); await page.mouse.up(); await page.wait_for_timeout(150)
+                if await page.locator('.sort-tray .picto').count() < total: dragged = True; break
+                p0 = page.locator('.sort-tray .picto').first; b0 = await p0.bounding_box()
+            for _ in range(40):
+                left = await page.locator('.sort-tray .picto').count()
+                if not left: break
+                await page.locator('.sort-tray .picto').first.click()
+                for k in range(await bins.count()):
+                    await bins.nth(k).click(); await page.wait_for_timeout(120)
+                    if await page.locator('.sort-tray .picto').count() < left: break
+            placed = await page.locator('.sort-done').count(); fb = await page.locator('.feedback').last.inner_text()
+            await shot(page, '65-clasificar')
+            return total >= 4 and placed == total and dragged and ('clasificado' in fb or 'Terminado' in fb), f'{placed}/{total} colocados, arrastre={dragged}, "{fb}"'
+        await step('Juego Clasificar: arrastrar o tocar pieza y caja hasta colocarlo todo', t_sort())
+
+        async def t_missing():
+            await go(page, 'games/missing'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            shown = await page.locator('.missing-row .picto').evaluate_all('els => els.map(e => e.getAttribute("aria-label"))')
+            await page.get_by_role('button', name='✓ Ya me acuerdo').click(); await page.wait_for_timeout(200)
+            visible = await page.locator('.missing-row .picto[role=img]').evaluate_all('els => els.map(e => e.getAttribute("aria-label"))')
+            gone = [x for x in shown if x not in visible]
+            gap = await page.locator('.missing-gap').count()
+            await page.locator('.choice-grid:not(.missing-row) button.picto', has=page.locator(f'xpath=self::*[@aria-label="{gone[0]}"]')).first.click() if gone else None
+            fb = await page.locator('.feedback').last.inner_text()
+            return len(shown) == 3 and len(gone) == 1 and gap == 1 and fb.startswith('¡Sí! Faltaba ' + gone[0]), f'vistos={shown}, faltaba={gone}, "{fb}"'
+        await step('Juego ¿Qué falta?: se tapan, falta uno y se encuentra', t_missing())
+
+        async def t_abc():
+            await go(page, 'panel'); await unlock_family_no_pin(page)
+            await page.get_by_role('tab', name='🧭 Registro ABC').click()
+            await page.get_by_role('button', name='Cambio de actividad').click()
+            await page.get_by_role('button', name='Ruido o mucha gente').click()
+            await page.locator('fieldset.abc-step textarea').fill('Tira el material al suelo y grita')
+            await page.get_by_role('radio', name='4').click()
+            await page.get_by_role('button', name='Se le ayuda con pictogramas').click()
+            await page.get_by_role('button', name='Guardar registro').click(); await page.wait_for_timeout(300)
+            summary = await page.locator('.card', has_text='Últimos 30 días').first.inner_text()
+            item = await page.locator('ul.list li').first.inner_text()
+            charts = await page.locator('section.card svg').count()
+            await shot(page, '66-registro-abc')
+            await page.get_by_role('tab', name='🖨️ Informe').click(); await page.wait_for_timeout(200)
+            rep = await page.locator('#report-preview').inner_text()
+            return '1 registro' in summary and 'intensidad media 4.0' in summary and 'Cambio de actividad; Ruido o mucha gente' in item and 'Se le ayuda con pictogramas' in item and charts >= 3 and 'Registro ABC de conducta' in rep and 'Antecedentes más frecuentes: Cambio de actividad (1)' in rep, \
+                f'resumen="{summary.splitlines()[1]}", gráficas={charts}, informe con ABC={"Registro ABC de conducta" in rep}'
+        await step('Registro ABC: guardar, resumen con gráficas y apartado en el informe', t_abc())
+
+        async def t_themed_share():
+            await go(page, 'communicate'); await page.get_by_role('button', name='✏️ Editar tablero').click(); await unlock_family_no_pin(page)
+            await page.get_by_role('button', name='📚 Tableros temáticos').click()
+            n = await page.locator('dialog .list-item').count()
+            await page.get_by_role('button', name='Añadir En el dentista').click()
+            await page.locator('dialog').get_by_role('button', name='Cerrar').click(); await page.wait_for_timeout(300)
+            tab = await page.locator('[role=tab][aria-selected=true]').first.inner_text()
+            words = await page.locator('#board .picto').count()
+            async with page.expect_download() as dl:
+                await page.get_by_role('button', name='📤 Compartir como imagen').click()
+            d = await dl.value; data = open(await d.path(), 'rb').read()
+            open(os.path.join(args.out, '67-tablero-compartido.jpg'), 'wb').write(data)
+            import struct
+            i = 2; w = h_ = 0
+            while i < len(data):
+                if data[i] != 0xFF: break
+                mk = data[i + 1]; ln = struct.unpack('>H', data[i + 2:i + 4])[0]
+                if mk in (0xC0, 0xC2): h_, w = struct.unpack('>HH', data[i + 5:i + 9]); break
+                i += 2 + ln
+            await page.get_by_role('button', name='✓ Terminar edición').click()
+            return n == 7 and 'dentista' in tab and words >= 9 and data[:2] == b'\xff\xd8' and w == 1240 and 600 < h_ < 1754 and d.suggested_filename == 'pictomaru-en-el-dentista.jpg', \
+                f'{n} temas; pestaña="{tab.strip()}", {words} pictogramas; imagen {d.suggested_filename} {w}x{h_}'
+        await step('Tableros temáticos y compartir una categoría como imagen', t_themed_share())
+
+        async def t_transition():
+            await page.evaluate(STORE % """const t=new Date(Date.now()+5*60000), hm=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+              store.data.agenda.push({id:'aviso-test',title:'Recreo',emoji:'🛝',kw:'recreo',img:'',time:hm,days:[0,1,2,3,4,5,6],date:'',reminder:false,warn:5,routine:''}); store.save();""")
+            await go(page, 'home')
+            try: await page.wait_for_selector('dialog.modal .transition-box', timeout=30000)
+            except Exception: return False, 'no apareció el aviso en 30 s'
+            title = await page.locator('dialog.modal h2').inner_text(); clock = await page.locator('.transition-clock').inner_text()
+            await page.wait_for_timeout(1300); spoken = await page.evaluate('__spoken.slice(-1)[0]')
+            await shot(page, '68-aviso-transicion')
+            await page.get_by_role('button', name='Entendido').click()
+            await page.evaluate(STORE % "store.data.agenda=store.data.agenda.filter(a=>a.id!=='aviso-test'); store.save();")
+            import re as _re
+            m = _re.search(r'En ([45]) minutos: Recreo', title); mm = int(clock.split(':')[0])
+            return bool(m) and spoken == m.group(0) and mm in (3, 4), f'título="{title}", reloj={clock}, voz="{spoken}"'
+        await step('Aviso de transición: «En N minutos» con pictograma, cuenta atrás y voz', t_transition())
+
+        async def t_video():
+            rid = await page.evaluate(STORE % "return store.data.routines[0].id")
+            await go(page, 'routines/edit/' + rid); await unlock_family_no_pin(page)
+            await page.locator('summary[aria-label="Añadir vídeo al paso 1"]').click()
+            async with page.expect_file_chooser() as fc:
+                await page.get_by_role('button', name='🖼️ Elegir de la galería').first.click()
+            await (await fc.value).set_files(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'paso.mp4'))
+            await page.wait_for_selector('text=🎬 Con vídeo', timeout=10000)
+            await go(page, 'routines/play/' + rid); await page.wait_for_timeout(800)
+            ok_meta = await page.evaluate("new Promise(r=>{const v=document.querySelector('video.step-video'); if(!v) return r(null); const f=()=>r({d:v.duration,w:v.videoWidth,src:v.src.slice(0,5)}); v.readyState>=1?f():v.addEventListener('loadedmetadata',f,{once:true}); setTimeout(()=>r({d:v.duration,w:v.videoWidth,src:v.src.slice(0,5),err:v.error&&v.error.code}),5000)})")
+            label = await page.locator('video.step-video').get_attribute('aria-label')
+            await shot(page, '69-video-paso')
+            await go(page, 'routines/edit/' + rid)
+            await page.get_by_role('button', name='Quitar el vídeo del paso 1').click()
+            return bool(ok_meta) and ok_meta.get('src') == 'blob:' and (ok_meta.get('w') == 160 or ok_meta.get('err') == 4), f'vídeo: {ok_meta}, etiqueta="{label}"'
+        await step('Vídeo en un paso de rutina: elegirlo, guardarlo y verlo', t_video())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

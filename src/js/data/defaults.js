@@ -1,7 +1,7 @@
 // Contenido inicial. "kw" es la palabra clave usada para obtener el pictograma ARASAAC
 // (descargado durante la compilación o al pulsar «Descargar pictogramas»). Emoji = alternativa sin imagen.
 // Tipo de palabra por defecto de cada categoría (para los colores Fitzgerald).
-const CAT_POS = { 'sit-medico': 'social', 'sit-clase': 'social', 'sit-tienda': 'social', 'sit-parque': 'social', 'sit-comer': 'social', basico: 'social', necesidades: 'social', emociones: 'adjetivo', personas: 'persona', acciones: 'verbo', lugares: 'sustantivo', comida: 'sustantivo', social: 'social' };
+const CAT_POS = { 'tema-dentista': 'social', 'tema-peluqueria': 'social', 'tema-piscina': 'social', 'tema-cumple': 'social', 'tema-super': 'social', 'tema-autobus': 'social', 'tema-playa': 'social', 'sit-medico': 'social', 'sit-clase': 'social', 'sit-tienda': 'social', 'sit-parque': 'social', 'sit-comer': 'social', basico: 'social', necesidades: 'social', emociones: 'adjetivo', personas: 'persona', acciones: 'verbo', lugares: 'sustantivo', comida: 'sustantivo', social: 'social' };
 const BASIC_POS = { 'Sí': 'social', 'No': 'negacion', 'Quiero': 'verbo', 'No quiero': 'negacion', 'Más': 'adverbio', 'Yo': 'persona', 'Tú': 'persona', 'Me gusta': 'verbo', 'No me gusta': 'negacion' };
 const c = (id, name, emoji, items) => ({ id, name, emoji, items: items.map(([label, emoji, kw, text]) => ({ id: id + '-' + slug(label), label, emoji, kw: kw || label.toLowerCase(), text: text || label,
   pos: (id === 'basico' && BASIC_POS[label]) || CAT_POS[id] || '' })) });
@@ -301,3 +301,37 @@ export const AGE_CONTENT = {
   mayor: { hide: ['lugares-colegio', 'lugares-trabajo', 'personas-profesor', 'sit-parque-columpio', 'sit-parque-tobogan', 'sit-parque-empujame', 'sit-clase-lapiz'], langLevel: 5 }
 };
 export const AVATARS = ['🙂', '😀', '🧒', '👧', '👦', '🧑', '👩', '👨', '👵', '👴', '🦊', '🐼', '🐱', '🐶', '🦁', '🐢', '🌟', '🌈', '🚀', '⚽'];
+
+// Tableros temáticos listos para añadir (no se añaden solos): frases para situaciones concretas.
+export function themedBoards() {
+  return [
+    c('tema-dentista', 'En el dentista', '🦷', [
+      ['Me duele el diente', '🦷', 'dolor de muelas', 'Me duele el diente'], ['Abrir la boca', '😮', 'abrir la boca', 'Vale, abro la boca'], ['Parar', '✋', 'parar', 'Para, por favor'],
+      ['Escupir', '💦', 'escupir', 'Necesito escupir'], ['Agua', '💧', 'agua', 'Quiero agua'], ['Hace ruido', '🔊', 'ruido', 'Me molesta el ruido'],
+      ['Tengo miedo', '😨', 'miedo', 'Tengo miedo'], ['¿Falta mucho?', '⏳', 'esperar', '¿Falta mucho?'], ['Ya está', '✅', 'terminar', '¿Ya ha terminado?']]),
+    c('tema-peluqueria', 'En la peluquería', '💇', [
+      ['Cortar el pelo', '✂️', 'cortar el pelo', 'Quiero cortarme el pelo'], ['Poco', '🤏', 'poco', 'Solo un poco'], ['Corto', '📏', 'corto', 'Lo quiero corto'],
+      ['Lavar', '🚿', 'lavar el pelo', 'Lávame el pelo'], ['Agua fría', '🥶', 'frío', 'El agua está fría'], ['Agua caliente', '🥵', 'caliente', 'El agua quema'],
+      ['Secador', '💨', 'secador', 'No me gusta el secador'], ['Me pica', '😣', 'picor', 'Me pica'], ['Espejo', '🪞', 'espejo', 'Quiero verme en el espejo']]),
+    c('tema-piscina', 'En la piscina', '🏊', [
+      ['Bañador', '🩱', 'bañador', 'Necesito el bañador'], ['Gorro', '🧢', 'gorro de baño', 'Ponme el gorro'], ['Gafas', '🥽', 'gafas de bucear', 'Quiero las gafas'],
+      ['Nadar', '🏊', 'nadar', 'Quiero nadar'], ['Flotador', '🛟', 'flotador', 'Quiero el flotador'], ['Tengo frío', '🥶', 'frío', 'Tengo frío'],
+      ['Toalla', '🧺', 'toalla', 'Dame la toalla'], ['Ducha', '🚿', 'ducharse', 'Quiero ducharme'], ['Salir del agua', '🚪', 'salir', 'Quiero salir del agua']]),
+    c('tema-cumple', 'En un cumpleaños', '🎂', [
+      ['¡Feliz cumpleaños!', '🎉', 'cumpleaños', '¡Feliz cumpleaños!'], ['Tarta', '🎂', 'tarta', '¿Puedo comer tarta?'], ['Velas', '🕯️', 'vela', 'Quiero soplar las velas'],
+      ['Regalo', '🎁', 'regalo', 'Te he traído un regalo'], ['Abrir', '📦', 'abrir', '¿Puedo abrirlo?'], ['Gracias', '🙏', 'gracias', 'Gracias'],
+      ['Jugar', '🧸', 'jugar', '¿Jugamos?'], ['Mucho ruido', '🔊', 'ruido', 'Hay mucho ruido'], ['Irme a casa', '🏠', 'casa', 'Quiero irme a casa']]),
+    c('tema-super', 'En el supermercado', '🛒', [
+      ['Carro', '🛒', 'carro de la compra', 'Yo llevo el carro'], ['Fruta', '🍎', 'fruta', 'Vamos a por fruta'], ['Leche', '🥛', 'leche', 'Falta leche'],
+      ['Pan', '🥖', 'pan', 'Hay que comprar pan'], ['¿Dónde está?', '❓', 'dónde', '¿Dónde está?'], ['Quiero esto', '👉', 'querer', 'Quiero esto'],
+      ['Pagar', '💶', 'pagar', 'Vamos a pagar'], ['Bolsa', '🛍️', 'bolsa', '¿Me da una bolsa?'], ['Esperar la cola', '🧍', 'hacer cola', 'Esperamos en la cola']]),
+    c('tema-autobus', 'En el autobús', '🚌', [
+      ['Autobús', '🚌', 'autobús', 'Vamos en autobús'], ['Billete', '🎫', 'billete', 'Un billete, por favor'], ['Sentarme', '💺', 'sentarse', 'Quiero sentarme'],
+      ['Mi parada', '🚏', 'parada de autobús', 'Me bajo en la próxima parada'], ['Bajar', '⬇️', 'bajar', 'Quiero bajar'], ['¿Falta mucho?', '⏳', 'esperar', '¿Falta mucho?'],
+      ['Me mareo', '😵', 'mareo', 'Me estoy mareando'], ['Hay mucha gente', '👥', 'gente', 'Hay mucha gente'], ['Ayúdame', '🙋', 'ayudar', '¿Me puede ayudar?']]),
+    c('tema-playa', 'En la playa', '🏖️', [
+      ['Arena', '🏖️', 'arena', 'Quiero jugar con la arena'], ['Mar', '🌊', 'mar', 'Quiero ir al mar'], ['Cubo y pala', '🪣', 'cubo', 'Dame el cubo y la pala'],
+      ['Crema', '🧴', 'crema solar', 'Ponme crema'], ['Sombrilla', '⛱️', 'sombrilla', 'Quiero estar a la sombra'], ['Hace calor', '🥵', 'calor', 'Tengo calor'],
+      ['Agua', '💧', 'agua', 'Tengo sed'], ['Toalla', '🧺', 'toalla', 'Dame la toalla'], ['Helado', '🍦', 'helado', '¿Me compras un helado?']])
+  ];
+}

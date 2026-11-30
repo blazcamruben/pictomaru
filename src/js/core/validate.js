@@ -3,7 +3,7 @@
 import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, POS } from '../data/defaults.js';
 
 export const LIMITS = { categories: 40, items: 120, favorites: 100, agenda: 150, routines: 60, steps: 30, goals: 100, logs: 400,
-  observations: 500, activity: 3000, moods: 3000, stories: 60, profiles: 20, backupBytes: 60e6, imageBytes: 3e6 };
+  observations: 500, activity: 3000, moods: 3000, stories: 60, profiles: 20, backupBytes: 200e6, imageBytes: 3e6, videoBytes: 20e6 };
 
 const str = (v, max, def = '') => (typeof v === 'string' ? v : def).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, max);
 const num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
@@ -15,16 +15,19 @@ const iso = v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Da
 let counter = 0;
 const gen = () => 'x' + Date.now().toString(36) + (counter++).toString(36) + Math.random().toString(36).slice(2, 6);
 // Referencia a imagen/audio guardados en la base de datos local.
-export const refOk = v => typeof v === 'string' && /^(img|aud):[A-Za-z0-9_.:-]{1,120}$/.test(v);
+export const refOk = v => typeof v === 'string' && /^(img|aud|vid):[A-Za-z0-9_.:-]{1,120}$/.test(v);
 const ref = v => (refOk(v) ? v : '');
 const emoji = v => str(v, 16);
 
 export function isImageDataURL(v) { return typeof v === 'string' && v.length <= LIMITS.imageBytes * 1.4 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(v); }
+// Vídeo corto de un paso de rutina (hasta 20 MB).
+export function isVideoDataURL(v) { return typeof v === 'string' && v.length <= LIMITS.videoBytes * 1.37 + 100 && /^data:video\/(mp4|webm|3gpp|quicktime)(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+/]+=*$/.test(v); }
+export function mediaOk(k, v) { return k.startsWith('img:') ? isImageDataURL(v) : k.startsWith('vid:') ? isVideoDataURL(v) : isAudioDataURL(v); }
 export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 4e6 && /^data:audio\/(webm|ogg|mp4|mpeg|wav|aac|x-m4a)(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+/]+=*$/.test(v); }
 
 // Módulos que se pueden ocultar por perfil.
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
-export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary'];
+export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
   holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es' };
 
@@ -61,13 +64,13 @@ export function normBoard(b) {
     return { id: id(c.id, gen), name: str(c.name, 40) || 'Categoría', emoji: emoji(c.emoji) || '📁', img: ref(c.img), hidden: bool(c.hidden), core: bool(c.core), shared: shared(c.shared), items };
   });
 }
-const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
+const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), video: ref(s?.video), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
 export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', shared: shared(r?.shared), steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
 export function normAgendaItem(a) {
   const days = arr(a?.days, 7).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
   return { id: id(a?.id, gen), title: str(a?.title, 80) || 'Actividad', emoji: emoji(a?.emoji) || '📌', kw: str(a?.kw, 60), img: ref(a?.img),
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(a?.time) ? a.time : '', days: [...new Set(days)].sort(),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared) };
+    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared) };
 }
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
 export function normGoal(g) {
@@ -113,6 +116,13 @@ export function normProfileData(p = {}) {
     usage, bigrams,
     agenda: Array.isArray(p.agenda) ? p.agenda.slice(0, LIMITS.agenda).map(normAgendaItem) : defaultAgenda(),
     agendaDone: done, diary, attendance,
+    abc: arr(p.abc, 1000).filter(r => r && typeof r === 'object' && typeof r.behavior === 'string' && r.behavior.trim()).map(r => ({ id: id(r.id, gen), at: iso(r.at), place: str(r.place, 40),
+      antecedents: arr(r.antecedents, 12).filter(x => typeof x === 'string').map(x => str(x, 60)), antecedent: str(r.antecedent, 200), behavior: str(r.behavior, 300),
+      intensity: Math.round(num(r.intensity, 1, 5, 2)), minutes: Math.round(num(r.minutes, 0, 600, 0)),
+      consequences: arr(r.consequences, 12).filter(x => typeof x === 'string').map(x => str(x, 60)), consequence: str(r.consequence, 200), note: str(r.note, 500), by: str(r.by, 20) })),
+    timeBoards: arr(p.timeBoards, 12).filter(r => r && typeof r === 'object' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.from) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.to) && idOk(r.cat)).map(r => ({ from: r.from, to: r.to, cat: r.cat })),
+    events: arr(p.events, 30).filter(e => e && typeof e === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(e => ({ id: id(e.id, gen), title: str(e.title, 60) || 'Evento', emoji: emoji(e.emoji) || '🎉', kw: str(e.kw, 60), img: ref(e.img),
+      date: e.date, createdAt: /^\d{4}-\d{2}-\d{2}$/.test(e.createdAt) ? e.createdAt : e.date })),
     routines: Array.isArray(p.routines) ? p.routines.slice(0, LIMITS.routines).map(normRoutine) : defaultRoutines(),
     goals: arr(p.goals, LIMITS.goals).map(normGoal),
     observations: arr(p.observations, LIMITS.observations).map(o => ({ id: id(o?.id, gen), at: iso(o?.at), text: str(o?.text, 2000), by: str(o?.by, 20), goal: idOk(o?.goal) ? o.goal : '' })).filter(o => o.text),
@@ -122,8 +132,8 @@ export function normProfileData(p = {}) {
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0) },
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
 }
@@ -172,7 +182,7 @@ export const ATTENDANCE = ['presente', 'ausente', 'retraso'];
 
 // Validación de una copia de seguridad (formato v3). Devuelve {ok, error, data}.
 export function validateBackup(obj, rawLength = 0) {
-  if (rawLength > LIMITS.backupBytes) return { ok: false, error: 'El archivo supera el tamaño máximo (60 MB).' };
+  if (rawLength > LIMITS.backupBytes) return { ok: false, error: 'El archivo supera el tamaño máximo (200 MB).' };
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: 'El archivo no tiene un formato válido.' };
   if (obj.format !== 'pictomaru-backup') return { ok: false, error: 'No es una copia de PICTOMARU.' };
   if (obj.version === 1 || obj.version === 2) return { ok: true, legacy: true, data: obj };
@@ -183,7 +193,7 @@ export function validateBackup(obj, rawLength = 0) {
   let rejected = 0;
   for (const [k, v] of Object.entries(srcMedia)) {
     if (!refOk(k)) { rejected++; continue; }
-    if (k.startsWith('img:') ? isImageDataURL(v) : isAudioDataURL(v)) media[k] = v; else rejected++;
+    if (mediaOk(k, v)) media[k] = v; else rejected++;
   }
   for (const p of obj.profiles) {
     if (!p || typeof p !== 'object' || !p.meta) return { ok: false, error: 'Hay un perfil dañado en la copia.' };

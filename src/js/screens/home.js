@@ -4,6 +4,7 @@ import { auth } from '../core/auth.js';
 import { pictoImage } from '../core/picto.js';
 import { todayItems } from './agenda.js';
 import { t, uiLang } from '../core/i18n.js';
+import { upcoming, phrase } from './countdown.js';
 
 const tile = (href, icon, title, sub, color, extra = '') =>
   h('a', { class: 'tile ' + extra, href: '#/' + href, lang: uiLang(), style: { '--c': color } },
@@ -25,6 +26,12 @@ export function render(root) {
     h('span', { style: { width: '72px', height: '72px', display: 'block' } }, pictoImage(next)),
     h('div', {}, h('small', { class: 'muted', text: t('Ahora o a continuación') }), h('div', {}, h('strong', { style: { fontSize: '1.3rem' }, text: next.title })), h('span', { class: 'agenda-time', text: next.time || t('Sin hora') }))));
 
+  // Próximo evento de la cuenta atrás (hasta 2 semanas antes).
+  const ev = upcoming()[0];
+  if (ev && !(auth.role === 'usuario' && store.settings.hiddenModules.includes('countdown')) && Date.parse(ev.date) - Date.now() < 15 * 864e5)
+    root.append(h('a', { class: 'card next-up', href: '#/countdown', style: { textDecoration: 'none', color: 'inherit' } },
+      h('span', { style: { width: '56px', height: '56px', display: 'block' } }, pictoImage(ev)), h('strong', { style: { fontSize: '1.15rem' }, text: phrase(ev) })));
+
   // Recordatorio de copia de seguridad para la familia.
   const lastExport = store.meta.lastExport ? Date.parse(store.meta.lastExport) : 0;
   // Copia semanal: se recuerda cada 7 días (los datos solo están en esta tablet).
@@ -45,6 +52,7 @@ export function render(root) {
     tile('emotions', '😊', 'Emociones', 'Cómo me siento', 'var(--orange)'),
     tile('games', '🧩', 'Juegos', 'Memoria, parejas, orden', 'var(--purple)'),
     tile('timer', '⏳', 'Temporizador', 'Tiempo visual', 'var(--blue)'),
+    tile('countdown', '🎉', 'Cuenta atrás', 'Cuántos días faltan', 'var(--red)'),
     tile('stories', '📖', 'Historias sociales', 'Saber qué va a pasar', 'var(--green)'),
     tile('practice', '🛒', 'Practicar', 'Situaciones reales', 'var(--orange)'),
     tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)'),

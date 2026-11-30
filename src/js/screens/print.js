@@ -11,7 +11,8 @@ import { drawQr } from '../core/qr.js';
 
 export const APK_URL = 'https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk';
 
-const PW = 1240, PH = 1754, M = 70;   // A4 a 150 ppp
+const PW = 1240, PH_A4 = 1754, M = 70;   // A4 a 150 ppp
+const PH = PH_A4;
 const ATTR = 'Pictogramas: Sergio Palao. Origen: ARASAAC (arasaac.org). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón.';
 const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 async function srcOf(it) { return it.img ? await store.getMedia(it.img) : bundledFor(it.kw); }
@@ -21,8 +22,12 @@ function wrapText(g, text, max) {
   if (line) out.push(line); return out.slice(0, 2);
 }
 // Dibuja hojas con una rejilla de pictogramas. Devuelve JPEG por página.
-export async function renderSheets(title, items, { cols = 4, labels = true, colors = true, upper = false } = {}) {
-  const pages = [], cell = (PW - M * 2) / cols, rowsPer = Math.max(1, Math.floor((PH - M * 2 - 120) / (cell + (labels ? 10 : 0))));
+// compact: una sola imagen con la altura justa (para compartir por WhatsApp o correo).
+export async function renderSheets(title, items, { cols = 4, labels = true, colors = true, upper = false, compact = false } = {}) {
+  const cell = (PW - M * 2) / cols;
+  if (compact) items = items.slice(0, cols * 12);
+  const PH = compact ? Math.round(M * 2 + 130 + Math.ceil(Math.max(1, items.length) / cols) * cell) : PH_A4;
+  const pages = [], rowsPer = compact ? 99 : Math.max(1, Math.floor((PH - M * 2 - 120) / (cell + (labels ? 10 : 0))));
   const perPage = cols * rowsPer;
   for (let p = 0; p * perPage < Math.max(1, items.length); p++) {
     const c = document.createElement('canvas'); c.width = PW; c.height = PH;

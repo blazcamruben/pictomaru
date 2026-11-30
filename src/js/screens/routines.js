@@ -8,6 +8,7 @@ import { requestRole, go } from '../main.js';
 import { auth } from '../core/auth.js';
 import { classRoutines } from '../data/defaults.js';
 import { normRoutine } from '../core/validate.js';
+import { pickVideo, videoPlayer, releaseVideos } from '../core/video.js';
 
 export function render(root, [mode, id]) {
   const d = store.data;
@@ -80,7 +81,7 @@ function play(root, r) {
     stage.append(
       h('div', { class: 'steps-strip', 'aria-hidden': 'true' }, r.steps.map((_, j) => h('span', { class: 'dot' + (j < i ? ' done' : j === i ? ' cur' : '') }))),
       h('p', { class: 'muted', text: 'Paso ' + (i + 1) + ' de ' + r.steps.length }),
-      pictoImage(step, { alt: '' }),
+      step.video ? videoPlayer(step.video, step.text) : pictoImage(step, { alt: '' }),
       h('p', { class: 'step-text', 'aria-live': 'polite', text: step.text }),
       clock,
       h('div', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: { width: (i / r.steps.length * 100) + '%' } })),
@@ -97,7 +98,7 @@ function play(root, r) {
     finished = true; store.data.games.stars++; store.log('rutina', r.name, true); speech.speak('¡Muy bien! Has terminado la rutina', s); draw();
   }
   draw();
-  return () => { stopTimer(); keepAwake(false); };
+  return () => { stopTimer(); keepAwake(false); releaseVideos(); };
 }
 
 function edit(root, r) {
@@ -118,7 +119,14 @@ function edit(root, r) {
     list.replaceChildren();
     r.steps.forEach((st, i) => list.append(h('li', { class: 'list-item' },
       h('span', { style: { width: '48px', height: '48px', display: 'block' } }, pictoImage(st)),
-      h('div', { class: 'grow' }, h('strong', { text: (i + 1) + '. ' + st.text }), st.seconds ? h('div', { class: 'muted', text: '⏱️ ' + Math.round(st.seconds / 60 * 10) / 10 + ' min' }) : null),
+      h('div', { class: 'grow' }, h('strong', { text: (i + 1) + '. ' + st.text }), st.seconds ? h('div', { class: 'muted', text: '⏱️ ' + Math.round(st.seconds / 60 * 10) / 10 + ' min' }) : null,
+        st.video ? h('div', { class: 'muted', text: '🎬 Con vídeo' }) : null),
+      st.video
+        ? h('button', { type: 'button', class: 'btn small', 'aria-label': 'Quitar el vídeo del paso ' + (i + 1), text: '🎬✕', onclick: () => { st.video = ''; store.save(); draw(); } })
+        : h('details', { class: 'video-add' }, h('summary', { class: 'btn small', 'aria-label': 'Añadir vídeo al paso ' + (i + 1), text: '🎬' }),
+            h('div', { class: 'stack' },
+              h('button', { type: 'button', class: 'btn small', text: '📹 Grabar vídeo', onclick: async () => { const v = await pickVideo(true); if (v) { st.video = v; store.save(); draw(); toast('Vídeo añadido al paso.'); } } }),
+              h('button', { type: 'button', class: 'btn small', text: '🖼️ Elegir de la galería', onclick: async () => { const v = await pickVideo(false); if (v) { st.video = v; store.save(); draw(); toast('Vídeo añadido al paso.'); } } }))),
       h('button', { type: 'button', class: 'btn small', 'aria-label': 'Subir paso ' + (i + 1), text: '▲', disabled: i === 0, onclick: () => { [r.steps[i - 1], r.steps[i]] = [r.steps[i], r.steps[i - 1]]; store.save(); draw(); } }),
       h('button', { type: 'button', class: 'btn small', 'aria-label': 'Bajar paso ' + (i + 1), text: '▼', disabled: i === r.steps.length - 1, onclick: () => { [r.steps[i + 1], r.steps[i]] = [r.steps[i], r.steps[i + 1]]; store.save(); draw(); } }),
       h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: async () => {

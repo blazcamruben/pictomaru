@@ -14,7 +14,9 @@ const GAMES = {
   categories: { title: 'Categorías', emoji: '🗂️', desc: '¿A qué grupo pertenece?' },
   emotions: { title: 'Emociones', emoji: '😊', desc: 'Reconocer cómo se siente alguien' },
   reading: { title: 'Leer', emoji: '📖', desc: 'Palabras, sílabas y letras' },
-  name: { title: 'Mi nombre', emoji: '✍️', desc: 'Escribe tu nombre con letras' }
+  name: { title: 'Mi nombre', emoji: '✍️', desc: 'Escribe tu nombre con letras' },
+  sort: { title: 'Clasificar', emoji: '📦', desc: 'Lleva cada pictograma a su caja' },
+  missing: { title: '¿Qué falta?', emoji: '🔍', desc: 'Mira, recuerda y encuentra el que falta' }
 };
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -24,7 +26,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 export const visualKey = i => i.img || bundledFor(i.kw) || (i.kw ? 'kw:' + i.kw.toLowerCase() : '') || 'e:' + (i.emoji || i.label);
 // Tableros con palabras abstractas o frases (núcleo, básico, conversar, necesidades y situaciones) no sirven para «¿dónde está…?».
 const ABSTRACT = new Set(['basico', 'necesidades', 'social']);
-export const concreteBoards = board => board.filter(c => !c.hidden && !c.core && !ABSTRACT.has(c.id) && !String(c.id).startsWith('sit-'));
+export const concreteBoards = board => board.filter(c => !c.hidden && !c.core && !ABSTRACT.has(c.id) && !String(c.id).startsWith('sit-') && !String(c.id).startsWith('tema-'));
 export function uniqueVisual(items) {
   const seenL = new Set(), seenV = new Set(), out = [];
   for (const i of items) { const v = visualKey(i); if (seenL.has(i.label) || seenV.has(v)) continue; seenL.add(i.label); seenV.add(v); out.push(i); }
@@ -79,7 +81,7 @@ function play(root, game) {
     const items = pool();
     if (game === 'name') return writeName(g[game]);
     if (items.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas en el tablero para jugar.' })); return; }
-    ({ memory, match, sequence, categories, emotions, reading })[game](items, g[game]);
+    ({ memory, match, sequence, categories, emotions, reading, sort, missing })[game](items, g[game]);
   }
   function memory(items, lvl) {
     const pairs = [3, 4, 6, 8, 10][lvl - 1];
@@ -211,6 +213,87 @@ function play(root, game) {
         else miss(e.currentTarget, fb, target, grid, lvl < 4 ? 'Fíjate bien en la cara.' : null);
       } }, pictoImage(o), lvl < 3 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     setTimeout(() => speech.speak(prompt, s), 300);
+  }
+  // Clasificar: todos los pictogramas a la vez en 2-4 cajas. Se arrastra con el dedo o se toca el pictograma y luego la caja.
+  function sort(_, lvl) {
+    const nCats = [2, 2, 3, 3, 4][lvl - 1], per = [2, 3, 3, 4, 3][lvl - 1], showLabel = lvl < 4;
+    let usable = concreteBoards(store.data.board).filter(c => c.items.filter(i => !i.hidden).length >= per);
+    if (usable.length < 2) usable = store.data.board.filter(c => !c.hidden && !c.core && c.items.filter(i => !i.hidden).length >= per);
+    const cats = shuffle(usable).slice(0, nCats);
+    if (cats.length < 2) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 2 categorías con ' + per + ' pictogramas.' })); return; }
+    // Solo pictogramas que encajan en una única caja de la ronda (si un dibujo está en dos, no hay respuesta clara).
+    const owner = new Map();
+    for (const c of cats) for (const i of c.items.filter(x => !x.hidden)) for (const k of ['l:' + i.label.toLowerCase(), 'v:' + visualKey(i)]) owner.set(k, owner.has(k) && owner.get(k) !== c.id ? null : c.id);
+    const catOf = i => { const a = owner.get('l:' + i.label.toLowerCase()), b = owner.get('v:' + visualKey(i)); return a && a === b ? a : null; };
+    const pieces = shuffle(cats.flatMap(c => shuffle(uniqueVisual(c.items.filter(i => !i.hidden && catOf(i) === c.id))).slice(0, per).map(it => ({ it, cat: c.id }))));
+    let selected = null, errors = 0, placed = 0;
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    const tray = h('div', { class: 'sort-tray', role: 'group', 'aria-label': 'Pictogramas por clasificar' });
+    const bins = h('div', { class: 'sort-bins', style: { '--bins': cats.length } }, cats.map(c => h('button', { type: 'button', class: 'sort-bin', 'data-cat': c.id, 'aria-label': 'Caja ' + c.name,
+      onclick: () => selected && drop(selected, c.id) }, h('span', { class: 'sort-bin-title', text: c.emoji + ' ' + c.name }), h('span', { class: 'sort-bin-items' }))));
+    const select = p => { if (selected) selected.el.classList.remove('selected'); selected = p; p.el.classList.add('selected'); p.el.setAttribute('aria-pressed', 'true'); speech.speak(p.it.label, s);
+      fb.textContent = 'Ahora toca la caja de ' + p.it.label + '.'; fb.className = 'feedback'; };
+    function drop(p, catId) {
+      const bin = bins.querySelector('[data-cat="' + CSS.escape(catId) + '"]');
+      if (p.cat === catId) {
+        p.el.remove(); bin.querySelector('.sort-bin-items').append(h('span', { class: 'sort-done' }, pictoImage(p.it, { alt: p.it.label })));
+        selected = null; placed++; vibrate(); fb.textContent = '¡Sí! ' + p.it.label + ' va en ' + cats.find(c => c.id === catId).name + '.'; fb.className = 'feedback ok'; speech.speak('¡Sí!', s);
+        if (placed === pieces.length) { const ok = errors <= 1; result('sort', ok); fb.textContent = ok ? '¡Todo clasificado! ⭐' : '¡Terminado! Seguimos practicando.'; speech.speak('¡Todo clasificado!', s); again(); }
+      } else {
+        errors++; p.wrong = (p.wrong || 0) + 1; bin.classList.add('shake'); setTimeout(() => bin.classList.remove('shake'), 400);
+        fb.textContent = 'Esa no es su caja. Prueba otra.'; fb.className = 'feedback no'; speech.speak('Prueba otra caja', s);
+        if (p.wrong >= 2) { bins.querySelector('[data-cat="' + CSS.escape(p.cat) + '"]').classList.add('hint'); fb.textContent = 'Mira: su caja es la que brilla.'; }
+      }
+      if (placed < pieces.length && p.cat === catId) bins.querySelectorAll('.hint').forEach(b => b.classList.remove('hint'));
+    }
+    for (const p of pieces) {
+      p.el = h('button', { type: 'button', class: 'picto', 'aria-label': p.it.label, 'aria-pressed': 'false' }, pictoImage(p.it), showLabel ? h('span', { class: 'plabel', text: p.it.label }) : null);
+      // Arrastrar con el dedo: al soltar encima de una caja se coloca; si se suelta en el sitio, queda seleccionado.
+      let start = null;
+      p.el.addEventListener('pointerdown', e => { select(p); start = [e.clientX, e.clientY]; try { p.el.setPointerCapture(e.pointerId); } catch { /* sin captura */ } });
+      p.el.addEventListener('pointermove', e => { if (start) p.el.style.transform = 'translate(' + (e.clientX - start[0]) + 'px,' + (e.clientY - start[1]) + 'px)'; });
+      const end = e => {
+        if (!start) return; start = null; p.el.style.visibility = 'hidden';
+        const bin = document.elementFromPoint(e.clientX, e.clientY)?.closest('.sort-bin');
+        p.el.style.visibility = ''; p.el.style.transform = '';
+        if (bin) drop(p, bin.dataset.cat);
+      };
+      p.el.addEventListener('pointerup', end);
+      p.el.addEventListener('pointercancel', () => { start = null; p.el.style.transform = ''; });
+      p.el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p); } });
+      tray.append(p.el);
+    }
+    area.append(h('p', { class: 'step-text', style: { textAlign: 'center' }, text: 'Lleva cada pictograma a su caja' }), tray, bins, fb);
+    speech.speak('Lleva cada pictograma a su caja', s);
+  }
+  // ¿Qué falta?: se ven unos pictogramas, se tapan, desaparece uno y hay que encontrarlo.
+  function missing(items, lvl) {
+    const n = [3, 4, 4, 5, 6][lvl - 1], opts = [2, 3, 4, 4, 4][lvl - 1], secs = [6, 6, 7, 8, 8][lvl - 1], showLabel = lvl < 4;
+    const shown = shuffle(items).slice(0, n), gone = shown[Math.floor(Math.random() * n)];
+    const others = shuffle(items.filter(i => !shown.includes(i))).slice(0, opts - 2);
+    const choices = shuffle([gone, ...shuffle(shown.filter(i => i !== gone)).slice(0, 1), ...others]).slice(0, opts);
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    const row = h('div', { class: 'choice-grid missing-row' });
+    const fill = hideOne => row.replaceChildren(...shown.map(i => i === gone && hideOne ? h('div', { class: 'picto missing-gap', 'aria-label': 'Hueco' }, h('span', { class: 'pemoji', text: '❓' }))
+      : h('div', { class: 'picto', role: 'img', 'aria-label': i.label }, pictoImage(i), showLabel ? h('span', { class: 'plabel', text: i.label }) : null)));
+    fill(false);
+    const msg = h('p', { class: 'step-text', style: { textAlign: 'center' }, text: 'Mira bien estos ' + n + ' pictogramas' });
+    const bar = h('span', { style: { width: '100%', transition: 'width ' + secs + 's linear' } });
+    const ready = h('button', { type: 'button', class: 'btn big primary', text: '✓ Ya me acuerdo', onclick: ask });
+    area.append(msg, row, h('div', { class: 'progress', 'aria-hidden': 'true' }, bar), h('div', { class: 'row', style: { justifyContent: 'center' } }, ready), fb);
+    speech.speak('Mira bien estos pictogramas', s);
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '0%'; }));
+    cleanupTimer = setTimeout(ask, secs * 1000);
+    let asked = false, tries = 0, done = false, grid;
+    function ask() {
+      if (asked) return; asked = true; clearTimeout(cleanupTimer); ready.remove(); bar.parentElement.remove();
+      fill(true); msg.textContent = '¿Qué falta?'; speech.speak('¿Qué falta?', s);
+      area.insertBefore(grid = h('div', { class: 'choice-grid' }, choices.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, onclick: e => {
+        if (done) return; tries++;
+        if (o === gone) { done = true; e.currentTarget.classList.add('right'); fill(false); fb.textContent = '¡Sí! Faltaba ' + o.label + ' ⭐'; fb.className = 'feedback ok'; speech.speak('¡Muy bien! Faltaba ' + o.label, s); vibrate(); result('missing', tries === 1); again(); }
+        else miss(e.currentTarget, fb, gone, grid);
+      } }, pictoImage(o), showLabel ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
+    }
   }
   // Lectura: nivel 1-2 palabra → pictograma (2 o 3 opciones), 3 pictograma → palabra, 4 formar la palabra con sílabas, 5 con letras.
   function reading(items, lvl) {

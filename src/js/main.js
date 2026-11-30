@@ -17,6 +17,7 @@ const SCREENS = {
   communicate: { title: 'Comunicar', load: () => import('./screens/communicate.js') },
   agenda: { title: 'Agenda', load: () => import('./screens/agenda.js') },
   routines: { title: 'Rutinas', sub: { edit: 'edit-content' }, load: () => import('./screens/routines.js') },
+  countdown: { title: 'Cuenta atrás', load: () => import('./screens/countdown.js') },
   timer: { title: 'Temporizador', load: () => import('./screens/timer.js') },
   games: { title: 'Juegos', load: () => import('./screens/games.js') },
   emotions: { title: 'Emociones', load: () => import('./screens/emotions.js') },

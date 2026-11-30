@@ -8,13 +8,13 @@ const NS = 'http://www.w3.org/2000/svg', BLUE = '#257de0';
 const svg = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
 let days = 14;
 
-function table(head, rows) {
+export function table(head, rows) {
   return h('details', {}, h('summary', { text: 'Ver los datos en tabla' }),
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, head.map(t => h('th', { text: t })))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', { text: String(c) })))))));
 }
-function chartCard(title, sub, chart, tbl) { return h('section', { class: 'card stack', 'aria-label': title }, h('h2', { style: { margin: 0 }, text: title }), sub ? h('p', { class: 'muted', style: { margin: 0 }, text: sub }) : null, chart, tbl); }
+export function chartCard(title, sub, chart, tbl) { return h('section', { class: 'card stack', 'aria-label': title }, h('h2', { style: { margin: 0 }, text: title }), sub ? h('p', { class: 'muted', style: { margin: 0 }, text: sub }) : null, chart, tbl); }
 // Barras horizontales (una medida, un color): nombre a la izquierda, valor al final de la barra.
-function hbars(rows, { max, unit = '' }) {
+export function hbars(rows, { max, unit = '' }) {
   const W = 640, row = 34, L = 150, R = 60, H = rows.length * row + 10;
   const top = max ?? Math.max(1, ...rows.map(r => r[1]));
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': rows.map(r => r[0] + ' ' + r[1] + unit).join(', ') });
