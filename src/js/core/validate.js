@@ -1,6 +1,6 @@
 // Normalización y validación de datos. Se aplica al cargar, al importar copias y al migrar
 // datos antiguos: cualquier valor inesperado se descarta o se recorta a límites seguros.
-import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, defaultTales, defaultLists, POS } from '../data/defaults.js';
+import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, defaultTales, defaultLists, defaultCalm, POS } from '../data/defaults.js';
 
 export const LIMITS = { categories: 40, items: 120, favorites: 100, agenda: 150, routines: 60, steps: 30, goals: 100, logs: 400,
   observations: 500, activity: 3000, moods: 3000, stories: 60, profiles: 20, backupBytes: 200e6, imageBytes: 3e6, videoBytes: 20e6 };
@@ -27,7 +27,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 
 // Módulos que se pueden ocultar por perfil.
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
-export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists'];
+export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
   holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es' };
 
@@ -133,6 +133,7 @@ export function normProfileData(p = {}) {
     agendaDone: done, diary, attendance,
     passport: Object.fromEntries(['comunica', 'si_no', 'gestos', 'gusta', 'agobia', 'calma', 'ayuda', 'importante'].map(k => [k, str(p.passport?.[k], 500)])),
     habits: normHabits(p.habits),
+    calm: Array.isArray(p.calm) ? arr(p.calm, 16).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 40) || 'Calma', text: str(i.text, 200), emoji: emoji(i.emoji) || '🧸', kw: str(i.kw, 60), img: ref(i.img) })) : defaultCalm(),
     lists: Array.isArray(p.lists) ? arr(p.lists, 20).filter(l => l && typeof l === 'object').map(l => ({ id: id(l.id, gen), name: str(l.name, 60) || 'Lista', emoji: emoji(l.emoji) || '📝',
       items: arr(l.items, 40).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 60) || 'Cosa', emoji: emoji(i.emoji), kw: str(i.kw, 60), img: ref(i.img), done: bool(i.done) })) })) : defaultLists(),
     abc: arr(p.abc, 1000).filter(r => r && typeof r === 'object' && typeof r.behavior === 'string' && r.behavior.trim()).map(r => ({ id: id(r.id, gen), at: iso(r.at), place: str(r.place, 40),

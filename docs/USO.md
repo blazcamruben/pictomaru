@@ -59,6 +59,14 @@ Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a ca
 - **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
 - **Aviso de transición** (5, 10 o 15 minutos antes): con la app abierta aparece una pantalla grande con el pictograma, una cuenta atrás, un sonido suave y la voz («En 5 minutos: Recreo»). Si se abre la app dentro de ese tiempo, el aviso sale con los minutos que quedan. En Android también se programa una notificación del sistema a esa hora.
 
+## 🧘 Calma
+
+Un rincón para tranquilizarse:
+- **🎈 Respirar**: el globo crece mientras se coge aire (4 s) y se encoge al soltarlo (6 s), con la voz «Coge aire» / «Suelta», 5 veces. Con «Reducir animaciones» el globo no se mueve y lo marcan el texto y la barra.
+- **🔢 Contar**: del 1 al 10 o del 10 al 1, despacio y en voz alta.
+- **🌊 Sonidos**: lluvia, mar o ruido suave, generados en el momento (sin internet). Se paran tocándolos otra vez.
+- **🧸 Lo que me calma**: pictogramas que elige la familia (abrazo, auriculares, sitio tranquilo…); al tocarlos se dice la frase. Un adulto puede añadir o quitar.
+
 ## 📚 Cuentos
 
 Cuentos cortos con un pictograma encima de cada palabra (vienen tres de ejemplo: «Toby tiene sed», «Vamos a la playa» y «Buenas noches»). **🔊 Leer la página** lo lee entero; **👆 Palabra a palabra** dice cada palabra resaltándola mientras suena (se para con «⏹ Parar» o al cambiar de página). Tocar una palabra la dice. Los adultos crean cuentos propios: título, portada y páginas con texto y un dibujo o foto opcional; el texto se convierte solo en pictogramas. Se pueden repartir al aula y pasar a otra tablet.
@@ -123,7 +131,7 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 - **Observaciones**: notas fechadas, opcionalmente vinculadas a un objetivo.
 - **🧭 Registro ABC**: para entender a qué responde una conducta. **A** (antecedente: qué pasó justo antes, con opciones frecuentes y texto libre), **B** (conducta: descripción objetiva, intensidad de 1 a 5 y duración) y **C** (consecuencia: qué pasó después). También cuándo y dónde. El resumen de los últimos 30 días muestra en qué franja del día pasa más y los antecedentes y consecuencias más frecuentes, con gráficas y tablas. Va incluido en el informe (PDF, HTML, TXT) y en el CSV.
 - **🌙 Hábitos**: **sueño** (noche, hora de acostarse y levantarse, despertares), **comidas** (desayuno, comida, merienda o cena y cuánto: nada, poco, la mitad o todo) y **baño** (pis o caca; en el váter u orinal, escape o pañal). Resumen de 14 días con horas de sueño por noche, cuánto come de media y porcentaje en el váter, cada gráfica con su tabla. Incluido en el informe y el CSV. Son datos para llevar a la consulta, no un diagnóstico.
-- **Actividad**: vocabulario más usado y pictogramas aún sin usar, y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
+- **Actividad**: vocabulario más usado y pictogramas aún sin usar; **🗺️ Mapa de uso**: cada categoría del tablero tal cual, con cada pictograma coloreado según las veces que se ha usado (de blanco «sin usar» a verde azulado oscuro «30 o más»), su número y una tabla con los datos. Ayuda a ver qué vocabulario falta modelar; y lo registrado automáticamente (frases, agenda, rutinas, juegos, emociones…).
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
 

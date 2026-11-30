@@ -18,6 +18,8 @@ const T = {
   'Memoria, parejas, orden': ['Memòria, parelles, ordre', 'Memoria, parellas, orde', 'Memoria, bikoteak, ordena', 'Memory, pairs, order'],
   'Cuenta atrás': ['Compte enrere', 'Conta atrás', 'Atzerako kontaketa', 'Countdown'],
   'Cuántos días faltan': ['Quants dies falten', 'Cantos días faltan', 'Zenbat egun falta diren', 'How many days to go'],
+  'Calma': ['Calma', 'Calma', 'Lasaitasuna', 'Calm'],
+  'Respirar, contar, sonidos': ['Respirar, comptar, sons', 'Respirar, contar, sons', 'Arnasa hartu, zenbatu, soinuak', 'Breathe, count, sounds'],
   'Cuentos': ['Contes', 'Contos', 'Ipuinak', 'Stories'],
   'Leer con pictogramas': ['Llegir amb pictogrames', 'Ler con pictogramas', 'Piktogramekin irakurri', 'Read with pictograms'],
   'Listas': ['Llistes', 'Listas', 'Zerrendak', 'Lists'],
