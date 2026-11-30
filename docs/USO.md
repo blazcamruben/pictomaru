@@ -110,7 +110,7 @@ El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se pue
 
 ## 🌍 Idioma de comunicación
 
-En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català, galego, euskara o English. Cambia la voz, la búsqueda de pictogramas en ARASAAC y, si lo aceptas, traduce el vocabulario núcleo (solo las palabras que no hayas cambiado). Los pictogramas no cambian. La conjugación automática solo funciona en español, y los menús y mensajes de los juegos siguen en español. Necesitas tener instalada en la tablet una voz de ese idioma.
+En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català, galego, euskara o English. Cambia la voz, la búsqueda de pictogramas en ARASAAC y, si lo aceptas, traduce el vocabulario núcleo (solo las palabras que no hayas cambiado). Los pictogramas no cambian. La pantalla de inicio, los títulos y los botones principales del comunicador («Hablar», «Escribir», «Escenas», «Sí / No») también se muestran en ese idioma. La conjugación automática solo funciona en español, y la parte de adultos, los menús y los mensajes de los juegos siguen en español. Necesitas tener instalada en la tablet una voz de ese idioma.
 
 ## 📒 Cuaderno casa‑colegio («Hoy he…»)
 
@@ -133,6 +133,14 @@ En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català,
 - **🗂️ Trimestral** (en cada alumno): PDF por áreas con la evolución de cada objetivo en los últimos 90 días, asistencia, comunicación, emociones, observaciones, y la valoración y propuestas que escribas.
 - **📤 Repartir al aula**: elige una rutina, historia social, actividad de agenda o categoría del perfil en uso y se copia a todos los alumnos del aula con sus fotos y audios. Si la vuelves a repartir tras cambiarla, se actualiza (no se duplica).
 - **Informe PDF** de cada alumno e **Informe del aula** en PDF o CSV (solo los alumnos del aula elegida). Se generan en el dispositivo; contienen datos personales, compártelos solo con el equipo docente y las familias autorizadas.
+- **📈 Gráficas**: frases con pictogramas por día (suma del aula), frases por alumno, asistencia, índice de logro de objetivos y emociones, de los últimos 7, 14, 30 o 90 días. Pasa el dedo o el ratón por un punto o una barra para ver el valor; «Ver los datos en tabla» muestra los mismos datos en una tabla.
+- **📽️ Modo proyector** (en la Asamblea): pantalla completa, sin menús y con todo más grande para la pizarra digital. Se quita con «Salir del modo proyector» o al cambiar de pantalla.
+
+## 🖨️ Imprimir tableros (familia, profesional o profesor)
+
+Elige qué imprimir (una categoría del tablero, la agenda de hoy, una rutina o una historia social), el tamaño (de 2 a 6 pictogramas por fila) y si quieres texto debajo, borde de color por tipo de palabra o mayúsculas. «Crear PDF» genera un A4 en el propio dispositivo con la atribución de ARASAAC. Imprime al 100 % y plastifica.
+
+**📱 Cartel QR**: un A4 con un código QR que lleva a la última versión de PICTOMARU, con los pasos para instalarla.
 
 ## Permisos por rol
 
@@ -145,7 +153,8 @@ En Ajustes → Voz y tablero → «Idioma de comunicación»: español, català,
 | Ver seguimiento, añadir observaciones, exportar informes | | ✓ | ✓ | ✓ |
 | Crear y evaluar objetivos | | ✓ (solo si no hay PIN profesional ni de profesor) | ✓ | ✓ |
 | Ajustes de accesibilidad y voz | | ✓ | ✓ | |
-| Panel de clase | | ✓ | ✓ | ✓ |
+| Panel de clase, gráficas y asamblea | | ✓ | ✓ | ✓ |
+| Imprimir tableros y cartel QR | | ✓ | ✓ | ✓ |
 
 ## 🧩 Secciones y modo bloqueado (familia)
 
@@ -164,7 +173,7 @@ Ajustes → Acerca de → **Buscar actualizaciones**. Si hay una versión nueva 
 
 ## 💾 Copias de seguridad (familia)
 
-Ajustes → Copias:
+Ajustes → Copias. Si han pasado más de 7 días desde la última copia (o no hay ninguna), el inicio muestra un aviso con el botón «Hacer copia ahora».
 
 - **Exportar** todos los perfiles o solo el actual (JSON con fotos y audios; sin los PIN). Por defecto se **cifra con una contraseña** (AES-256-GCM): sin ella no se puede abrir, así que apúntala. Se puede desactivar el cifrado. Si pasan 30 días sin exportar, el inicio lo recuerda a la familia.
 - **Importar**: se valida el archivo (formato, tamaño máximo 60 MB, cada imagen y audio). Se puede **añadir como perfiles nuevos** o **reemplazar todo**. También acepta copias de la versión anterior.

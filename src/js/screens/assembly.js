@@ -25,7 +25,15 @@ export function render(root, [cid]) {
   const area = h('div');
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Herramientas de clase' }, [['asamblea', '🗓️ Asamblea'], ['turnos', '🎲 Turnos'], ['ruido', '🚦 Ruido'], ['normas', '📜 Normas']].map(([id, l]) =>
     h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), text: l, onclick: () => { stopNoise(); tab = id; tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.textContent === l))); draw(); } })));
-  root.append(pageHeader(c.emoji + ' ' + c.name, studs.length + ' alumnos', h('a', { class: 'btn', href: '#/class', text: 'Panel de clase' })), tabs, area);
+  // Modo proyector: pantalla completa, sin menús y con todo más grande (pizarra digital).
+  const proj = () => {
+    const on = !document.documentElement.classList.contains('projector');
+    document.documentElement.classList.toggle('projector', on);
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    projBtn.textContent = on ? '✖ Salir del modo proyector' : '📽️ Modo proyector';
+  };
+  const projBtn = h('button', { type: 'button', class: 'btn projector-toggle', text: document.documentElement.classList.contains('projector') ? '✖ Salir del modo proyector' : '📽️ Modo proyector', onclick: proj });
+  root.append(pageHeader(c.emoji + ' ' + c.name, studs.length + (studs.length === 1 ? ' alumno' : ' alumnos'), projBtn, h('a', { class: 'btn', href: '#/class', text: 'Panel de clase' })), tabs, area);
   let att = {}, noise = null;
   const loadAtt = async () => { att = {}; for (const p of studs) att[p.id] = (await store.loadProfileData(p.id)).attendance[key] || ''; };
   const dayData = () => c.days[key] || { weather: '', menu: [] };
@@ -156,5 +164,5 @@ export function render(root, [cid]) {
     await store.saveClass(c); toast('Normas guardadas.');
   }
   draw();
-  return stopNoise;
+  return () => { stopNoise(); document.documentElement.classList.remove('projector'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
 }

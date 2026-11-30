@@ -3,15 +3,16 @@ import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
 import { pictoImage } from '../core/picto.js';
 import { todayItems } from './agenda.js';
+import { t, uiLang } from '../core/i18n.js';
 
 const tile = (href, icon, title, sub, color, extra = '') =>
-  h('a', { class: 'tile ' + extra, href: '#/' + href, style: { '--c': color } },
-    h('span', { class: 'ti', 'aria-hidden': 'true', text: icon }), h('span', {}, h('strong', { text: title }), h('br'), h('small', { text: sub })));
+  h('a', { class: 'tile ' + extra, href: '#/' + href, lang: uiLang(), style: { '--c': color } },
+    h('span', { class: 'ti', 'aria-hidden': 'true', text: icon }), h('span', {}, h('strong', { text: t(title) }), h('br'), h('small', { text: t(sub) })));
 
 export function render(root) {
   const p = store.profile, s = store.settings;
   const hour = new Date().getHours();
-  const greet = hour < 13 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const greet = t(hour < 13 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches');
   root.append(h('div', { class: 'hello' }, h('span', { class: 'avatar big', 'aria-hidden': 'true', text: p.avatar }),
     h('div', {}, h('h1', { class: 'page-title', tabindex: '-1', text: greet + ', ' + p.name }), h('p', { class: 'muted', text: new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) }))));
 
@@ -22,13 +23,14 @@ export function render(root) {
   const next = items.find(i => !done.has(i.id) && (!i.time || i.time >= now)) || items.find(i => !done.has(i.id));
   if (next) root.append(h('a', { class: 'card next-up', href: '#/agenda', style: { textDecoration: 'none', color: 'inherit' } },
     h('span', { style: { width: '72px', height: '72px', display: 'block' } }, pictoImage(next)),
-    h('div', {}, h('small', { class: 'muted', text: 'Ahora o a continuación' }), h('div', {}, h('strong', { style: { fontSize: '1.3rem' }, text: next.title })), h('span', { class: 'agenda-time', text: next.time || 'Sin hora' }))));
+    h('div', {}, h('small', { class: 'muted', text: t('Ahora o a continuación') }), h('div', {}, h('strong', { style: { fontSize: '1.3rem' }, text: next.title })), h('span', { class: 'agenda-time', text: next.time || t('Sin hora') }))));
 
   // Recordatorio de copia de seguridad para la familia.
   const lastExport = store.meta.lastExport ? Date.parse(store.meta.lastExport) : 0;
-  if (auth.can('backup') && Date.now() - lastExport > 30 * 864e5) root.append(h('div', { class: 'lock-banner' },
-    h('span', { text: lastExport ? '💾 Hace más de 30 días que no exportas una copia de seguridad.' : '💾 Todavía no has exportado ninguna copia de seguridad.' }),
-    h('a', { class: 'btn small', href: '#/settings', text: 'Hacer copia' })));
+  // Copia semanal: se recuerda cada 7 días (los datos solo están en esta tablet).
+  if (auth.can('backup') && Date.now() - lastExport > 7 * 864e5) root.append(h('div', { class: 'lock-banner' },
+    h('span', { text: lastExport ? '💾 Hace más de una semana de la última copia de seguridad.' : '💾 Todavía no has hecho ninguna copia de seguridad.' }),
+    h('a', { class: 'btn small', href: '#/settings/copias', text: 'Hacer copia ahora' })));
   // Aviso de versión nueva (lo atiende un adulto).
   const up = store.meta.updateAvailable;
   if (up && auth.role !== 'usuario') root.append(h('div', { class: 'lock-banner' }, h('span', { text: '⬆️ Hay una versión nueva de PICTOMARU (' + up.version + ').' }),
@@ -49,11 +51,12 @@ export function render(root) {
     tile('motivation', '🏅', 'Motivación', 'Primero/después y fichas', 'var(--yellow)'),
     tile('diary', '📒', 'Hoy he…', 'Mi cuaderno para casa y el cole', 'var(--green)')
   ].map(show)));
-  root.append(h('h2', { class: 'section-title', text: 'Familia y profesionales' }),
+  root.append(h('h2', { class: 'section-title', text: t('Familia y profesionales') }),
     h('div', { class: 'tiles' },
       tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
       tile('class', '🏫', 'Panel de clase', 'Crea aulas y sigue a tus alumnos', 'var(--green)'),
       tile('transfer', '📦', 'Pasar a otra tablet', 'Materiales y alumnos sin internet', 'var(--purple)'),
+      tile('print', '🖨️', 'Imprimir tableros', 'PDF con pictogramas para plastificar', 'var(--orange)'),
       tile('profiles', '👥', 'Perfiles', store.meta.profiles.length + ' en este dispositivo', 'var(--blue)'),
       tile('settings', '⚙️', 'Ajustes', 'Accesibilidad, voz, PIN y copias', 'var(--muted)')),
     !auth.anyPin() ? h('p', { class: 'muted', style: { marginTop: '12px' }, text: 'Consejo: configura un PIN en Ajustes para que la configuración y el seguimiento queden protegidos.' }) : null);

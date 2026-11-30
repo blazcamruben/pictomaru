@@ -55,6 +55,7 @@ export function render(root) {
     canManage && cur() ? h('button', { type: 'button', class: 'btn', text: '✏️ Editar aula', onclick: () => editClass(cur()) }) : null,
     cur() ? h('a', { class: 'btn', href: '#/assembly/' + cur().id, text: '🗓️ Asamblea y herramientas' }) : null,
     students().length ? h('button', { type: 'button', class: 'btn', text: '✅ Pasar lista', onclick: roll }) : null,
+    students().length ? h('a', { class: 'btn', href: '#/stats/' + (cur()?.id || 'todos'), text: '📈 Gráficas' }) : null,
     cur() && auth.can('manage-goals') ? h('button', { type: 'button', class: 'btn', text: '🎯 Objetivo para el aula', onclick: groupGoal }) : null,
     cur() && auth.can('evaluate-goals') ? h('button', { type: 'button', class: 'btn', text: '📝 Evaluar en rejilla', onclick: gridEval }) : null,
     auth.can('edit-content') ? h('a', { class: 'btn', href: '#/transfer', text: '📦 Pasar a otra tablet' }) : null,

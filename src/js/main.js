@@ -1,5 +1,6 @@
 import { store, APP_VERSION } from './core/store.js';
 import { auth, ROLES } from './core/auth.js';
+import { t, setLang } from './core/i18n.js';
 import { h, $, toast, modal } from './core/ui.js';
 import { loadBundled } from './core/arasaac.js';
 import { speech } from './core/speech.js';
@@ -29,6 +30,8 @@ const SCREENS = {
   diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },
   transfer: { title: 'Pasar a otra tablet', perm: 'edit-content', load: () => import('./screens/transfer.js') },
   assembly: { title: 'Asamblea', perm: 'view-class', load: () => import('./screens/assembly.js') },
+  print: { title: 'Imprimir tableros', perm: 'edit-content', load: () => import('./screens/print.js') },
+  stats: { title: 'Gráficas del aula', perm: 'view-class', load: () => import('./screens/stats.js') },
   class: { title: 'Panel de clase', perm: 'view-class', load: () => import('./screens/class.js') },
   profiles: { title: 'Perfiles', load: () => import('./screens/profiles.js') },
   settings: { title: 'Ajustes', perm: 'settings', load: () => import('./screens/settings.js') }
@@ -94,8 +97,9 @@ async function route() {
   main.replaceChildren();
   main.dataset.screen = name;
   $('#back-btn').hidden = name === 'home' || name === 'welcome' || (isLocked() && name === 'communicate');
-  $('#screen-title').textContent = def.title;
-  document.title = def.title + ' · PICTOMARU';
+  setLang(store.settings?.lang);
+  $('#screen-title').textContent = t(def.title);
+  document.title = t(def.title) + ' · PICTOMARU';
   cleanup = mod.render(main, params) || null;
   renderShell();
   // Foco al título para lectores de pantalla tras cambiar de pantalla.

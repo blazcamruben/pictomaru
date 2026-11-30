@@ -71,3 +71,38 @@ export function makePdf(blocks, { title = 'Informe', footer = '' } = {}) {
   for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
   return out;
 }
+
+// PDF de páginas A4 con una imagen JPEG cada una (tableros para imprimir, carteles). jpegs: [{ bytes: Uint8Array, w, h }].
+export function makeImagePdf(jpegs, { title = 'PICTOMARU' } = {}) {
+  const enc = new TextEncoder(), chunks = [], offsets = [];
+  let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; chunks.push(b); len += b.length; };
+  const W = 595.28, H = 841.89, n = jpegs.length;
+  // objetos: 1 catálogo, 2 páginas, 3 info, después por página: imagen, contenido, página
+  const total = 3 + n * 3;
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const obj = (id, body, stream) => {
+    offsets[id] = len;
+    put(id + ' 0 obj\n' + body);
+    if (stream) { put('\nstream\n'); put(stream); put('\nendstream'); }
+    put('\nendobj\n');
+  };
+  const kids = jpegs.map((_, i) => 4 + i * 3 + 2);
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${n} >>`);
+  obj(3, `<< /Title (${String(title).replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, '?')}) /Producer (PICTOMARU) >>`);
+  jpegs.forEach((j, i) => {
+    const im = 4 + i * 3, ct = im + 1, pg = im + 2;
+    const s = Math.min(W / j.w, H / j.h), dw = j.w * s, dh = j.h * s, x = (W - dw) / 2, y = (H - dh) / 2;
+    obj(im, `<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.bytes.length} >>`, j.bytes);
+    const c = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+    obj(ct, `<< /Length ${c.length} >>`, c);
+    obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+  });
+  const xref = len;
+  let x = `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= total; id++) x += String(offsets[id]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${total + 1} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out = new Uint8Array(len); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}

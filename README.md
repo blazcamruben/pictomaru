@@ -49,6 +49,7 @@ Al abrir la app por primera vez, un **asistente** guía la configuración (perso
 ## Documentación
 
 - [Instalación y compilación](docs/INSTALACION.md)
+- [Guía rápida en PDF](docs/GUIA_RAPIDA.pdf) (3 páginas, para imprimir)
 - [Guía de uso](docs/USO.md)
 - [Informe de pruebas y limitaciones](docs/INFORME_PRUEBAS.md)
 - [Publicación y firma](docs/PUBLICACION.md)
