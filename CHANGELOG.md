@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.24.1 (01/12/2026)
+- **Accesibilidad**: los botones principales, la pestaña elegida, el botón «Decir la frase», el acceso destacado del inicio y los avisos de error tienen ahora un **contraste suficiente** (WCAG AA, al menos 4,5:1). Antes el blanco sobre turquesa se quedaba en 2,5:1.
+- Las zonas táctiles de los desplegables, los selectores y el botón de inicio miden al menos **44 × 44 px**.
+- En el móvil con letra grande nada se sale de la pantalla: en la **agenda** los botones bajan a otra fila, y las tarjetas de rutinas e historias ocupan todo el ancho. Las actividades hechas se distinguen sin hacer el texto casi ilegible.
+- **Vínculo**: cada consulta a ntfy.sh vuelve a mirar los últimos 2 minutos, por si algún mensaje tarda en aparecer en el servidor (lo hemos visto en la prueba real).
+- **Auditoría automática** en cada cambio. Recorre 40 pantallas en tres temas, en tablet y móvil y con letra al 160 %. Comprueba contraste, nombres para el lector de pantalla, tamaño de botones, que nada se salga de la pantalla, uso con teclado o pulsador, diálogos y velocidad con la CPU 6 veces más lenta y con un perfil de casi 2.800 pictogramas.
+
 ## 1.24.0 (01/12/2026)
 - **🔗 Vínculo casa-cole sin cuenta**: ya funciona sin configurar nada. Por defecto usa **ntfy.sh** (servicio público y de código abierto, sin registro), siempre con cifrado de extremo a extremo. Los materiales grandes viajan como adjunto.
 - Como ntfy.sh guarda los mensajes solo 12 horas, las tablets **reenvían el cuaderno de las últimas 3 semanas y la agenda** una vez al día y cuando se une una tablet, para que quien estuvo desconectado se ponga al día. Lo que se quita de la agenda no vuelve a aparecer.

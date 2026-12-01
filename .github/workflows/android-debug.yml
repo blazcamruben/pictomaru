@@ -36,10 +36,7 @@ jobs:
           pip install --quiet playwright opencv-python-headless
           python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
       - name: Auditoría de accesibilidad y rendimiento
-        run: |
-          (cd www && python3 -m http.server 8791 >/dev/null 2>&1 &)
-          sleep 1
-          python3 tests/e2e/audit.py --url http://localhost:8791/index.html --chrome "$(which google-chrome || which chromium)" | tee tests/e2e/resultados/auditoria.json
+        run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
       - name: Guardar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v4

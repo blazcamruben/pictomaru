@@ -13,7 +13,8 @@ const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin 0/O ni 1/I para dictarl
 export const MAX_PAYLOAD = 2.5e6;
 export const NTFY_URL = 'https://ntfy.sh';
 export const NTFY_MAX = 1.4e6;           // cifrado y en base64 queda por debajo de ~2 MB por adjunto
-const NTFY_INLINE = 3900;                // los mensajes de ntfy admiten 4096 bytes; lo que pase va como adjunto
+const NTFY_INLINE = 3900;
+const NTFY_OVERLAP = 120;                 // segundos                // los mensajes de ntfy admiten 4096 bytes; lo que pase va como adjunto
 const STATE_EVERY = 20 * 3600e3;          // cada tablet reenvía su estado (cuaderno y agenda) como mucho una vez cada 20 h
 
 const toB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -83,7 +84,8 @@ async function ntfyPost(srv, channel, sender, payload) {
   if (!r.ok) throw ntfyErr(r);
 }
 async function ntfyPull(srv, channel, since) {
-  const r = await fetch(srv.url + '/' + topic(channel) + '/json?poll=1&since=' + (since ? Math.max(0, Math.floor(since) - 1) : 'all'));
+  // Se vuelve a pedir un margen de 2 minutos: un mensaje puede tardar en aparecer en el servidor. Los repetidos se descartan.
+  const r = await fetch(srv.url + '/' + topic(channel) + '/json?poll=1&since=' + (since ? Math.max(0, Math.floor(since) - NTFY_OVERLAP) : 'all'));
   if (!r.ok) throw ntfyErr(r);
   const out = [];
   for (const ln of (await r.text()).split('\n')) {

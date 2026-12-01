@@ -1,6 +1,6 @@
 // Service worker para la versión web (PWA). En la APK los archivos ya van dentro de la app.
 // La lista PRECACHE la rellena scripts/prepare-android.mjs al preparar la compilación.
-const VERSION = 'pictomaru-1.24.0';
+const VERSION = 'pictomaru-1.24.1';
 const PRECACHE = [/*PRECACHE*/];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(['./', ...PRECACHE])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('pictomaru-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
