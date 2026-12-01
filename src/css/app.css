@@ -340,8 +340,8 @@ html.projector .step-text { font-size: 2.4rem; }
 .sort-tray .picto { width: 110px; touch-action: none; }
 .sort-tray .picto.selected { outline: 5px solid var(--brand); outline-offset: 2px; }
 .sort-bins { display: grid; grid-template-columns: repeat(var(--bins), minmax(0, 1fr)); gap: 12px; }
-.sort-bin { min-height: 170px; border: 4px dashed var(--line); border-radius: 18px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; font: inherit; color: inherit; cursor: pointer; }
-.sort-bin-title { font-weight: 800; font-size: 1.15rem; }
+.sort-bin { min-width: 0; min-height: 170px; border: 4px dashed var(--line); border-radius: 18px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; font: inherit; color: inherit; cursor: pointer; }
+.sort-bin-title { font-weight: 800; font-size: 1.15rem; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .sort-bin-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .sort-done { width: 56px; height: 56px; display: block; }
 .sort-bin.hint { border-color: var(--brand); border-style: solid; outline: 4px solid var(--green); animation: hint-pulse .8s ease-in-out infinite alternate; }
@@ -497,3 +497,8 @@ select { min-height: 44px; }
 .tiles > * { min-width: 0; }
 /* En el móvil, las tarjetas con texto (rutinas, historias…) ocupan todo el ancho; los accesos del inicio siguen en dos columnas */
 @media (max-width: 560px) { .tiles > .card { grid-column: 1 / -1; } }
+.page-head > div { min-width: 0; }
+.choice-grid > * { min-width: 0; }
+.seq-slot > * { min-width: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.thermo > * { min-width: 0; } .thermo button { flex-wrap: wrap; text-align: start; }
+.btn { max-width: 100%; overflow-wrap: anywhere; text-align: center; }

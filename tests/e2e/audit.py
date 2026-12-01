@@ -68,6 +68,7 @@ CHECK_JS = r"""() => {
   const W = document.documentElement.clientWidth;
   if (document.documentElement.scrollWidth > W + 1) {
     for (const e of root.querySelectorAll('main *, header *, nav *')) { if (!vis(e)) continue; const r = e.getBoundingClientRect(); if (r.right > W + 1 && !e.closest('[style*="overflow"], .scroll-x, .tabs, .cat-tabs')) { out.overflow.push(desc(e) + ' hasta ' + Math.round(r.right) + 'px'); if (out.overflow.length > 4) break; } }
+    if (!out.overflow.length) for (const e of root.querySelectorAll('main *')) { if (vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible' && e.getBoundingClientRect().left + e.scrollWidth > W + 1) { out.overflow.push('texto que se sale: ' + desc(e)); if (out.overflow.length > 4) break; } }
     if (!out.overflow.length) out.overflow.push('página de ' + document.documentElement.scrollWidth + 'px en ' + W + 'px');
   }
   // contraste
@@ -194,7 +195,7 @@ async def main():
             ctx = await browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, locale='es-ES')
             await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{}); window.__pictomaruNoIncludedVoice=true;")
             await ctx.route('https://api.github.com/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
-            if 'letra-ancha' in cname: await ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='body *{letter-spacing:.08em!important}';document.head.append(s)})")
+            if 'letra-ancha' in cname: await ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='body *{letter-spacing:.12em!important}';document.head.append(s)})")
             page = await ctx.new_page(); errs = []
             page.on('pageerror', lambda e: errs.append(str(e)))
             page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
