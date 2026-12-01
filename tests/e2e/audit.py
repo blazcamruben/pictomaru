@@ -227,6 +227,8 @@ async def main():
     slow = {r: ms for r, ms in report['tiempos'].items() if ms > 1000}
     print('Problemas por tipo:', json.dumps(tot, ensure_ascii=False))
     print('Pantallas con problemas:', len(report['pantallas']))
+    for key, probs in list(report['pantallas'].items())[:12]:
+        for k, v in probs.items(): print('  ·', key, k, '→', '; '.join(v[:3]) if isinstance(v, list) else v)
     print('Tiempos con CPU ×6 (ms):', json.dumps(report['tiempos']))
     print('Lentas (>1 s):', slow or 'ninguna')
     print('Errores JS:', report['errores_js'][:5] or 'ninguno')
