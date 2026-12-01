@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.24.0 (01/12/2026)
+- **🔗 Vínculo casa-cole sin cuenta**: ya funciona sin configurar nada. Por defecto usa **ntfy.sh** (servicio público y de código abierto, sin registro), siempre con cifrado de extremo a extremo. Los materiales grandes viajan como adjunto.
+- Como ntfy.sh guarda los mensajes solo 12 horas, las tablets **reenvían el cuaderno de las últimas 3 semanas y la agenda** una vez al día y cuando se une una tablet, para que quien estuvo desconectado se ponga al día. Lo que se quita de la agenda no vuelve a aparecer.
+- **Supabase pasa a ser opcional** («Servidor del vínculo (opcional)»), para centros que quieran guardar los mensajes más tiempo.
+
 ## 1.23.0 (30/11/2026)
 - **🔗 Vínculo casa-cole**: nuevo apartado para unir las tablets de un alumno (familia y profesorado) con un código. Se sincronizan solas el cuaderno casa-cole, la agenda y los mensajes, y se pueden enviar materiales. Todo va **cifrado de extremo a extremo** en la tablet; el servidor (Supabase, `supabase/vinculo.sql`) solo guarda datos ilegibles. Hace falta configurar un servidor (ver la guía de uso).
 

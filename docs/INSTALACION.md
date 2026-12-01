@@ -65,5 +65,5 @@ resources/android/   Iconos y pantalla de inicio nativos
 scripts/             prepare-android, fetch-arasaac, patch-android, check
 tests/unit/          Pruebas unitarias (node --test)
 tests/e2e/           Pruebas de extremo a extremo (Playwright + Chrome)
-supabase/            Borrador de esquema para una futura función de mensajería (no usado por la app)
+supabase/            Esquema opcional del vínculo casa-cole si se usa Supabase (por defecto se usa ntfy.sh)
 ```
