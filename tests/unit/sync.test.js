@@ -45,3 +45,53 @@ test('vínculo: cuaderno con la versión más reciente, agenda, mensajes y mater
   assert.equal(d.link.pending.length, 1);
   assert.equal(applyEvent(d, { type: 'raro', data: {} }), '');
 });
+
+test('vínculo: estado reciente para ponerse al día (ntfy guarda solo 12 h)', async () => {
+  const { stateOf } = await import('../../src/js/core/sync.js');
+  const src = { diary: { '2026-11-30': { note: 'Ha pintado', noteAt: '2026-11-30T10:00:00.000Z', home: '', homeAt: '', by: 'profesor' }, '2026-01-01': { note: 'Antigua', noteAt: '2026-01-01T10:00:00.000Z' } },
+    agenda: [{ id: 'a1', title: 'Piscina', days: [2], time: '17:00', img: 'data:image/png;base64,AAAA' }, { id: 'a2', title: 'Logopeda', days: [4], time: '16:00', img: 'arasaac:1234' }] };
+  const st = stateOf(src, Date.parse('2026-12-01T12:00:00Z'));
+  assert.deepEqual(Object.keys(st.diary), ['2026-11-30']);
+  assert.equal(st.agenda[0].img, ''); assert.equal(st.agenda[1].img, 'arasaac:1234');
+  const d = blank(); d.link.removed = ['a2'];
+  d.diary['2026-11-30'] = { note: 'Más nueva', noteAt: '2026-11-30T11:00:00.000Z', home: '', by: '', at: '' };
+  const t = applyEvent(d, { type: 'state', at: 'x', data: st });
+  assert.equal(d.diary['2026-11-30'].note, 'Más nueva');            // no pisa lo más reciente
+  assert.deepEqual(d.agenda.map(a => a.id), ['a1']);                  // no resucita lo que se quitó
+  assert.match(t, /Recuperadas 1/);
+  assert.equal(applyEvent(d, { type: 'state', at: 'x', data: st }), ''); // repetido: nada nuevo
+  applyEvent(d, { type: 'agenda-del', data: { id: 'a1' } }); assert.ok(d.link.removed.includes('a1'));
+});
+
+test('vínculo: transporte ntfy (mensaje corto en línea, largo como adjunto, solo parámetros en la dirección)', async () => {
+  const { ntfy, deriveLink: dl, seal: sl, open: op } = await import('../../src/js/core/sync.js');
+  const msgs = [], files = {}, calls = [];
+  globalThis.fetch = async (url, o = {}) => {
+    calls.push({ url, o }); const u = new URL(url);
+    if (u.pathname.startsWith('/file/')) return new Response(files[u.pathname] ?? '', { status: files[u.pathname] ? 200 : 404 });
+    const topic = u.pathname.split('/')[1];
+    if (o.method === 'POST' || o.method === 'PUT') {
+      const id = 'm' + msgs.length, fn = u.searchParams.get('filename');
+      if (!fn && String(o.body).length > 4096) return new Response('', { status: 413 });
+      const m = { id, time: 1764590000 + msgs.length, event: 'message', topic, message: fn ? u.searchParams.get('message') : String(o.body) };
+      if (fn) { files['/file/' + id + '.txt'] = String(o.body); m.attachment = { name: fn, url: 'https://ntfy.sh/file/' + id + '.txt' }; }
+      msgs.push(m); return new Response(JSON.stringify(m), { status: 200 });
+    }
+    const since = u.searchParams.get('since');
+    const out = msgs.filter(m => m.topic === topic && (since === 'all' || m.time >= Number(since)));
+    return new Response([{ event: 'open' }, ...out].map(x => JSON.stringify(x)).join('\n') + '\n', { status: 200 });
+  };
+  const srv = { kind: 'ntfy', url: 'https://ntfy.sh' }, { channel, key } = await dl(newCode());
+  assert.match(ntfy.topic(channel), /^pm_[0-9a-f]{48}$/);
+  await ntfy.post(srv, channel, 'dA', await sl(key, { type: 'msg', data: { text: 'hola' } }));
+  await ntfy.post(srv, channel, 'dA', await sl(key, { type: 'materials', data: { blob: 'x'.repeat(20000) } }));
+  assert.ok(calls.every(c => !c.o.headers), 'sin cabeceras propias (evita la comprobación CORS previa)');
+  assert.ok(calls.every(c => c.url.includes('firebase=no')));
+  const rows = await ntfy.pull(srv, channel, 0);
+  assert.equal(rows.length, 2); assert.equal(rows[0].sender, 'dA');
+  assert.equal((await op(key, rows[0].payload)).data.text, 'hola');
+  assert.equal((await op(key, await ntfy.attachment(rows[1].url))).data.blob.length, 20000);
+  assert.equal(await ntfy.attachment('https://malo.example/file/x.txt'), '');
+  assert.equal((await ntfy.pull(srv, channel, rows[1].time + 5)).length, 0);
+  assert.ok(!JSON.stringify(msgs).includes('hola'));
+});

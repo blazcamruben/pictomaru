@@ -4,7 +4,7 @@ import { h, pageHeader, toast, confirmDialog, field, select, fmtDate } from '../
 import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { shareText } from '../core/native.js';
-import { server, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName } from '../core/sync.js';
+import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName } from '../core/sync.js';
 
 const ROLE_LABEL = { familia: '🏡 Familia', profesor: '🧑‍🏫 Profesorado', profesional: '🩺 Profesional' };
 
@@ -16,18 +16,16 @@ export function render(root) {
   async function draw() {
     const d = store.data, link = d.link, srv = server();
     area.replaceChildren();
-    if (!srv) area.append(serverCard(true));
-    if (!link) { area.append(startCard(srv)); if (srv) area.append(serverCard(false)); return; }
+    if (!link) { area.append(startCard(), serverCard()); return; }
     if (link.unread) { d.link.unread = 0; store.save(); }
-    area.append(statusCard(link, srv), messagesCard(link), materialsCard(link), codeCard(link), serverCard(false));
+    area.append(statusCard(link, srv), messagesCard(link), materialsCard(link), codeCard(link), serverCard());
   }
 
-  function startCard(srv) {
+  function startCard() {
     const name = h('input', { class: 'text', maxlength: 40, value: deviceName() || ROLES[auth.role]?.label || '', 'aria-label': 'Nombre de esta tablet', placeholder: 'Ej.: Mamá, Tutora de 2.º B' });
     name.value = deviceName() || '';
     const code = h('input', { class: 'text', maxlength: 40, 'aria-label': 'Código del vínculo', placeholder: 'PM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
     const go = async (c) => {
-      if (!srv) return toast('Primero configura el servidor (abajo).', 'warn');
       if (!name.value.trim()) { name.focus(); return toast('Escribe cómo se llama esta tablet (por ejemplo «Mamá» o «Tutora»).', 'warn'); }
       try { await joinLink(store.meta.active, c, { name: name.value.trim(), role: auth.role }); toast('Vínculo activado.'); await syncAll(); draw(); }
       catch (e) { toast(e.message, 'error'); }
@@ -38,17 +36,18 @@ export function render(root) {
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big primary', text: '➕ Crear un vínculo nuevo', onclick: () => go(newCode()) })),
       h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
-      h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }));
+      h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
+      h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, las demás le reenvían el cuaderno y la agenda recientes.' }));
   }
 
   function statusCard(link, srv) {
     const members = link.members.length ? link.members.map(m => (ROLE_LABEL[m.role] || '📱') + ' ' + m.name).join(' · ') : 'Todavía no se ha unido ninguna otra tablet.';
     return h('section', { class: 'card stack', 'aria-label': 'Estado del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
       h('p', {}, h('strong', { text: 'Tablets vinculadas: ' }), members),
-      h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') }),
+      h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') + ' · Servidor: ' + serverLabel(srv) }),
       link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',
       h('p', { class: 'muted', text: 'Se sincronizan solas: las notas del cuaderno casa-cole, la agenda (las actividades nuevas o cambiadas) y los mensajes. Las fotos propias de la agenda no viajan; para eso usa «Enviar materiales».' }),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔄 Sincronizar ahora', disabled: !srv, onclick: async e => {
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔄 Sincronizar ahora', onclick: async e => {
         e.currentTarget.disabled = true; const r = await syncAll(); toast(r.ok ? 'Sincronizado.' + (r.notes?.length ? ' ' + r.notes.length + ' novedades.' : '') : 'No se pudo sincronizar ahora.', r.ok ? 'ok' : 'warn'); draw(); } })));
   }
 
@@ -96,7 +95,7 @@ export function render(root) {
             catch (err) { toast(err.message, 'error'); }
             e.currentTarget.disabled = false;
           } })),
-          h('p', { class: 'muted', text: 'Incluye sus fotos y audios (máximo 2,5 MB por envío). Quien lo recibe decide si lo añade.' }))));
+          h('p', { class: 'muted', text: 'Incluye sus fotos y audios (máximo ' + (server().kind === 'ntfy' ? '1,4 MB por envío; con ntfy.sh las demás tablets deben conectarse en las 3 horas siguientes para recibirlo' : '2,5 MB por envío') + '). Quien lo recibe decide si lo añade.' }))));
   }
 
   function codeCard(link) {
@@ -116,22 +115,26 @@ export function render(root) {
   }
   const requireAdult = async () => auth.role !== 'usuario' || (await import('../main.js')).requestRole('view-panel');
 
-  // Servidor: el de la app (si viene configurado) o uno propio de Supabase (dirección y clave pública).
-  function serverCard(missing) {
+  // Servidor: ntfy.sh (por defecto, sin cuenta) o un proyecto propio de Supabase (dirección y clave pública).
+  function serverCard() {
     const m = store.meta.sync || {};
     const url = h('input', { class: 'text', value: m.url || '', placeholder: 'https://xxxxxxxx.supabase.co', 'aria-label': 'Dirección del servidor' }); url.value = m.url || '';
     const key = h('input', { class: 'text', value: m.key || '', placeholder: 'Clave pública (anon)', 'aria-label': 'Clave pública del servidor' }); key.value = m.key || '';
     const body = h('div', { class: 'stack' },
-      h('p', { class: 'muted', text: missing ? 'Esta copia de PICTOMARU todavía no tiene servidor para el vínculo. Puedes usar un proyecto gratuito de Supabase (instrucciones en la guía de uso).' : 'Solo si el centro usa su propio servidor de Supabase. Todas las tablets del vínculo deben usar el mismo.' }),
-      field('Dirección del proyecto', url), field('Clave pública (anon public)', key, 'Nunca pongas la clave secreta (service_role).'),
+      h('p', { text: 'Ahora se usa: ' + serverLabel(server()) + '.' }),
+      h('p', { class: 'muted', text: 'Opcional. Por defecto el vínculo funciona con ntfy.sh, sin cuenta. Si el centro prefiere un servidor propio que guarde los mensajes más tiempo, puede usar un proyecto gratuito de Supabase (instrucciones en la guía de uso). Todas las tablets del vínculo deben usar el mismo servidor. Deja los campos vacíos para volver a ntfy.sh.' }),
+      field('Dirección del proyecto de Supabase', url), field('Clave pública (anon public)', key, 'Nunca pongas la clave secreta (service_role).'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: 'Guardar servidor', onclick: async () => {
         if (!(await requireAdult())) return;
         const u = url.value.trim().replace(/\/+$/, ''), k = key.value.trim();
         if (u && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)) return toast('La dirección debe ser como https://xxxx.supabase.co', 'error');
-        if (/service_role/.test(atobSafe(k.split('.')[1] || ''))) return toast('Esa es la clave secreta. Usa la clave pública (anon).', 'error');
-        store.meta.sync = { ...m, url: u, key: k }; await store.saveMeta(); toast(u ? 'Servidor guardado.' : 'Servidor quitado.'); draw();
+        if (u && k.length <= 20) return toast('Falta la clave pública del proyecto.', 'error');
+        if (/service_role/.test(atobSafe(k.split('.')[1] || '')) || /^sb_secret_/.test(k)) return toast('Esa es la clave secreta. Usa la clave pública (anon).', 'error');
+        store.meta.sync = { ...m, url: u, key: u ? k : '' }; await store.saveMeta();
+        if (store.data.link) { store.data.link.last = 0; store.data.link.seen = []; store.save(); }   // otro servidor: se empieza a leer desde el principio
+        toast(u ? 'Servidor guardado.' : 'Se usará ntfy.sh.'); draw();
       } })));
-    return missing ? h('div', { class: 'card stack' }, h('h2', { text: '🖧 Servidor' }), body) : h('details', { class: 'card' }, h('summary', { text: '🖧 Servidor del vínculo' }), body);
+    return h('details', { class: 'card' }, h('summary', { text: '🖧 Servidor del vínculo (opcional)' }), body);
   }
   draw();
   return off;

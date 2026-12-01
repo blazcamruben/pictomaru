@@ -21,6 +21,8 @@ jobs:
         run: npm run check
       - name: Pruebas unitarias
         run: npm test
+      - name: Vínculo con el ntfy.sh real (sin cuenta)
+        run: node tests/net/ntfy_real.mjs
       - name: QR comparado con la biblioteca de referencia
         run: |
           pip install --quiet qrcode

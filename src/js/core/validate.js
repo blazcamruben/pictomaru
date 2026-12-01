@@ -76,6 +76,8 @@ function normLink(l) {
     unread: Math.round(num(l.unread, 0, 999, 0)),
     members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at) })),
     msgs: arr(l.msgs, 300).filter(m => m && typeof m === 'object' && typeof m.text === 'string').map(m => ({ id: str(m.id, 60), at: iso(m.at), from: str(m.from, 40), role: str(m.role, 20), text: str(m.text, 1000), mine: bool(m.mine) })),
+    seen: arr(l.seen, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 100).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
+    stateAt: typeof l.stateAt === 'string' ? l.stateAt.slice(0, 40) : '',
     outbox: arr(l.outbox, 200).filter(okEv), pending: arr(l.pending, 20).filter(x => x && typeof x === 'object' && x.materials && typeof x.materials === 'object') };
 }
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/, DAYKEY = /^\d{4}-\d{2}-\d{2}$/;

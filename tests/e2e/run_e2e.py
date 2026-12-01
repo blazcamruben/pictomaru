@@ -1738,7 +1738,7 @@ async def main():
             return 'Ahora toca descansar de los juegos' in msg and 'Hoy ya has jugado 10 minutos' in msg and comm == 1 and 'Quedan 15 min' in left and ok_comm == 1, f'bloqueo="{msg.splitlines()[2] if len(msg.splitlines())>2 else msg[:80]}"; tras 15 min más → "{left}"; Comunicar sigue disponible={ok_comm == 1}'
         await step('Tiempo de juegos: límite diario, descanso y Comunicar siempre disponible', t_gametime())
 
-        async def t_link():
+        async def t_link_supabase():
             import urllib.parse as up
             rows = []
             async def supa(route):
@@ -1789,7 +1789,64 @@ async def main():
             await ca.close(); await cb.close()
             ok = any('Mañana hay excursión' in m for m in msgs) and 'Tutora' in members and home_note == 'Ha dormido poco' and not plain and len({r['channel'] for r in rows}) == 1
             return ok, f'código {code[:9]}…; mensaje en casa={msgs[-1][:60] if msgs else None!r}; miembros="{members.splitlines()[1] if len(members.splitlines())>1 else members}"; cuaderno en el cole="{home_note}"; {len(rows)} mensajes en el servidor, texto legible en el servidor={plain}'
-        await step('Vínculo casa-cole: dos tablets se sincronizan cifrado (mensajes, cuaderno, materiales)', t_link())
+        await step('Vínculo casa-cole con Supabase propio: dos tablets se sincronizan cifrado (mensajes, cuaderno, materiales)', t_link_supabase())
+
+        async def t_link_ntfy():
+            import urllib.parse as up
+            msgs, files, puts, clock = [], {}, [], [1764590000]
+            async def ntfy(route):
+                req = route.request; u = up.urlparse(req.url); q = up.parse_qs(u.query)
+                cors = {'Access-Control-Allow-Origin': '*'}
+                if u.path.startswith('/file/'):
+                    return await route.fulfill(status=200 if u.path in files else 404, headers=cors, body=files.get(u.path, ''))
+                topic = u.path.strip('/').split('/')[0]
+                if req.method in ('POST', 'PUT'):
+                    body = req.post_data or ''; mid = 'm%d' % (len(msgs) + 1000)
+                    if 'filename' not in q and len(body.encode()) > 4096: return await route.fulfill(status=413, headers=cors, body='{}')
+                    clock[0] += 1; mid = 'm%d' % clock[0]
+                    m = {'id': mid, 'time': clock[0], 'event': 'message', 'topic': topic, 'message': q['message'][0] if 'filename' in q else body}
+                    if 'filename' in q: files['/file/' + mid + '.txt'] = body; m['attachment'] = {'name': 'pm.txt', 'url': 'https://ntfy.sh/file/' + mid + '.txt'}; puts.append(mid)
+                    msgs.append(m); return await route.fulfill(status=200, headers=cors, body=json.dumps(m))
+                since = q.get('since', ['all'])[0]
+                out = [m for m in msgs if m['topic'] == topic and (since == 'all' or m['time'] >= int(since))]
+                return await route.fulfill(status=200, headers=cors, body=''.join(json.dumps(m) + '\n' for m in [{'event': 'open'}] + out))
+            ctxs = []
+            async def tablet(name, code=None):
+                c, P = await new_page(browser); ctxs.append(c); await c.route('https://ntfy.sh/**', ntfy)
+                await go(P, 'link'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
+                await P.get_by_label('Nombre de esta tablet').fill(name)
+                if code: await P.get_by_label('Código del vínculo').fill(code); await P.get_by_role('button', name='🔗 Unirme').click()
+                else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click()
+                await P.wait_for_selector('text=✅ Vínculo activo'); return P
+            async def sync(P): await P.get_by_role('button', name='🔄 Sincronizar ahora').click(); await P.wait_for_timeout(900)
+            A = await tablet('Mamá'); status = await A.locator('section[aria-label="Estado del vínculo"]').inner_text()
+            await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
+            B = await tablet('Tutora', code)
+            await B.get_by_label('Escribe un mensaje').fill('Mañana hay excursión, traed gorra')
+            await B.locator('section[aria-label="Mensajes entre casa y el cole"]').get_by_role('button', name='Enviar').click(); await B.wait_for_timeout(800)
+            await B.evaluate(STORE % "store.data.routines[0].steps.forEach(s=>s.text=(s.text||'')+' '+'paso '.repeat(120)); return store.save();")
+            await B.locator('summary', has_text='Enviar materiales').click()
+            await B.locator('fieldset', has_text='Rutinas').locator('input[type=checkbox]').first.check()
+            await B.get_by_role('button', name='📤 Enviar lo marcado').click(); await B.wait_for_timeout(800)
+            await sync(A)
+            got_msg = any('Mañana hay excursión' in m for m in await A.locator('.link-msg').all_inner_texts())
+            got_mat = await A.get_by_role('button', name='Añadir a este perfil').count()
+            await go(A, 'diary'); await A.get_by_role('button', name='✏️ Escribir', exact=False).last.click()
+            await A.locator('dialog textarea').fill('Ha dormido poco'); await A.locator('dialog').get_by_role('button', name='Guardar').click(); await A.wait_for_timeout(800)
+            await go(B, 'link'); await sync(B)
+            note_b = await B.evaluate(STORE % "return import('./js/core/ui.js').then(u=>(store.data.diary[u.todayKey()]||{}).home||'')")
+            # Pasan más de 12 h: ntfy.sh ha borrado todo. Se une otra tablet (la logopeda) y se pone al día con el estado reenviado.
+            msgs.clear(); files.clear()
+            C = await tablet('Logopeda', code)
+            await go(A, 'link'); await sync(A); await sync(C)
+            note_c = await C.evaluate(STORE % "return import('./js/core/ui.js').then(u=>(store.data.diary[u.todayKey()]||{}).home||'')")
+            await shot(C, '89-vinculo-ntfy')
+            plain = any(w in json.dumps(msgs) + json.dumps(files) for w in ('excursi', 'dormido', 'Tutora', 'Logopeda'))
+            topics = {m['topic'] for m in msgs}
+            for c in ctxs: await c.close()
+            ok = 'ntfy.sh (sin cuenta)' in status and got_msg and got_mat == 1 and note_b == 'Ha dormido poco' and note_c == 'Ha dormido poco' and len(puts) >= 1 and not plain and len(topics) == 1
+            return ok, f'servidor="ntfy.sh (sin cuenta)" visible={"ntfy.sh (sin cuenta)" in status}; mensaje={got_msg}; materiales grandes como adjunto={len(puts)}; cuaderno en el cole="{note_b}"; tablet nueva tras borrarse todo="{note_c}"; texto legible en ntfy={plain}; temas={topics}'
+        await step('Vínculo casa-cole sin cuenta (ntfy.sh): mensajes, materiales como adjunto, cuaderno y puesta al día tras 12 h', t_link_ntfy())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
