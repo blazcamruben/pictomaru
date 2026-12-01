@@ -186,12 +186,15 @@ async def main():
                    ('tablet-oscuro', (1280, 800), "theme:'dark',contrast:false,textScale:1"),
                    ('tablet-contraste', (1280, 800), "theme:'light',contrast:true,textScale:1"),
                    ('movil-claro-texto160', (360, 740), "theme:'light',contrast:false,textScale:1.6"),
-                   ('movil-oscuro', (360, 740), "theme:'dark',contrast:false,textScale:1")]
+                   ('movil-oscuro', (360, 740), "theme:'dark',contrast:false,textScale:1"),
+                   # letra más ancha que la de este equipo (otras tablets traen otras fuentes): espaciado extra
+                   ('movil-texto160-letra-ancha', (360, 740), "theme:'light',contrast:false,textScale:1.6")]
         for cname, vp, sets in configs:
             if args.only and args.only not in cname: continue
             ctx = await browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, locale='es-ES')
             await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{}); window.__pictomaruNoIncludedVoice=true;")
             await ctx.route('https://api.github.com/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
+            if 'letra-ancha' in cname: await ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='body *{letter-spacing:.08em!important}';document.head.append(s)})")
             page = await ctx.new_page(); errs = []
             page.on('pageerror', lambda e: errs.append(str(e)))
             page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)

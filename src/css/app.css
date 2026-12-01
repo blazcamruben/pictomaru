@@ -30,7 +30,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .error { color: var(--red); font-weight: 600; min-height: 1.2em; }
 .empty { color: var(--muted); padding: 18px; text-align: center; background: var(--surface-2); border-radius: var(--radius-sm); }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
-h1, h2, h3 { line-height: 1.2; margin: 0 0 .4em; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .4em; overflow-wrap: break-word; }
+p, li, label, .step-text { overflow-wrap: break-word; }
 h1 { font-size: 1.6rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.08rem; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -296,7 +297,7 @@ table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1p
 @keyframes hint-pulse { from { outline-color: var(--green); } to { outline-color: color-mix(in srgb, var(--green) 30%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .hint { animation: none; } }
 /* Juegos de lectura y escritura */
-.read-word { font-size: clamp(3rem, 10vw, 5.5rem); font-weight: 800; text-align: center; letter-spacing: .04em; margin: .15em 0; line-height: 1.1; }
+.read-word { font-size: clamp(2rem, 11vw, 5.5rem); overflow-wrap: anywhere; font-weight: 800; text-align: center; letter-spacing: .04em; margin: .15em 0; line-height: 1.1; }
 .read-word.small { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0; }
 .read-opt { min-height: 120px; justify-content: center; }
 .word-slots { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 18px 0; }
@@ -491,3 +492,8 @@ select { min-height: 44px; }
   .agenda-item { grid-template-columns: auto 1fr; }
   .agenda-item > :last-child { grid-column: 1 / -1; justify-self: end; }
 }
+/* En filas flexibles, el bloque de texto puede encogerse y partir líneas en vez de empujar fuera de la pantalla */
+.row > div, .list-item > div { min-width: 0; }
+.tiles > * { min-width: 0; }
+/* En el móvil, las tarjetas con texto (rutinas, historias…) ocupan todo el ancho; los accesos del inicio siguen en dos columnas */
+@media (max-width: 560px) { .tiles > .card { grid-column: 1 / -1; } }
