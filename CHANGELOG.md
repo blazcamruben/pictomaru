@@ -4,6 +4,7 @@
 - **Accesibilidad**: los botones principales, la pestaña elegida, el botón «Decir la frase», el acceso destacado del inicio y los avisos de error tienen ahora un **contraste suficiente** (WCAG AA, al menos 4,5:1). Antes el blanco sobre turquesa se quedaba en 2,5:1.
 - Las zonas táctiles de los desplegables, los selectores y el botón de inicio miden al menos **44 × 44 px**.
 - En el móvil con letra grande nada se sale de la pantalla: en la **agenda** los botones bajan a otra fila, y las tarjetas de rutinas e historias ocupan todo el ancho. Las actividades hechas se distinguen sin hacer el texto casi ilegible.
+- **Vínculo**: cada consulta a ntfy.sh vuelve a mirar los últimos 2 minutos, por si algún mensaje tarda en aparecer en el servidor (lo hemos visto en la prueba real).
 - **Auditoría automática** en cada cambio. Recorre 40 pantallas en tres temas, en tablet y móvil y con letra al 160 %. Comprueba contraste, nombres para el lector de pantalla, tamaño de botones, que nada se salga de la pantalla, uso con teclado o pulsador, diálogos y velocidad con la CPU 6 veces más lenta y con un perfil de casi 2.800 pictogramas.
 
 ## 1.24.0 (01/12/2026)

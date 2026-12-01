@@ -92,6 +92,7 @@ test('vínculo: transporte ntfy (mensaje corto en línea, largo como adjunto, so
   assert.equal((await op(key, rows[0].payload)).data.text, 'hola');
   assert.equal((await op(key, await ntfy.attachment(rows[1].url))).data.blob.length, 20000);
   assert.equal(await ntfy.attachment('https://malo.example/file/x.txt'), '');
-  assert.equal((await ntfy.pull(srv, channel, rows[1].time + 5)).length, 0);
+  assert.equal((await ntfy.pull(srv, channel, rows[1].time + 5)).length, 2);     // margen de 2 minutos: se vuelven a pedir (y se descartan por id)
+  assert.equal((await ntfy.pull(srv, channel, rows[1].time + 200)).length, 0);
   assert.ok(!JSON.stringify(msgs).includes('hola'));
 });

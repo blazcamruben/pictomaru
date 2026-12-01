@@ -9,14 +9,16 @@ const srv = { kind: 'ntfy', url: 'https://ntfy.sh' }, { channel, key } = await d
 const big = 'x'.repeat(9000);
 await ntfy.post(srv, channel, 'dPRUEBA', await seal(key, { type: 'msg', data: { text: 'hola desde la CI' } }));
 await ntfy.post(srv, channel, 'dPRUEBA', await seal(key, { type: 'materials', data: { big } }));
-await new Promise(r => setTimeout(r, 1500));
-const rows = await ntfy.pull(srv, channel, 0);
-if (rows.length !== 2) fail('se esperaban 2 mensajes y llegaron ' + rows.length);
+// El servidor puede tardar en mostrar un mensaje: se reintenta hasta 30 s (la app vuelve a mirar los últimos 2 minutos).
+let rows = [], waited = 0;
+for (; waited <= 30000; waited += 1500) { await new Promise(r => setTimeout(r, 1500)); rows = await ntfy.pull(srv, channel, 0); if (rows.length >= 2) break; }
+if (rows.length !== 2) fail('se esperaban 2 mensajes y llegaron ' + rows.length + ' tras ' + waited / 1000 + ' s');
+console.log('Los 2 mensajes estaban disponibles tras ' + (waited + 1500) / 1000 + ' s');
 if ((await open(key, rows[0].payload)).data.text !== 'hola desde la CI') fail('mensaje corto');
 if (!rows[1].url) fail('el largo no llegó como adjunto');
 const att = await ntfy.attachment(rows[1].url);
 if ((await open(key, att)).data.big !== big) fail('adjunto');
-if ((await ntfy.pull(srv, channel, rows[1].time + 2)).length) fail('since');
+if ((await ntfy.pull(srv, channel, rows[1].time + 300)).length) fail('since');
 const origin = { headers: { Origin: 'https://localhost' } };
 for (const [what, url, o] of [['recoger', 'https://ntfy.sh/' + t + '/json?poll=1&since=all', origin], ['adjunto', rows[1].url, origin],
   ['publicar', 'https://ntfy.sh/' + t + '?firebase=no', { method: 'POST', body: 'PM1 dPRUEBA cors', headers: { Origin: 'https://localhost' } }]]) {
