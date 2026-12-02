@@ -41,8 +41,10 @@ jobs:
         run: python3 tests/net/ai_real.py --chrome "$(which google-chrome || which chromium)"
       - name: Dictado por voz con el modelo real (Whisper, en Chrome)
         run: |
-          sudo apt-get install -y -qq espeak-ng >/dev/null
-          espeak-ng -v es -s 140 -w "$RUNNER_TEMP/frase.wav" "Hoy ha comido muy bien en el comedor."
+          # Frase con la voz natural Piper que ya lleva la app (más parecida a una persona que eSpeak)
+          pip install --quiet piper-tts
+          echo "Hoy ha comido muy bien en el comedor." | python3 -m piper --model src/vendor/piper/voz.onnx --output_file "$RUNNER_TEMP/frase.wav" \
+            || { sudo apt-get install -y -qq espeak-ng >/dev/null; espeak-ng -v es -s 140 -w "$RUNNER_TEMP/frase.wav" "Hoy ha comido muy bien en el comedor."; }
           python3 tests/net/dictation_real.py --chrome "$(which google-chrome || which chromium)" --wav "$RUNNER_TEMP/frase.wav"
       - name: Auditoría de accesibilidad y rendimiento
         run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
