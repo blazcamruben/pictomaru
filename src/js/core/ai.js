@@ -4,8 +4,8 @@
 import { store } from './store.js';
 
 export const MODELS = {
-  normal: { repo: 'ggml-org/Qwen3-1.7B-GGUF', quant: 'Q4_K_M', label: 'Normal · Qwen3 1,7B (unos 1,3 GB)', note: 'Mejores resultados. Tablet con 4 GB de memoria o más.' },
-  ligera: { repo: 'ggml-org/Qwen3-0.6B-GGUF', quant: 'Q4_0', label: 'Ligera · Qwen3 0,6B (unos 0,4 GB)', note: 'Para tablets modestas. Más rápida, pero se equivoca más.' }
+  // Solo el de 1,7B: en las pruebas, el de 0,6B escribía con faltas, repetía frases y mezclaba idiomas.
+  normal: { repo: 'ggml-org/Qwen3-1.7B-GGUF', quant: 'Q4_K_M', label: 'Qwen3 1,7B (unos 1,3 GB)', note: 'Necesita unos 1,5 GB libres y una tablet con 4 GB de memoria o más.' }
 };
 const VENDOR = new URL('../../vendor/wllama/', import.meta.url).href;
 let engine = null, loading = null, loadedUrl = '';
@@ -38,7 +38,8 @@ export async function download(key, onProgress) {
   const m = MODELS[key]; if (!m) throw new Error('Modelo desconocido');
   await unload();
   const w = await newEngine();
-  await w.loadModelFromHF({ repo: m.repo, quant: m.quant }, loadOpts(onProgress));
+  try { await w.loadModelFromHF({ repo: m.repo, quant: m.quant }, loadOpts(onProgress)); }
+  catch (e) { await w.exit().catch(() => {}); throw friendly(e); }
   const models = await w.modelManager.getModels();
   const got = models.find(x => x.url.includes('/' + m.repo + '/')) || models[models.length - 1];
   await saveMeta({ model: key, url: got.url, size: got.size || 0, at: new Date().toISOString() });
@@ -68,7 +69,9 @@ export async function removeModel() {
 }
 function friendly(e) {
   const m = String(e?.message || e);
-  if (/memory|OOM|out of bounds|allocation/i.test(m)) return new Error('A esta tablet no le llega la memoria para este modelo. Prueba con el modelo «Ligera».');
+  if (/no space|quota/i.test(m)) return new Error('No hay espacio suficiente en la tablet: hacen falta unos 1,5 GB libres.');
+  if (/failed to fetch|network/i.test(m)) return new Error('Se ha cortado la conexión.');
+  if (/memory|OOM|out of bounds|allocation/i.test(m)) return new Error('A esta tablet no le llega la memoria para este modelo. Cierra otras apps y vuelve a intentarlo.');
   return e instanceof Error ? e : new Error(m);
 }
 
@@ -78,7 +81,7 @@ export async function chat(messages, { maxTokens = 600, temperature = 0.6, onTex
   if (mk) { const t = await mk.chat(messages, { maxTokens }); onText?.(t); return clean(t); }
   await ensureLoaded();
   let out = '';
-  const it = await engine.createChatCompletion({ messages, max_tokens: maxTokens, temperature, top_p: 0.9, top_k: 20, stream: true,
+  const it = await engine.createChatCompletion({ messages, max_tokens: maxTokens, temperature, top_p: 0.9, top_k: 20, presence_penalty: 1.2, stream: true,
     chat_template_kwargs: { enable_thinking: false }, abortSignal: signal });
   for await (const ch of it) {
     out += ch?.choices?.[0]?.delta?.content || '';
@@ -87,6 +90,6 @@ export async function chat(messages, { maxTokens = 600, temperature = 0.6, onTex
   return clean(out);
 }
 // Qwen3 puede escribir su razonamiento entre <think>…</think>: no se muestra.
-export const clean = t => String(t || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+export const clean = t => String(t || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/\*\*|__|^#+\s*/gm, '').replace(/[ \t]+$/gm, '').trim();
 // Respuesta en forma de lista: una línea por elemento, sin viñetas ni números.
 export const lines = t => clean(t).split(/\n+/).flatMap(l => l.split(/(?<=[.!?])(?<!\b(?:Sr|Sra|Srta|Dr|Dra|D|Dña)\.)\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/)).map(l => l.replace(/^\s*(?:[-*•·]|\d+[.)-]|paso\s*\d+[:.)-]?)\s*/i, '').replace(/^["«]|["»]$/g, '').trim()).filter(l => l && l.length < 220);

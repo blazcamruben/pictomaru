@@ -36,9 +36,8 @@ export function render(root) {
       drawTools();
       return;
     }
-    const which = select(Object.entries(ai.MODELS).map(([k, m]) => [k, m.label]), 'normal', { 'aria-label': 'Modelo' });
-    const note = h('p', { class: 'muted', text: ai.MODELS.normal.note });
-    which.addEventListener('change', () => (note.textContent = ai.MODELS[which.value].note));
+    const which = { value: 'normal' };
+    const note = h('p', { text: 'Modelo: ' + ai.MODELS.normal.label + '. ' + ai.MODELS.normal.note });
     const bar = h('progress', { max: 100, value: 0, hidden: true, 'aria-label': 'Descarga del modelo' });
     const btn = h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar el modelo', onclick: async () => {
       if (!navigator.onLine) return toast('Hace falta internet (mejor con wifi) solo para esta descarga.', 'warn');
@@ -48,7 +47,7 @@ export function render(root) {
         toast('Modelo descargado. Ya funciona sin internet.'); drawStatus();
       } catch (e) { toast((e?.message || 'No se pudo descargar.') + ' Al volver a pulsar continúa donde se quedó.', 'error'); btn.disabled = false; btn.textContent = '⬇️ Reintentar la descarga'; }
     } });
-    status.append(field('Modelo', which), note, h('p', { class: 'muted', text: 'Conviene hacerlo con wifi. Si se corta, al volver a pulsar sigue donde se quedó.' }), bar, h('div', { class: 'row' }, btn));
+    status.append(note, h('p', { class: 'muted', text: 'Conviene hacerlo con wifi. Si se corta, al volver a pulsar sigue donde se quedó.' }), bar, h('div', { class: 'row' }, btn));
     tools.replaceChildren();
   }
 
