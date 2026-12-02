@@ -4,8 +4,9 @@ Hacen falta dos tablets (o una tablet y un móvil) con PICTOMARU 1.28 o posterio
 
 ## 1. Vincular (2 min)
 - [ ] **Tablet de casa**: entra en el espacio 🏡 Familia → **Casa y cole** → pestaña **Vincular** → nombre «Mamá» → **Crear un vínculo nuevo**.
-- [ ] Pestaña **⚙️ Vínculo** → **Enviar el código** (por WhatsApp o correo) a la otra tablet.
-- [ ] **Tablet del cole**: crea un perfil con el mismo nombre del alumno, entra en 🧑‍🏫 Profesorado → **Casa y cole** → nombre «Tutora» → pega el código → **Unirme**.
+- [ ] Aparece un **código QR** (si lo cierras: pestaña **⚙️ Vínculo** → **📱 Mostrar QR**).
+- [ ] **Tablet del cole**: entra en 🧑‍🏫 Profesorado → **Casa y cole** → nombre «Tutora» → **📷 Escanear el QR de otra tablet** → apunta al QR → «Crear la ficha de…» → **Unirme**.
+- [ ] (Sin cámara: en la tablet de casa, ⚙️ Vínculo → **Enviar el código**, y en la del cole pégalo en «Únete con un código».)
 - [ ] En las dos sale «✅ Vinculado con 1 tablet».
 
 ## 2. Mensajes y «visto» (2 min)

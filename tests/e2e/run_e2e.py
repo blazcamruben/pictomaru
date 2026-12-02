@@ -62,6 +62,13 @@ async def unlock_family_no_pin(page):
     btn = page.get_by_role('button', name='Entrar como familia')
     if await btn.count(): await btn.click(); await page.wait_for_timeout(200)
 
+async def close_qr(page):
+    # Al crear un vínculo se enseña el QR para unir otras tablets: se cierra para seguir.
+    try:
+        await page.wait_for_selector('canvas.qr-big', timeout=5000)
+        await page.locator('dialog').get_by_role('button', name='Cerrar').click(); await page.wait_for_timeout(200)
+    except Exception: pass
+
 async def shot(page, name):
     await page.screenshot(path=os.path.join(args.out, name + '.png'))
 
@@ -1336,6 +1343,47 @@ async def main():
             return ok, f'grabando={pressed}; texto="{val}"; muestras a 16 kHz={n}; botones de dictado en el parte={mics}'
         await step('Dictado por voz (reconocimiento simulado, micrófono de prueba): observación, parte del día', t_dictation())
 
+        async def t_qr_link():
+            import base64, io, tempfile
+            ST = "import('./js/core/store.js').then(({store})=>{%s})"
+            from PIL import Image
+            async def ntfy(route):
+                await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, body='' if '/json' in route.request.url else '{}')
+            # Tablet de casa: crea el vínculo y enseña el QR
+            ca, A = await new_page(browser); await ca.route('https://ntfy.sh/**', ntfy)
+            await A.evaluate(ST % "return store.updateProfileMeta(store.meta.active,{name:'Lucas',avatar:'🦁'})"); await A.wait_for_timeout(300)
+            await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
+            await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click()
+            await A.wait_for_selector('canvas.qr-big', timeout=8000)
+            qr_png = await A.evaluate("document.querySelector('canvas.qr-big').toDataURL('image/png')")
+            code = await A.evaluate(ST % "return store.data.link.code")
+            await shot(A, '96-qr-vinculo')
+            await A.locator('dialog').get_by_role('button', name='Cerrar').click(); await ca.close()
+            # Vídeo de «cámara» con el QR (formato y4m que Chrome usa como cámara falsa)
+            img = Image.open(io.BytesIO(base64.b64decode(qr_png.split(',')[1]))).convert('RGB')
+            frame = Image.new('RGB', (640, 480), (200, 200, 200)); q = img.resize((400, 400)); frame.paste(q, (120, 40))
+            y, u, v = frame.convert('YCbCr').split(); u = u.resize((320, 240)); v = v.resize((320, 240))
+            y4m = tempfile.NamedTemporaryFile(suffix='.y4m', delete=False)
+            y4m.write(b'YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n')
+            for _ in range(20): y4m.write(b'FRAME\n' + y.tobytes() + u.tobytes() + v.tobytes())
+            y4m.close()
+            # Tablet del cole: escanea con la cámara y queda unida en la ficha del mismo alumno
+            b2 = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', f'--use-file-for-fake-video-capture={y4m.name}'])
+            cb, B = await new_page(b2); await cb.route('https://ntfy.sh/**', ntfy)
+            await B.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await B.wait_for_timeout(300)
+            profiles_before = await B.evaluate(ST % "return store.meta.profiles.length")
+            await go(B, 'link'); await B.wait_for_timeout(400)
+            await B.get_by_label('Nombre de esta tablet').fill('Tutora')
+            await B.get_by_role('button', name='📷 Escanear el QR de otra tablet').click()
+            await B.wait_for_selector('dialog h2:has-text("Unirse a")', timeout=20000)
+            title = await B.locator('dialog h2').inner_text()
+            await B.locator('dialog').get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_timeout(1500)
+            res = await B.evaluate(ST % "return {n:store.meta.profiles.length, name:store.profile.name, avatar:store.profile.avatar, code:store.data.link&&store.data.link.code, dev:store.meta.sync&&store.meta.sync.names}")
+            await cb.close(); await b2.close(); os.unlink(y4m.name)
+            ok = title == 'Unirse a 🦁 Lucas' and res['n'] == profiles_before + 1 and res['name'] == 'Lucas' and res['avatar'] == '🦁' and res['code'] == code
+            return ok, f'QR leído con la cámara → «{title}»; ficha creada={res["name"]} {res["avatar"]} (perfiles {profiles_before}→{res["n"]}); mismo código={res["code"] == code}; nombre={res["dev"]}'
+        await step('Unirse con QR: el cole escanea el QR de casa con la cámara y queda unido en la ficha del mismo alumno', t_qr_link())
+
         STORE = "import('./js/core/store.js').then(({store})=>{%s})"
         async def t_countdown():
             await page.evaluate(STORE % """const k=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1908,7 +1956,7 @@ async def main():
             # Tablet de casa: crea el vínculo
             await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
             await A.get_by_label('Nombre de esta tablet').fill('Mamá')
-            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('.link-mini')
+            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(A); await A.wait_for_selector('.link-mini')
             await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
             # Tablet del cole: se une con el código
             await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
@@ -1963,7 +2011,7 @@ async def main():
                 await go(P, 'link'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
                 await P.get_by_label('Nombre de esta tablet').fill(name)
                 if code: await P.get_by_label('Código del vínculo').fill(code); await P.get_by_role('button', name='🔗 Unirme').click()
-                else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click()
+                else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(P)
                 await P.wait_for_selector('.link-mini'); return P
             async def sync(P): await P.get_by_role('button', name='🔄 Sincronizar ahora').click(); await P.wait_for_timeout(900)
             A = await tablet('Mamá')
@@ -2020,7 +2068,7 @@ async def main():
                 await P.locator('dialog').get_by_role('button', name='Guardar').click(); await P.wait_for_timeout(400)
             # Casa crea el vínculo (familia); el cole se une con PIN de profesorado
             await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
-            await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('.link-mini')
+            await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(A); await A.wait_for_selector('.link-mini')
             code = await A.evaluate(STORE % "return store.data.link.code")
             await B.evaluate("(async()=>{const {auth}=await import('./js/core/auth.js'); await auth.setPin('profesor','2468'); await auth.unlock('profesor','2468');})()")
             await go(B, 'link'); await B.wait_for_timeout(300)

@@ -14,8 +14,10 @@ await cp(join(root, 'resources', 'android', 'res'), join(app, 'src', 'main', 're
 // 2. Permisos y consultas en AndroidManifest.xml
 const manifestPath = join(app, 'src', 'main', 'AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.REQUEST_INSTALL_PACKAGES'];
+const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.CAMERA'];
 for (const p of perms) if (!manifest.includes(`"${p}"`)) manifest = manifest.replace('</manifest>', `    <uses-permission android:name="${p}" />\n</manifest>`);
+// La cámara (para escanear el QR del vínculo) es opcional: la app se instala también en tablets sin cámara.
+if (!manifest.includes('android.hardware.camera')) manifest = manifest.replace('</manifest>', '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
 if (!manifest.includes('android.intent.action.TTS_SERVICE')) manifest = manifest.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>');
 // Accesos directos (res/xml/shortcuts.xml) en la actividad principal.
 if (!manifest.includes('android.app.shortcuts')) {

@@ -1,7 +1,7 @@
 // Apartado «Vínculo casa-cole»: une las tablets de un alumno (familia y profesorado) para que se sincronicen solas
 // el cuaderno, la agenda, los mensajes y los materiales. Todo va cifrado con el código del vínculo.
 import { withMic } from '../core/dictation.js';
-import { h, pageHeader, toast, confirmDialog, field, select, fmtDate } from '../core/ui.js';
+import { h, pageHeader, toast, confirmDialog, modal, field, select, fmtDate } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { shareText } from '../core/native.js';
@@ -69,7 +69,9 @@ export function render(root) {
     return h('div', { class: 'card stack' }, h('h2', { text: '🔗 Vincular las tablets de ' + p.name }),
       h('p', { text: 'Una tablet crea el vínculo y manda el código a las demás (por WhatsApp, por ejemplo). Las demás lo pegan aquí, en el perfil de ' + p.name + '. Desde ese momento se sincronizan solas cuando tienen internet.' }),
       field('Nombre de esta tablet (lo verán las demás)', name),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big primary', text: '➕ Crear un vínculo nuevo', onclick: () => go(newCode()) })),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big primary', text: '📷 Escanear el QR de otra tablet', onclick: () => joinByQR(name) }),
+        h('button', { type: 'button', class: 'btn big', text: '➕ Crear un vínculo nuevo', onclick: async () => { await go(newCode()); if (store.data.link) offerQR(); } })),
+      h('p', { class: 'muted', text: '📱 Lo más fácil: crea el vínculo en una tablet, pulsa «Mostrar QR» y escanéalo desde las demás. Quedan unidas en la ficha del mismo alumno.' }),
       h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
       h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
@@ -142,6 +144,7 @@ export function render(root) {
     return h('section', { class: 'card stack', 'aria-label': 'Código del vínculo' }, h('h2', { text: '🔑 Código del vínculo' }),
       h('p', { class: 'muted', text: 'Para unir otra tablet (otro profesor, la otra casa…). Quien lo tenga puede leer todo lo del vínculo.' }), shown,
       h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn primary', text: '📱 Mostrar QR', onclick: async () => { if (!(await requireAdult())) return; offerQR(); } }),
         h('button', { type: 'button', class: 'btn', text: '👁️ Ver', onclick: async () => { if (!(await requireAdult())) return; shown.textContent = link.code; } }),
         h('button', { type: 'button', class: 'btn primary', text: '📤 Enviar el código', onclick: async () => {
           if (!(await requireAdult())) return;
@@ -151,6 +154,38 @@ export function render(root) {
         h('button', { type: 'button', class: 'btn danger', text: 'Desvincular esta tablet', onclick: async () => {
           if (!(await confirmDialog('Desvincular', 'Esta tablet dejará de recibir y enviar cosas de ' + p.name + '. Lo ya recibido se queda. Las demás tablets siguen vinculadas.', 'Desvincular', true))) return;
           await leaveLink(store.meta.active); toast('Desvinculada.'); draw(); } })));
+  }
+  // QR con el código y la ficha básica del alumno, para que otra tablet se una escaneándolo.
+  async function offerQR() {
+    const { linkPayload, showLinkQR } = await import('../core/qrscan.js');
+    const prof = store.profile;
+    await showLinkQR(linkPayload({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup }), prof.name);
+  }
+  // Escanear el QR de otra tablet: se une la ficha del mismo alumno (la crea en esta tablet si no la tiene).
+  async function joinByQR(nameInput) {
+    const { scanQR, parsePayload } = await import('../core/qrscan.js');
+    const text = await scanQR('Escanea el QR de la otra tablet');
+    if (!text) return;
+    const info = parsePayload(text);
+    if (!info) return toast('Ese QR no es de un vínculo de PICTOMARU.', 'error');
+    const who = info.name || 'el alumno';
+    const same = store.meta.profiles.find(x => info.name && x.name.trim().toLowerCase() === info.name.trim().toLowerCase());
+    const opts = [['new', '➕ Crear la ficha de ' + who + ' en esta tablet'], ...store.meta.profiles.map(x => [x.id, 'Usar el perfil «' + x.name + '» de esta tablet'])];
+    const pick = select(opts, same ? same.id : (info.name ? 'new' : store.meta.active), { 'aria-label': 'Ficha del alumno' });
+    const dev = h('input', { class: 'text', maxlength: 40, 'aria-label': 'Nombre de esta tablet', placeholder: 'Ej.: Mamá, Tutora de 2.º B' }); dev.value = nameInput?.value.trim() || deviceName() || '';
+    const ok = await modal('Unirse a ' + (info.avatar ? info.avatar + ' ' : '') + who, h('div', { class: 'stack' },
+      h('p', { text: 'Esta tablet quedará unida con la que enseña el QR: mensajes, tareas, parte del día, objetivos y cuaderno de ' + who + ' llegarán a las dos.' }),
+      field('¿En qué ficha de esta tablet?', pick), field('Nombre de esta tablet (lo verán las demás)', dev)),
+      [{ label: 'Cancelar', value: null }, { label: '🔗 Unirme', submit: true, kind: 'primary', collect: () => 'ok' }]);
+    if (!ok) return;
+    if (!dev.value.trim()) return toast('Escribe cómo se llama esta tablet (por ejemplo «Mamá» o «Tutora»).', 'warn');
+    try {
+      let id = pick.value;
+      if (id === 'new') { const m = await store.createProfile({ name: info.name || 'Alumno', avatar: info.avatar || '🙂', ageGroup: info.ageGroup || undefined }); id = m.id; }
+      if (id !== store.meta.active) await store.switchProfile(id);
+      await joinLink(id, info.code, { name: dev.value.trim(), role: auth.role });
+      toast('Unida a ' + who + '. Ya se sincronizan.'); await syncAll(); draw();
+    } catch (e) { toast(e?.message || 'No se pudo unir.', 'error'); }
   }
   const requireAdult = async () => auth.role !== 'usuario' || (await import('../main.js')).requestRole('view-panel');
 
