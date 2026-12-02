@@ -32,7 +32,7 @@ export function render(root) {
     if (mem && mem < 4) status.append(h('p', { class: 'lock-banner', text: '⚠️ Esta tablet tiene unos ' + mem + ' GB de memoria y la IA necesita 4 GB. Puede que no funcione o que la app tenga que volver a abrirse. Cierra las demás apps antes de usarla.' }));
     if (ai.modelReady()) {
       const m = ai.modelInfo();
-      const low = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: ai.lowMemoryMode(), onchange: async e => { await ai.setLowMemory(e.target.checked); toast(e.target.checked ? 'Modo de poca memoria activado.' : 'Modo normal.'); } }), h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Modo de poca memoria (textos algo más cortos; úsalo si la app se cierra)' }));
+      const low = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: ai.lowMemoryMode(), onchange: async e => { await ai.setLowMemory(e.target.checked); toast(e.target.checked ? 'Asistente IA: modo de poca memoria activado.' : 'Asistente IA: vuelve a usar la memoria normal.'); } }), h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Modo de poca memoria (textos algo más cortos; úsalo si la app se cierra)' }));
       low.querySelector('input').checked = ai.lowMemoryMode();
       status.append(low);
       status.append(h('div', { class: 'row' }, h('span', { class: 'grow', text: '✅ Listo: ' + (ai.MODELS[m.key]?.label || 'modelo descargado') }),
