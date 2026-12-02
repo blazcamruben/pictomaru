@@ -27,8 +27,13 @@ export function render(root) {
     if (!(await ai.engineAvailable())) { status.append(h('p', { class: 'error', text: 'Esta copia de la app no trae el motor de IA. Instala la versión publicada en GitHub.' })); return; }
     status.append(h('p', { class: 'muted', text: '🔒 Funciona sin internet y nada sale de la tablet: ni lo que escribes ni los datos del alumno. Usa un modelo abierto (Qwen3, licencia Apache 2.0) que se descarga una sola vez.' }),
       h('p', { class: 'muted', text: '⚠️ La IA puede equivocarse. Revisa y corrige siempre el texto antes de usarlo con el alumno.' }));
+    const mem = ai.deviceMemory();
+    if (mem && mem < 4) status.append(h('p', { class: 'lock-banner', text: '⚠️ Esta tablet tiene unos ' + mem + ' GB de memoria y la IA necesita 4 GB. Puede que no funcione o que la app tenga que volver a abrirse. Cierra las demás apps antes de usarla.' }));
     if (ai.modelReady()) {
       const m = ai.modelInfo();
+      const low = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: ai.lowMemoryMode(), onchange: async e => { await ai.setLowMemory(e.target.checked); toast(e.target.checked ? 'Modo de poca memoria activado.' : 'Modo normal.'); } }), h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Modo de poca memoria (textos algo más cortos; úsalo si la app se cierra)' }));
+      low.querySelector('input').checked = ai.lowMemoryMode();
+      status.append(low);
       status.append(h('div', { class: 'row' }, h('span', { class: 'grow', text: '✅ Listo: ' + (ai.MODELS[m.key]?.label || 'modelo descargado') }),
         h('button', { type: 'button', class: 'btn small danger', text: '🗑️ Borrar el modelo', onclick: async () => {
           if (!(await confirmDialog('Borrar el modelo de IA', 'Se libera el espacio. Para volver a usar el asistente habrá que descargarlo otra vez.', 'Borrar', true))) return;
@@ -151,4 +156,6 @@ export function render(root) {
       if (ev) { store.data.link.msgs.push({ id: ev.id, at: ev.at, from: deviceName(), role: auth.role, text: text.trim().slice(0, 1000), mine: true }); store.save(); toast('Mensaje enviado a la familia.'); }
     } catch (e) { toast(e?.message || 'No se pudo enviar.', 'error'); }
   }
+  // Al salir del asistente se libera la memoria del modelo (el resto de la app va más desahogado).
+  return () => { if (!busy) ai.unload(); };
 }

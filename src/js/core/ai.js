@@ -30,7 +30,30 @@ async function newEngine() {
   try { w.setCompat({ wasm: VENDOR + 'compat/wllama.wasm' }); } catch { /* versión sin setCompat */ }
   return w;
 }
-const loadOpts = onProgress => ({ n_ctx: 4096, progressCallback: ({ loaded, total }) => onProgress?.(total ? loaded / total : 0) });
+// Memoria: contexto corto (las peticiones caben de sobra), caché de atención comprimida y sin GPU en Android (en un
+// móvil la GPU comparte la memoria y el modelo se duplicaría). Si la tablet ya se quedó sin memoria una vez, aún menos.
+const ANDROID = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+export const lowMemoryMode = () => !!meta().low;
+const loadOpts = onProgress => ({
+  n_ctx: lowMemoryMode() ? 1024 : 2048, n_batch: lowMemoryMode() ? 128 : 256, n_ubatch: lowMemoryMode() ? 64 : 128, n_parallel: 1,
+  cache_type_k: 'q8_0', cache_type_v: 'q8_0', flash_attn: true, warmup: false,
+  ...(ANDROID ? { n_gpu_layers: 0 } : {}),
+  progressCallback: ({ loaded, total }) => onProgress?.(total ? loaded / total : 0)
+});
+// Memoria aproximada del dispositivo en GB (Chrome la redondea; 0 si no se sabe).
+export const deviceMemory = () => (typeof navigator !== 'undefined' && Number(navigator.deviceMemory)) || 0;
+
+// Si la app se cerró mientras se cargaba o usaba la IA, al volver a abrirla queda esta marca: se pasa al modo de
+// poca memoria y se avisa. La marca se pone justo antes de cargar o escribir y se quita al terminar.
+const FLAG = 'pm-ai-loading';
+const mark = on => { try { on ? localStorage.setItem(FLAG, String(Date.now())) : localStorage.removeItem(FLAG); } catch { /* nada */ } };
+export async function checkCrash() {
+  let was = null; try { was = localStorage.getItem(FLAG); } catch { /* nada */ }
+  if (!was) return false;
+  mark(false);
+  await saveMeta({ low: true, crashes: (meta().crashes || 0) + 1, crashAt: new Date().toISOString() });
+  return true;
+}
 
 // Descarga el modelo elegido (con la tablet conectada). Si se corta, al volver a pulsar continúa donde se quedó.
 export async function download(key, onProgress) {
@@ -38,8 +61,10 @@ export async function download(key, onProgress) {
   const m = MODELS[key]; if (!m) throw new Error('Modelo desconocido');
   await unload();
   const w = await newEngine();
+  mark(true);
   try { await w.loadModelFromHF({ repo: m.repo, quant: m.quant }, loadOpts(onProgress)); }
-  catch (e) { await w.exit().catch(() => {}); throw friendly(e); }
+  catch (e) { mark(false); await w.exit().catch(() => {}); throw friendly(e); }
+  mark(false);
   const models = await w.modelManager.getModels();
   const got = models.find(x => x.url.includes('/' + m.repo + '/')) || models[models.length - 1];
   await saveMeta({ model: key, url: got.url, size: got.size || 0, at: new Date().toISOString() });
@@ -55,13 +80,16 @@ export async function ensureLoaded(onProgress) {
   loading = (async () => {
     await unload();
     const w = await newEngine();
+    mark(true);
     try { await w.loadModelFromUrl(url, loadOpts(onProgress)); }
-    catch (e) { await w.exit().catch(() => {}); throw friendly(e); }
+    catch (e) { mark(false); await w.exit().catch(() => {}); throw friendly(e); }
+    mark(false);
     engine = w; loadedUrl = url;
   })().finally(() => { loading = null; });
   return loading;
 }
 export async function unload() { if (engine) { await engine.exit().catch(() => {}); engine = null; loadedUrl = ''; } }
+export async function setLowMemory(on) { await unload(); await saveMeta({ low: !!on }); }
 export async function removeModel() {
   await unload();
   if (!mock()) { try { const w = await newEngine(); await w.modelManager.clear(); await w.exit?.().catch(() => {}); } catch { /* nada */ } }
@@ -81,12 +109,15 @@ export async function chat(messages, { maxTokens = 600, temperature = 0.6, onTex
   if (mk) { const t = await mk.chat(messages, { maxTokens }); onText?.(t); return clean(t); }
   await ensureLoaded();
   let out = '';
-  const it = await engine.createChatCompletion({ messages, max_tokens: maxTokens, temperature, top_p: 0.9, top_k: 20, presence_penalty: 1.2, stream: true,
-    chat_template_kwargs: { enable_thinking: false }, abortSignal: signal });
-  for await (const ch of it) {
-    out += ch?.choices?.[0]?.delta?.content || '';
-    onText?.(clean(out));
-  }
+  mark(true);
+  try {
+    const it = await engine.createChatCompletion({ messages, max_tokens: maxTokens, temperature, top_p: 0.9, top_k: 20, presence_penalty: 1.2, stream: true,
+      chat_template_kwargs: { enable_thinking: false }, abortSignal: signal });
+    for await (const ch of it) {
+      out += ch?.choices?.[0]?.delta?.content || '';
+      onText?.(clean(out));
+    }
+  } finally { mark(false); }
   return clean(out);
 }
 // Qwen3 puede escribir su razonamiento entre <think>…</think>: no se muestra.
