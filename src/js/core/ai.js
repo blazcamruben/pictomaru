@@ -4,8 +4,8 @@
 import { store } from './store.js';
 
 export const MODELS = {
-  normal: { repo: 'ggml-org/Qwen3-1.7B-GGUF', label: 'Normal · Qwen3 1,7B (unos 1,3 GB)', note: 'Mejores resultados. Tablet con 4 GB de memoria o más.' },
-  ligera: { repo: 'ggml-org/Qwen3-0.6B-GGUF', label: 'Ligera · Qwen3 0,6B (unos 0,6 GB)', note: 'Para tablets modestas. Más rápida, pero se equivoca más.' }
+  normal: { repo: 'ggml-org/Qwen3-1.7B-GGUF', quant: 'Q4_K_M', label: 'Normal · Qwen3 1,7B (unos 1,3 GB)', note: 'Mejores resultados. Tablet con 4 GB de memoria o más.' },
+  ligera: { repo: 'ggml-org/Qwen3-0.6B-GGUF', quant: 'Q4_0', label: 'Ligera · Qwen3 0,6B (unos 0,4 GB)', note: 'Para tablets modestas. Más rápida, pero se equivoca más.' }
 };
 const VENDOR = new URL('../../vendor/wllama/', import.meta.url).href;
 let engine = null, loading = null, loadedUrl = '';
@@ -38,7 +38,7 @@ export async function download(key, onProgress) {
   const m = MODELS[key]; if (!m) throw new Error('Modelo desconocido');
   await unload();
   const w = await newEngine();
-  await w.loadModelFromHF({ repo: m.repo, quant: 'Q4_K_M' }, loadOpts(onProgress));
+  await w.loadModelFromHF({ repo: m.repo, quant: m.quant }, loadOpts(onProgress));
   const models = await w.modelManager.getModels();
   const got = models.find(x => x.url.includes('/' + m.repo + '/')) || models[models.length - 1];
   await saveMeta({ model: key, url: got.url, size: got.size || 0, at: new Date().toISOString() });

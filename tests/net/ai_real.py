@@ -38,7 +38,7 @@ async def main():
         await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]')
         await page.wait_for_timeout(800)
         print('Estado:', (await page.locator('section[aria-label="Estado de la IA"]').inner_text())[:200].replace('\n', ' | '))
-        await page.get_by_label('Modelo').select_option('ligera')
+        await page.get_by_label('Modelo', exact=True).select_option('ligera')
         t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
         try: await page.wait_for_selector('text=✅ Listo', timeout=12 * 60000)
         except Exception:

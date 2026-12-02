@@ -1,7 +1,7 @@
 # Cambios
 
 ## 1.27.0 (02/12/2026)
-- **🤖 Asistente IA para el profesorado, dentro de la tablet.** Funciona sin internet y nada sale del dispositivo. Usa el motor libre wllama (llama.cpp, MIT) y un modelo abierto Qwen3 (Apache 2.0) que se descarga una sola vez: «Normal» (unos 1,3 GB) o «Ligera» (unos 0,6 GB).
+- **🤖 Asistente IA para el profesorado, dentro de la tablet.** Funciona sin internet y nada sale del dispositivo. Usa el motor libre wllama (llama.cpp, MIT) y un modelo abierto Qwen3 (Apache 2.0) que se descarga una sola vez: «Normal» (unos 1,3 GB) o «Ligera» (unos 0,4 GB).
   - **Historia social** a partir de una situación («ir al dentista»), guardada con pictogramas.
   - **Rutina paso a paso** a partir de una tarea, guardada con pictogramas.
   - **Lectura fácil**: adapta una circular o un texto y lo muestra con pictogramas.
