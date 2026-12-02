@@ -46,7 +46,24 @@ async function transcribe(samples) {
   const mk = mock(); if (mk) return mk.transcribe(samples);
   const p = await load();
   const out = await p(samples, { language: 'spanish', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
-  return String(out?.text || '').replace(/\s+/g, ' ').trim();
+  return dedupe(String(out?.text || '').replace(/\s+/g, ' ').trim());
+}
+// Con audio poco claro, Whisper a veces repite una y otra vez la misma frase: se deja una sola vez.
+export function dedupe(t) {
+  // Repeticiones seguidas: una frase de 2 a 8 palabras dicha dos o más veces seguidas, o una palabra suelta tres o más
+  // veces, se dejan una sola vez («me foro, me foro, me foro» → «me foro»; «muy muy contento» se respeta).
+  const key = x => x.join(' ').toLowerCase().replace(/[.,!?¡¿]/g, '');
+  let w = t.split(' ').filter(Boolean);
+  for (const n of [1, 8, 7, 6, 5, 4, 3, 2]) {
+    const out = [];
+    for (let i = 0; i < w.length;) {
+      let reps = 1;
+      while (i + (reps + 1) * n <= w.length && key(w.slice(i + reps * n, i + (reps + 1) * n)) === key(w.slice(i, i + n))) reps++;
+      if (reps >= (n === 1 ? 3 : 2)) { out.push(...w.slice(i, i + n)); i += reps * n; } else { out.push(w[i]); i++; }
+    }
+    w = out;
+  }
+  return w.join(' ');
 }
 
 // Graba del micrófono a 16 kHz mono (lo que necesita Whisper).
