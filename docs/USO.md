@@ -206,7 +206,9 @@ Las tareas, el parte, los objetivos, las fotos y el resumen funcionan también s
 - **Agenda**: las actividades nuevas, cambiadas o quitadas (sin las fotos propias).
 - **📦 Materiales**: rutinas, historias y categorías con sus fotos y audios (hasta 1,4 MB por envío con ntfy.sh, que la otra tablet debe recoger en 3 horas; hasta 2,5 MB con Supabase); quien los recibe decide si los añade.
 
-**Cómo se vincula**: en el perfil del alumno, inicio → 🔗 Casa y cole → pestaña Vincular → escribe el nombre de esta tablet («Mamá», «Tutora de 2.º B») → **Crear un vínculo nuevo** → **Enviar el código** (por WhatsApp, por ejemplo). En la otra tablet, en el perfil del mismo alumno: Casa y cole → pega el código → **Unirme**. Se sincroniza al abrir la app, cada minuto con la app abierta y con «Sincronizar ahora».
+**Cómo se vincula con QR (lo más fácil)**: en una tablet, Casa y cole → Vincular → escribe su nombre («Mamá») → **Crear un vínculo nuevo**: aparece un código QR (también en ⚙️ Vínculo → **📱 Mostrar QR**). En la otra tablet (profesor, la otra casa, la logopeda…): Casa y cole → Vincular → su nombre («Tutora») → **📷 Escanear el QR de otra tablet** y apunta con la cámara (o usa una foto del QR). Si esa tablet no tiene todavía la ficha del alumno, se crea sola con su nombre y avatar; si ya la tiene, se elige. Las dos quedan unidas en la ficha del mismo alumno.
+
+**Cómo se vincula con el código**: en el perfil del alumno, inicio → 🔗 Casa y cole → pestaña Vincular → escribe el nombre de esta tablet («Mamá», «Tutora de 2.º B») → **Crear un vínculo nuevo** → **Enviar el código** (por WhatsApp, por ejemplo). En la otra tablet, en el perfil del mismo alumno: Casa y cole → pega el código → **Unirme**. Se sincroniza al abrir la app, cada minuto con la app abierta y con «Sincronizar ahora».
 
 **Privacidad**: todo se cifra en la tablet (AES-GCM de 256 bits, con una clave que sale del código) antes de enviarse. El servidor solo guarda datos ilegibles y no puede saber de quién son. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno. Al tratarse de datos de menores, conviene que el centro lo conozca y lo apruebe.
 

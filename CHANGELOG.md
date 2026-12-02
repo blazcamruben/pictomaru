@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.30.0 (02/12/2026)
+- **📱 Unirse con código QR**: al crear el vínculo (o en ⚙️ Vínculo → «Mostrar QR») la tablet enseña un QR. El profesorado, la otra casa o la logopeda lo escanean con la cámara (o con una foto) desde Casa y cole → Vincular → «Escanear el QR de otra tablet», y quedan unidos en la ficha del mismo alumno. Si esa tablet no tiene la ficha, se crea sola con su nombre y avatar.
+- Lector de QR: el del sistema si lo hay y, si no, jsQR (Apache 2.0), incluido en la app. La cámara es opcional: la app se sigue instalando en tablets sin cámara.
+
 ## 1.29.0 (02/12/2026)
 - **🎙️ Dictado por voz en la tablet**: botón «Dictar» junto a los campos de texto de los adultos (cuaderno, observaciones, parte del día, mensajes, registro ABC y asistente IA). Funciona sin internet y la voz no sale de la tablet. Usa Whisper (MIT) con Transformers.js (Apache 2.0); el reconocimiento se descarga una vez (unos 250 MB). La versión ligera no lo trae: ahí se usa el micrófono del teclado.
 - El aviso del modo de memoria del Asistente IA ahora dice a qué se refiere.

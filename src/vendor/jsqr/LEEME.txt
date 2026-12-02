@@ -1,0 +1,1 @@
+Lector de códigos QR: jsQR 1.4.0 (https://github.com/cozmo/jsQR), licencia Apache 2.0.
