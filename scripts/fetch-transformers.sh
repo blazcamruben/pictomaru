@@ -8,7 +8,7 @@ T=${RUNNER_TEMP:-/tmp}/transformers && rm -rf "$T" && mkdir -p "$T"
 (cd "$T" && npm pack "@huggingface/transformers@$TV" --silent >/dev/null && tar xzf huggingface-transformers-*.tgz)
 echo "== dist del paquete"; ls -la "$T/package/dist" | head -40
 # El módulo para navegador y los archivos .wasm/.mjs de ONNX Runtime que carga.
-for f in "$T/package/dist/"transformers.web.min.js "$T/package/dist/"transformers.min.js; do [ -f "$f" ] && cp "$f" "$V/"; done
+if [ -f "$T/package/dist/transformers.web.min.js" ]; then cp "$T/package/dist/transformers.web.min.js" "$V/"; else cp "$T/package/dist/transformers.min.js" "$V/"; fi
 cp "$T/package/dist/"*.wasm "$V/" 2>/dev/null || true
 cp "$T/package/dist/"ort*.mjs "$V/" 2>/dev/null || true
 cp "$T/package/LICENSE" "$V/LICENSE" 2>/dev/null || true

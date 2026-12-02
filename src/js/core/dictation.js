@@ -89,6 +89,7 @@ export function micButton(field) {
       return;
     }
     if (!ready()) {
+      if (!(await available())) return toast('Esta versión de la app no trae el dictado. Puedes usar el micrófono del teclado de la tablet.', 'warn');
       if (!(await confirmDialog('Activar el dictado por voz', 'Se descarga una vez el reconocimiento de voz Whisper (' + MODEL.label + ', mejor con wifi). Después funciona sin internet y la voz no sale de la tablet.', 'Descargar'))) return;
       busy = true; btn.textContent = '⬇️ 0 %';
       try { await prepare(f => (btn.textContent = '⬇️ ' + Math.round(f * 100) + ' %')); toast('Dictado listo. Pulsa 🎙️ y habla.'); }

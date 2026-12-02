@@ -104,7 +104,7 @@ jobs:
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
           PUB=android/app/src/main/assets/public
-          rm -rf "$PUB/vendor/piper" "$PUB/vendor/ort"
+          rm -rf "$PUB/vendor/piper" "$PUB/vendor/ort" "$PUB/vendor/transformers"
           echo '{"lite":true}' > "$PUB/build.json"
           L="dist/PICTOMARU-$VERSION-ligera.apk"
           if [ "$SIGNED" = "si" ]; then
