@@ -35,6 +35,7 @@ const SCREENS = {
   choices: { title: 'Elegir', load: () => import('./screens/choices.js') },
   motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
   welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
+  assistant: { title: 'Asistente IA', perm: 'edit-content', load: () => import('./screens/assistant.js') },
   spaces: { title: '¿Quién usa PICTOMARU?', load: () => import('./screens/spaces.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
   diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },

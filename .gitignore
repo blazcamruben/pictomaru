@@ -14,3 +14,4 @@ tests/e2e/resultados/
 src/vendor/espeak/
 src/vendor/piper/
 src/vendor/ort/
+src/vendor/wllama/

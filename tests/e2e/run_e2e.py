@@ -1246,6 +1246,53 @@ async def main():
             return ok, f'al abrir={first}; alumno: accesos de adulto={kid_adult_tiles}, ajustes pide PIN={kid_blocked}; familia="{fam_title}" ({fam_hero.splitlines()[1] if fam_hero else ""}); profesorado="{prof_title}" ({prof_hero.splitlines()[1] if prof_hero else ""}); PIN del profe en familia="{wrong}"; nombre en el vínculo familia/profe={fam_name}/{prof_name}; pasar al alumno={back_kid}; tablet solo del alumno abre={direct}'
         await step('Espacios: alumno sin PIN, familia y profesorado cada uno con su PIN y su inicio', t_spaces())
 
+        async def t_ai_mock():
+            mock = """window.__pictomaruAIMock={calls:[],chat:async(m)=>{const u=m[m.length-1].content;window.__pictomaruAIMock.calls.push(u);
+              if(/historia social/.test(u))return '1. Hoy voy al dentista.\\n2. Me siento en una silla grande.\\n- Abro la boca.\\nEl dentista mira mis dientes.\\nDespués me voy a casa contento.';
+              if(/Divide la rutina/.test(u))return 'Coger el cepillo\\nPoner pasta\\nCepillar los dientes\\nEnjuagar la boca';
+              if(/lectura fácil/.test(u))return 'Mañana vamos al museo.\\nTraed el almuerzo.';
+              if(/objetivo de aprendizaje/.test(u))return 'Objetivo: Pide ayuda con el pictograma «ayuda» cuando no puede abrir un envase.\\nCriterio: 4 de 5 ocasiones durante dos semanas.';
+              return '<think>pensando</think>Texto de prueba.';}};"""
+            cm, P = await new_page(browser, init_script=mock); CURRENT['page'] = P
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await P.wait_for_timeout(300)
+            await go(P, 'home'); tile = await P.locator('a.tile[href="#/assistant"]').count()
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
+            status = await P.locator('section[aria-label="Estado de la IA"]').inner_text()
+            S = P.locator('section[aria-label="Historia social"]')
+            await S.locator('textarea').first.fill('ir al dentista'); await S.get_by_role('button', name='✨ Generar').click()
+            await S.get_by_role('button', name='💾 Guardar como historia social').click(); await P.wait_for_timeout(600)
+            story = await P.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories[store.data.stories.length-1];return {t:s.title,n:s.steps.length,first:s.steps[0].text,pic:s.steps.filter(x=>x.kw||x.emoji||x.img).length}})")
+            screen1 = await P.evaluate("document.querySelector('main').dataset.screen")
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Rutina paso a paso"]')
+            R = P.locator('section[aria-label="Rutina paso a paso"]')
+            await R.locator('textarea').first.fill('lavarse los dientes'); await R.get_by_role('button', name='✨ Generar').click()
+            await R.get_by_role('button', name='💾 Guardar como rutina').click(); await P.wait_for_timeout(600)
+            rout = await P.evaluate("import('./js/core/store.js').then(({store})=>{const r=store.data.routines[store.data.routines.length-1];return {n:r.name,steps:r.steps.map(s=>s.text)}})")
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Objetivo de aprendizaje"]')
+            G = P.locator('section[aria-label="Objetivo de aprendizaje"]')
+            await G.locator('textarea').first.fill('pedir ayuda'); await G.get_by_role('button', name='✨ Generar').click()
+            await G.get_by_role('button', name='💾 Crear el objetivo').click(); await P.wait_for_timeout(600)
+            goal = await P.evaluate("import('./js/core/store.js').then(({store})=>{const g=store.data.goals[store.data.goals.length-1];return [g.title,g.criteria]})")
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Lectura fácil"]')
+            L = P.locator('section[aria-label="Lectura fácil"]')
+            await L.locator('textarea').first.fill('Estimadas familias: les comunicamos que mañana realizaremos una salida cultural al museo; rogamos que los alumnos traigan almuerzo.')
+            await L.get_by_role('button', name='✨ Generar').click(); await L.get_by_role('button', name='🧩 Verlo con pictogramas').click(); await P.wait_for_timeout(600)
+            t2p = await P.evaluate("[document.querySelector('main').dataset.screen, document.querySelector('main textarea').value]")
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Mensaje para la familia"]')
+            M = P.locator('section[aria-label="Mensaje para la familia"]')
+            await M.locator('textarea').first.fill('hoy bien'); await M.get_by_role('button', name='✨ Generar').click(); await P.wait_for_timeout(300)
+            msg = await M.locator('textarea.ai-out').input_value()
+            await shot(P, '94-asistente-ia')
+            # El alumno no puede entrar
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await go(P, 'assistant'); await P.wait_for_timeout(400)
+            kid = await P.locator('dialog').count()
+            await cm.close(); CURRENT['page'] = page
+            ok = (tile == 1 and 'nada sale de la tablet' in status and story['n'] == 5 and story['first'] == 'Hoy voy al dentista.' and story['pic'] >= 2 and screen1 == 'stories'
+                  and rout['steps'] == ['Coger el cepillo', 'Poner pasta', 'Cepillar los dientes', 'Enjuagar la boca'] and goal[1].startswith('4 de 5') and 'Pide ayuda' in goal[0]
+                  and t2p == ['textpicto', 'Mañana vamos al museo. Traed el almuerzo.'] and msg == 'Texto de prueba.' and kid == 1)
+            return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}'
+        await step('Asistente IA del profesorado (IA simulada): historia social, rutina, objetivo, lectura fácil y mensaje', t_ai_mock())
+
         STORE = "import('./js/core/store.js').then(({store})=>{%s})"
         async def t_countdown():
             await page.evaluate(STORE % """const k=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
