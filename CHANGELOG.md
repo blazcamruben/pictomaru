@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.27.1 (02/12/2026)
+- **Asistente IA: la app ya no se cierra sola** cuando a la tablet no le llega la memoria.
+  - La IA gasta bastante menos memoria: contexto más corto, memoria de atención comprimida y sin usar la GPU en Android, donde comparte memoria con el resto y duplicaría el modelo.
+  - Al salir del asistente se libera la memoria del modelo.
+  - Si aun así Android cierra el visor por falta de memoria, PICTOMARU se vuelve a abrir en vez de cerrarse. Avisa de lo que ha pasado y activa el **modo de poca memoria**, que también se puede activar a mano.
+  - Aviso antes de descargar si la tablet tiene menos de 4 GB de memoria.
+
 ## 1.27.0 (02/12/2026)
 - **🤖 Asistente IA para el profesorado, dentro de la tablet.** Funciona sin internet y nada sale del dispositivo. Usa el motor libre wllama (llama.cpp, MIT) y un modelo abierto Qwen3 1,7B (Apache 2.0, unos 1,3 GB) que se descarga una sola vez.
   - **Historia social** a partir de una situación («ir al dentista»), guardada con pictogramas.

@@ -294,6 +294,14 @@ async function boot() {
   };
   installAudioUnlock();
   installShortcuts();
+  // ¿Se cerró la app la última vez mientras trabajaba la IA? (falta de memoria) → se avisa y se usa menos memoria.
+  import('./core/ai.js').then(async m => {
+    if (!(await m.checkCrash())) return;
+    await modal('La IA necesitó más memoria', h('div', { class: 'stack' },
+      h('p', { text: 'La última vez, la tablet se quedó sin memoria mientras trabajaba el Asistente IA y PICTOMARU tuvo que volver a abrirse. No se ha perdido nada.' }),
+      h('p', { text: 'A partir de ahora el asistente usa el modo de poca memoria. Antes de usarlo, cierra las demás apps abiertas en la tablet.' })),
+      [{ label: 'Entendido', value: 'ok', kind: 'primary' }]);
+  }).catch(() => {});
   // Vínculo casa-cole: sincroniza en segundo plano y avisa de las novedades.
   import('./core/sync.js').then(m => { m.startSync(); m.onSync(notes => { for (const n of notes.slice(0, 3)) toast((store.meta.profiles.length > 1 ? n.profile + ': ' : '') + n.text); if (notes.length && parseHash().name === 'home') route(); }); }).catch(() => {});
   import('./core/updates.js').then(m => m.loadBuildInfo()).catch(() => {});

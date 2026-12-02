@@ -84,6 +84,9 @@ async def main():
         await S.get_by_role('button', name='💾 Guardar como historia social').click(); await page.wait_for_timeout(800)
         saved = await page.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories.at(-1);return [s.title,s.steps.length,s.steps.filter(x=>x.kw||x.emoji||x.img).length]})")
         print('Guardada como historia:', saved)
+        if await page.evaluate("localStorage.getItem('pm-ai-loading')"): sys.exit('FALLO: queda la marca de «IA trabajando» tras terminar')
+        mem = await page.evaluate("performance.memory ? Math.round(performance.memory.usedJSHeapSize/1e6) : -1")
+        print('Memoria JS de la página (MB):', mem)
         # 2) Sin conexión a internet (en la tablet la app ya está instalada; aquí se corta todo lo que no sea la propia app)
         hits = []
         async def cut(route): hits.append(route.request.url); await route.abort()

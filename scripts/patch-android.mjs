@@ -38,9 +38,20 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(ApkInstallerPlugin.class);
         super.onCreate(savedInstanceState);
+        // Si Android cierra el visor web por falta de memoria (p. ej. con el modelo de IA cargado), la app no se
+        // cierra: se vuelve a abrir la actividad y la página avisa (la marca «pm-ai-loading» queda en localStorage).
+        getBridge().addWebViewListener(new com.getcapacitor.WebViewListener() {
+            @Override
+            public boolean onRenderProcessGone(android.webkit.WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                android.util.Log.w("PICTOMARU", "El visor web se ha cerrado (memoria): se vuelve a abrir");
+                try { if (view.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) view.getParent()).removeView(view); view.destroy(); } catch (Exception e) { /* nada */ }
+                runOnUiThread(() -> recreate());
+                return true;
+            }
+        });
     }
 }`);
-  if (!mainAct.includes('ApkInstallerPlugin')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
+  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
   await writeFile(mainPath, mainAct);
 }
 const fpPath = join(app, 'src', 'main', 'res', 'xml', 'file_paths.xml');
