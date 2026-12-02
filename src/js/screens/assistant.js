@@ -35,14 +35,18 @@ export function render(root) {
       low.querySelector('input').checked = ai.lowMemoryMode();
       status.append(low);
       status.append(h('div', { class: 'row' }, h('span', { class: 'grow', text: '✅ Listo: ' + (ai.MODELS[m.key]?.label || 'modelo descargado') }),
+        h('button', { type: 'button', class: 'btn small', text: '🔁 Cambiar de modelo', onclick: async () => {
+          if (!(await confirmDialog('Cambiar de modelo', 'Se borra el modelo actual para dejar sitio y podrás descargar otro.', 'Cambiar'))) return;
+          await ai.removeModel(); drawStatus(); drawTools(); } }),
         h('button', { type: 'button', class: 'btn small danger', text: '🗑️ Borrar el modelo', onclick: async () => {
           if (!(await confirmDialog('Borrar el modelo de IA', 'Se libera el espacio. Para volver a usar el asistente habrá que descargarlo otra vez.', 'Borrar', true))) return;
           await ai.removeModel(); toast('Modelo borrado.'); drawStatus(); drawTools(); } })));
       drawTools();
       return;
     }
-    const which = { value: 'normal' };
-    const note = h('p', { text: 'Modelo: ' + ai.MODELS.normal.label + '. ' + ai.MODELS.normal.note });
+    const which = select(Object.entries(ai.MODELS).map(([k, m]) => [k, m.label]), 'normal', { 'aria-label': 'Modelo de IA' });
+    const note = h('p', { class: 'muted', text: ai.MODELS.normal.note });
+    which.addEventListener('change', () => (note.textContent = ai.MODELS[which.value].note));
     const bar = h('progress', { max: 100, value: 0, hidden: true, 'aria-label': 'Descarga del modelo' });
     const btn = h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar el modelo', onclick: async () => {
       if (!navigator.onLine) return toast('Hace falta internet (mejor con wifi) solo para esta descarga.', 'warn');
@@ -52,7 +56,7 @@ export function render(root) {
         toast('Modelo descargado. Ya funciona sin internet.'); drawStatus();
       } catch (e) { toast((e?.message || 'No se pudo descargar.') + ' Al volver a pulsar continúa donde se quedó.', 'error'); btn.disabled = false; btn.textContent = '⬇️ Reintentar la descarga'; }
     } });
-    status.append(note, h('p', { class: 'muted', text: 'Conviene hacerlo con wifi. Si se corta, al volver a pulsar sigue donde se quedó.' }), bar, h('div', { class: 'row' }, btn));
+    status.append(field('Modelo', which), note, h('p', { class: 'muted', text: 'Conviene hacerlo con wifi. Si se corta, al volver a pulsar sigue donde se quedó.' }), bar, h('div', { class: 'row' }, btn));
     tools.replaceChildren();
   }
 
@@ -73,6 +77,11 @@ export function render(root) {
         shots: [['Pasos para: lavarse las manos', 'Abrir el grifo\nMojar las manos\nEchar jabón\nFrotar las manos\nAclarar con agua\nSecar las manos'],
           ['Pasos para: poner la mesa', 'Coger el mantel\nExtender el mantel\nPoner los platos\nColocar los cubiertos\nPoner los vasos']] }),
       (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
+    tool('🧩', 'Tablero nuevo', 'Escribe un tema y la IA propone el vocabulario; se crea una categoría nueva en el tablero con sus pictogramas.', 'Ej.: excursión al zoo, la piscina, el cumpleaños de Lucía', t =>
+      ({ text: `Vocabulario para: ${t}`, temp: 0.3, max: 160,
+        pre: 'Propones vocabulario para un tablero de comunicación con pictogramas: entre 10 y 16 palabras o expresiones muy cortas (1 a 3 palabras), una por línea, sin números. Mezcla personas, cosas, acciones (verbos en infinitivo) y alguna expresión útil como «quiero» o «no me gusta». Solo palabras del tema pedido.',
+        shots: [['Vocabulario para: la playa', 'arena\nmar\ntoalla\ncubo\npala\nbañarse\ncrema\nsombrilla\nhelado\nconcha\nnadar\ncalor\nquiero\nno me gusta']] }),
+      (text, topic) => [saveBtn('💾 Crear el tablero', e => saveBoard(topic, ai.lines(text()), e))]);
     tool('📝', 'Lectura fácil', 'Pega un texto (una circular, un cuento, un enunciado) y se adapta a frases sencillas.', 'Pega aquí el texto', t =>
       `Adapta este texto a lectura fácil para un alumno con dificultades de comprensión: frases de 12 palabras como mucho, una idea por frase, palabras sencillas y sin metáforas. Una frase por línea. Texto:\n"""${t}"""`,
       text => [h('button', { type: 'button', class: 'btn', text: '🧩 Verlo con pictogramas', onclick: () => { setText(ai.lines(text()).join(' ')); location.hash = '#/textpicto'; } }), copyBtn(text)], 6, 2000);
@@ -124,6 +133,24 @@ export function render(root) {
   }
 
   const saveBtn = (label, fn) => h('button', { type: 'button', class: 'btn primary', text: label, onclick: fn });
+  // Tablero: cada palabra con el pictograma del tablero o de los incluidos; si no hay y hay internet, de ARASAAC.
+  async function saveBoard(topic, words, e) {
+    words = [...new Set(words.map(w => w.replace(/[.;:]+$/, '').trim()).filter(w => w && w.length <= 40))].slice(0, 24);
+    if (!words.length) return toast('No hay palabras que guardar.', 'warn');
+    const btn = e?.currentTarget; if (btn) btn.disabled = true;
+    const { downloadByKeyword } = await import('../core/arasaac.js');
+    const items = []; let net = 0;
+    for (const w of words) {
+      const pic = pictoFor(w);
+      if (!pic.emoji && !pic.kw && !pic.img && navigator.onLine !== false) { try { const img = await downloadByKeyword(w); if (img) { pic.img = img; net++; } } catch { /* sin conexión */ } }
+      items.push({ id: uid(), label: w.slice(0, 40), text: w, ...pic });
+      if (btn) btn.textContent = 'Creando… ' + items.length + '/' + words.length;
+    }
+    const cat = { id: uid(), name: titleOf(topic).slice(0, 40), emoji: '🧩', img: '', hidden: false, core: false, items };
+    d.board.push(cat); store.save();
+    toast('Tablero «' + cat.name + '» creado con ' + items.length + ' palabras (' + items.filter(i => i.emoji || i.kw || i.img).length + ' con pictograma' + (net ? ', ' + net + ' de ARASAAC' : '') + ').');
+    location.hash = '#/communicate';
+  }
   const copyBtn = text => h('button', { type: 'button', class: 'btn', text: '📋 Copiar', onclick: async () => { try { await navigator.clipboard.writeText(text()); toast('Copiado.'); } catch { toast('No se pudo copiar.', 'error'); } } });
   async function shareOrCopy(t) { try { if (!(await shareText(t))) { await navigator.clipboard.writeText(t); toast('Copiado.'); } } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo compartir.', 'error'); } }
   // Pictograma de cada frase: el de la primera palabra con significado que tenga pictograma.

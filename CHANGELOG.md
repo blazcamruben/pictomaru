@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.28.0 (02/12/2026)
+- **🧩 Tableros creados por la IA**: escribes un tema («excursión al zoo») y el asistente propone el vocabulario y crea una categoría nueva del tablero con sus pictogramas. Los que no hay en la tablet se buscan en ARASAAC.
+- **🤖 Búsqueda de pictogramas por significado** en Texto a pictogramas: para las palabras sin pictograma, la IA propone una equivalente («automóvil» → coche).
+- **Modelo de IA opcional de más calidad** (Qwen3 4B, unos 2,5 GB) para tablets potentes, y botón para cambiar de modelo.
+- **Guía para probar Casa y cole con dos tablets** en 10 minutos (`docs/PRUEBA-VINCULO.md`).
+- **Preparación para F-Droid**: ficha de la tienda en castellano e inglés y guía con los pasos pendientes (`docs/F-DROID.md`).
+
 ## 1.27.1 (02/12/2026)
 - **Asistente IA: la app ya no se cierra sola** cuando a la tablet no le llega la memoria.
   - La IA gasta bastante menos memoria: contexto más corto, memoria de atención comprimida y sin usar la GPU en Android, donde comparte memoria con el resto y duplicaría el modelo.

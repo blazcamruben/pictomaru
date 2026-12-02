@@ -1,0 +1,20 @@
+PICTOMARU es una app libre y gratuita de comunicación aumentativa y alternativa (CAA) con pictogramas de ARASAAC, pensada para niñas, niños y personas con autismo, TEL, discapacidad intelectual o dificultades de comunicación, y para sus familias y profesionales.
+
+<b>Para el alumno</b> (entra sin PIN)
+<ul>
+<li>Comunicar con un tablero de pictogramas y voz en castellano (también voz natural sin internet).</li>
+<li>Pedir ayuda, agenda visual del día y de la semana, rutinas paso a paso, emociones y rincón de calma.</li>
+<li>Juegos, cuentos e historias sociales con pictogramas, temporizador visual y cuenta atrás.</li>
+</ul>
+
+<b>Para la familia y el profesorado</b> (cada uno con su PIN)
+<ul>
+<li>Casa y cole: mensajes, tareas para casa, parte del día, objetivos compartidos, fotos del día y resumen semanal, con cifrado de extremo a extremo y sin crear cuentas.</li>
+<li>Seguimiento de objetivos, observaciones, registro ABC, hábitos e informes en PDF.</li>
+<li>Panel de clase con varios alumnos, impresión de tableros y pasaporte de comunicación.</li>
+<li>Asistente con IA que funciona dentro de la tablet, sin internet: historias sociales, rutinas, tableros, lectura fácil y objetivos.</li>
+</ul>
+
+<b>Privacidad</b>: los datos se quedan en el dispositivo. Sin anuncios, sin rastreadores y sin cuentas.
+
+Pictogramas: autor Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).

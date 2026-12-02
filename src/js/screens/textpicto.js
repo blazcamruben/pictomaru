@@ -28,7 +28,8 @@ export function render(root) {
   const out = h('div', { class: 't2p', 'aria-live': 'polite' });
   const info = h('p', { class: 'muted' });
   const tools = h('div', { class: 'row' });
-  let toks = [], found = {};
+  let toks = [], found = {}, aiReady = false;
+  import('../core/ai.js').then(m => { aiReady = m.modelReady(); if (aiReady && toks.length) draw(); }).catch(() => {});
   function convert() {
     lastText = ta.value.trim(); found = {};
     toks = lastText ? textToPictos(lastText, dictForProfile()) : [];
@@ -42,6 +43,7 @@ export function render(root) {
       h('button', { type: 'button', class: 'btn primary', text: '🔊 Leer', onclick: () => speech.speak(lastText, s) }),
       h('button', { type: 'button', class: 'btn', text: '⛶ Pantalla completa', onclick: () => { out.classList.add('big'); out.requestFullscreen?.().catch(() => {}); } }),
       h('button', { type: 'button', class: 'btn', text: '📤 Compartir imagen', onclick: share }),
+      missing && aiReady ? h('button', { type: 'button', class: 'btn', text: '🤖 Buscar por significado (IA)', onclick: findWithAI }) : null,
       missing && navigator.onLine !== false ? h('button', { type: 'button', class: 'btn', text: '🔎 Buscar las que faltan en ARASAAC', onclick: findMissing }) : null
     ] : []).filter(Boolean));
   }
@@ -55,6 +57,31 @@ export function render(root) {
       }
       toast(n ? 'Encontrados ' + n + ' pictogramas más.' : 'ARASAAC no tiene pictograma para esas palabras.');
     } catch { toast('Sin conexión con ARASAAC. Las palabras se quedan con texto.', 'warn'); }
+    draw();
+  }
+  // Búsqueda por significado: la IA de la tablet propone una palabra sencilla equivalente («sed» → «agua»,
+  // «automóvil» → «coche») y se busca su pictograma en el tablero, en los incluidos y, si hay internet, en ARASAAC.
+  async function findWithAI(e) {
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = '🤖 Pensando…';
+    const miss = toks.map((t, i) => [i, t]).filter(([i, t]) => !t.entry && !t.glue && !found[i]).slice(0, 10);
+    const words = miss.map(([, t]) => t.text.replace(/[¿?¡!.,;:«»"]/g, '')).filter(Boolean);
+    let n = 0;
+    try {
+      const ai = await import('../core/ai.js');
+      const res = await ai.chat([{ role: 'system', content: 'Ayudas a buscar pictogramas ARASAAC. Para cada palabra das UNA palabra muy común en castellano (sustantivo, o verbo en infinitivo) que signifique lo mismo o lo más parecido y que tenga pictograma. Responde una línea por palabra con el formato: palabra = equivalente. Nada más.' },
+        { role: 'user', content: 'automóvil\nsed' }, { role: 'assistant', content: 'automóvil = coche\nsed = agua' },
+        { role: 'user', content: words.join('\n') }], { temperature: 0.2, maxTokens: 120 });
+      const map = {};
+      for (const l of ai.lines(res)) { const m = l.match(/^(.+?)\s*[=:→-]+\s*(.+)$/); if (m) map[m[1].trim().toLowerCase()] = m[2].trim().replace(/[.]$/, ''); }
+      const dict = dictForProfile();
+      for (const [i, t] of miss) {
+        const syn = map[t.text.replace(/[¿?¡!.,;:«»"]/g, '').toLowerCase()]; if (!syn) continue;
+        const entry = textToPictos(syn, dict).find(x => x.entry)?.entry;
+        if (entry) { toks[i] = { ...t, entry }; n++; continue; }
+        if (navigator.onLine !== false) { try { const r = await search(syn); if (r[0]) { found[i] = r[0].thumb; n++; } } catch { /* sin conexión */ } }
+      }
+      toast(n ? 'La IA ha encontrado ' + n + ' pictogramas más.' : 'La IA no ha encontrado equivalentes con pictograma.');
+    } catch (err) { toast(err?.message || 'La IA no ha podido ayudar ahora.', 'error'); }
     draw();
   }
   async function share() {

@@ -5,7 +5,9 @@ import { store } from './store.js';
 
 export const MODELS = {
   // Solo el de 1,7B: en las pruebas, el de 0,6B escribía con faltas, repetía frases y mezclaba idiomas.
-  normal: { repo: 'ggml-org/Qwen3-1.7B-GGUF', quant: 'Q4_K_M', label: 'Qwen3 1,7B (unos 1,3 GB)', note: 'Necesita unos 1,5 GB libres y una tablet con 4 GB de memoria o más.' }
+  normal: { repo: 'ggml-org/Qwen3-1.7B-GGUF', quant: 'Q4_K_M', label: 'Normal · Qwen3 1,7B (unos 1,3 GB)', note: 'Necesita unos 1,5 GB libres y una tablet con 4 GB de memoria o más.' },
+  // Más calidad, para tablets potentes: escribe mejor, pero tarda unas dos o tres veces más.
+  calidad: { repo: 'Qwen/Qwen3-4B-GGUF', quant: 'Q4_K_M', label: 'Más calidad · Qwen3 4B (unos 2,5 GB)', note: 'Escribe mejor, pero tarda dos o tres veces más. Necesita unos 3 GB libres y una tablet con 8 GB de memoria.' }
 };
 const VENDOR = new URL('../../vendor/wllama/', import.meta.url).href;
 let engine = null, loading = null, loadedUrl = '';

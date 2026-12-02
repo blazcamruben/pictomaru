@@ -24,11 +24,14 @@ Si la tablet es solo del alumno, en Ajustes → Roles y PIN → **Espacios** se 
 En el inicio del profesorado, **Asistente IA** prepara borradores para trabajar con el alumno:
 - **Historia social** a partir de una situación («ir al dentista»). Se guarda con pictogramas.
 - **Rutina paso a paso** a partir de una tarea. Se guarda con pictogramas.
+- **Tablero nuevo**: escribe un tema («excursión al zoo») y se crea una categoría del tablero con su vocabulario y pictogramas (los que no tiene la tablet se buscan en ARASAAC si hay internet).
 - **Lectura fácil**: adapta una circular o un texto y lo enseña con pictogramas.
 - **Objetivo de aprendizaje** con su criterio, que se crea en Seguimiento.
 - **Ideas de actividades** para clase y casa, **mensaje para la familia** y **resumen de la semana** (estos dos se pueden enviar por Casa y cole).
 
-**Todo funciona dentro de la tablet**, sin internet y sin que salga ningún dato. La primera vez hay que descargar el modelo (Qwen3 1,7B, licencia Apache 2.0, unos 1,3 GB; mejor con wifi). Necesita unos 1,5 GB libres y una tablet con 4 GB de memoria o más. Cada texto tarda entre medio minuto y un minuto y medio, según la tablet.
+**Todo funciona dentro de la tablet**, sin internet y sin que salga ningún dato. La primera vez hay que descargar el modelo (Qwen3, licencia Apache 2.0; mejor con wifi): «Normal» (1,7B, unos 1,3 GB) o «Más calidad» (4B, unos 2,5 GB, para tablets con 8 GB de memoria; escribe mejor pero tarda dos o tres veces más).
+
+En **Texto a pictogramas**, con el modelo descargado, **🤖 Buscar por significado** busca pictograma para las palabras que no lo tienen a partir de una palabra equivalente («automóvil» → coche, «sed» → agua). Necesita unos 1,5 GB libres y una tablet con 4 GB de memoria o más. Cada texto tarda entre medio minuto y un minuto y medio, según la tablet.
 
 ⚠️ Es un modelo pequeño: escribe en buen castellano, pero a veces se le escapa alguna frase rara. **Revisa y corrige siempre el texto** antes de usarlo con el alumno; se puede editar antes de guardarlo. Desde «Borrar el modelo» se libera el espacio.
 
