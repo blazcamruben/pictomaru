@@ -104,7 +104,7 @@ async def main():
         await R.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
         rout = await R.locator('textarea.ai-out').input_value()
         print(f'--- Rutina ({time.time() - t:.0f} s):\n{rout}\n---')
-        check_topic(rout, 'abrigo', ['grifo', 'jabón', 'zapato', 'velcro'], 'rutina')
+        check_topic(rout, 'abrigo', ['grifo', 'jabón', 'mantel', 'platos', 'cubiertos', 'el pie', 'zapato'], 'rutina')
         G = page.locator('section[aria-label="Objetivo de aprendizaje"]')
         await G.locator('textarea').first.fill('que pida ayuda cuando no puede abrir algo'); t = time.time(); await G.get_by_role('button', name='✨ Generar').click()
         await G.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)

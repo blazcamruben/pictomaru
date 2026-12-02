@@ -66,7 +66,7 @@ export function render(root) {
       ({ text: `Pasos para: ${t}`, temp: 0.3, max: 140,
         pre: 'Divides tareas cotidianas en pasos para niños: de 3 a 7 pasos, en orden, uno por línea, cada uno con un verbo en infinitivo y de 2 a 5 palabras. Solo los pasos de la tarea pedida.',
         shots: [['Pasos para: lavarse las manos', 'Abrir el grifo\nMojar las manos\nEchar jabón\nFrotar las manos\nAclarar con agua\nSecar las manos'],
-          ['Pasos para: ponerse los zapatos', 'Sentarse en el suelo\nCoger un zapato\nMeter el pie\nCerrar el velcro\nRepetir con el otro pie']] }),
+          ['Pasos para: poner la mesa', 'Coger el mantel\nExtender el mantel\nPoner los platos\nColocar los cubiertos\nPoner los vasos']] }),
       (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
     tool('📝', 'Lectura fácil', 'Pega un texto (una circular, un cuento, un enunciado) y se adapta a frases sencillas.', 'Pega aquí el texto', t =>
       `Adapta este texto a lectura fácil para un alumno con dificultades de comprensión: frases de 12 palabras como mucho, una idea por frase, palabras sencillas y sin metáforas. Una frase por línea. Texto:\n"""${t}"""`,
