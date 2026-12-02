@@ -71,6 +71,7 @@ export function render(root) {
       const res = await ai.chat([{ role: 'system', content: 'Ayudas a buscar pictogramas ARASAAC. Para cada palabra das UNA palabra muy común en castellano (sustantivo, o verbo en infinitivo) que signifique lo mismo o lo más parecido y que tenga pictograma. Responde una línea por palabra con el formato: palabra = equivalente. Nada más.' },
         { role: 'user', content: 'automóvil\nsed' }, { role: 'assistant', content: 'automóvil = coche\nsed = agua' },
         { role: 'user', content: words.join('\n') }], { temperature: 0.2, maxTokens: 120 });
+      window.__pmLastMeaning = { words, res };   // para las pruebas
       const map = {}, ls = ai.lines(res);
       ls.forEach((l, k) => {
         const m = l.match(/^(.+?)\s*(?:=|:|→|->|–|—|\s-\s)\s*(.+)$/);

@@ -90,15 +90,15 @@ export async function ensureLoaded(onProgress) {
   })().finally(() => { loading = null; });
   return loading;
 }
-export async function unload() { if (engine) { await engine.exit().catch(() => {}); engine = null; loadedUrl = ''; } }
+export async function unload() { if (engine) { const e = engine; engine = null; loadedUrl = ''; await Promise.race([e.exit().catch(() => {}), new Promise(r => setTimeout(r, 10000))]); } }
 export async function setLowMemory(on) { await unload(); await saveMeta({ low: !!on }); }
 export async function removeModel() {
-  // Se borra con el motor ya cargado si lo hay (abrir otro mientras el primero tiene el archivo puede bloquearse).
+  const withTimeout = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+  // Primero se cierra el modelo en uso (tiene abierto el archivo) y después se borra con un motor nuevo.
+  if (engine) { const e = engine; engine = null; loadedUrl = ''; await withTimeout(e.exit(), 10000); }
   if (!mock()) {
-    const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
-    try { const w = engine || await newEngine(); await withTimeout(w.modelManager.clear(), 20000); if (w !== engine) await withTimeout(w.exit(), 5000); } catch { /* nada */ }
+    try { const w = await newEngine(); await withTimeout(w.modelManager.clear(), 20000); await withTimeout(w.exit?.(), 5000); } catch { /* nada */ }
   }
-  await unload();
   delete store.meta.ai; await store.saveMeta();
 }
 function friendly(e) {
