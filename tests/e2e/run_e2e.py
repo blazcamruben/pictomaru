@@ -605,9 +605,15 @@ async def main():
             waited = None
             for r in range(12):
                 if await page.get_by_role('button', name='↺ Jugar otra vez').count(): break
-                for b in await page.locator('.choice-grid .btn').all():
-                    if await b.is_disabled(): continue
-                    await b.click(); await page.wait_for_timeout(150)
+                # Botones vueltos a buscar en cada intento: al acertar, la ronda se redibuja y los anteriores desaparecen.
+                n = await page.locator('.choice-grid .btn').count()
+                for i in range(n):
+                    b = page.locator('.choice-grid .btn').nth(i)
+                    try:
+                        if await b.is_disabled(timeout=1500): continue
+                        await b.click(timeout=1500)
+                    except Exception: break
+                    await page.wait_for_timeout(150)
                     if 'Correcto' in await page.locator('.feedback').last.inner_text(): break
                 if waited is None:   # tras acertar no salta enseguida: espera a que termine la voz y una pausa
                     q1 = await page.locator('.feedback').last.inner_text(); await page.wait_for_timeout(1800)
