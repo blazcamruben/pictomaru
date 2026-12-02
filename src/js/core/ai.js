@@ -93,8 +93,12 @@ export async function ensureLoaded(onProgress) {
 export async function unload() { if (engine) { await engine.exit().catch(() => {}); engine = null; loadedUrl = ''; } }
 export async function setLowMemory(on) { await unload(); await saveMeta({ low: !!on }); }
 export async function removeModel() {
+  // Se borra con el motor ya cargado si lo hay (abrir otro mientras el primero tiene el archivo puede bloquearse).
+  if (!mock()) {
+    const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+    try { const w = engine || await newEngine(); await withTimeout(w.modelManager.clear(), 20000); if (w !== engine) await withTimeout(w.exit(), 5000); } catch { /* nada */ }
+  }
   await unload();
-  if (!mock()) { try { const w = await newEngine(); await w.modelManager.clear(); await w.exit?.().catch(() => {}); } catch { /* nada */ } }
   delete store.meta.ai; await store.saveMeta();
 }
 function friendly(e) {

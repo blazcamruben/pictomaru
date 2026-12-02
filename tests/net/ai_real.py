@@ -136,14 +136,15 @@ async def main():
                 await page.wait_for_timeout(1000)
                 if await page.get_by_role('button', name='🤖 Pensando…').count() == 0: break
             after = await page.locator('.t2p-cell.none').count()
-            print(f'Búsqueda por significado ({time.time() - t:.0f} s): palabras sin pictograma {before} → {after}')
+            print(f'Búsqueda por significado ({time.time() - t:.0f} s): palabras sin pictograma {before} → {after} · aviso: {" | ".join(await page.locator(".toast").all_inner_texts())}')
         else: print('Búsqueda por significado: todas las palabras ya tenían pictograma', before)
         print('OK IA real en la tablet: descarga, generación, guardado y funcionamiento sin conexión')
         # Modelo de más calidad (4B): se cambia y se genera una historia. Informa, no hace fallar la prueba.
         try:
             await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]'); await page.wait_for_timeout(800)
             page.once('dialog', lambda d: None)
-            await page.get_by_role('button', name='🔁 Cambiar de modelo').click(); await page.locator('dialog').get_by_role('button', name='Cambiar').click(); await page.wait_for_timeout(1500)
+            await page.get_by_role('button', name='🔁 Cambiar de modelo').click(); await page.locator('dialog').get_by_role('button', name='Cambiar', exact=True).click()
+            await page.get_by_label('Modelo', exact=True).wait_for(timeout=60000)
             await page.get_by_label('Modelo', exact=True).select_option('calidad')
             t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
             if await wait_ready(page, errs, 8 * 60):

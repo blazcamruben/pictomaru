@@ -71,8 +71,13 @@ export function render(root) {
       const res = await ai.chat([{ role: 'system', content: 'Ayudas a buscar pictogramas ARASAAC. Para cada palabra das UNA palabra muy común en castellano (sustantivo, o verbo en infinitivo) que signifique lo mismo o lo más parecido y que tenga pictograma. Responde una línea por palabra con el formato: palabra = equivalente. Nada más.' },
         { role: 'user', content: 'automóvil\nsed' }, { role: 'assistant', content: 'automóvil = coche\nsed = agua' },
         { role: 'user', content: words.join('\n') }], { temperature: 0.2, maxTokens: 120 });
-      const map = {};
-      for (const l of ai.lines(res)) { const m = l.match(/^(.+?)\s*[=:→-]+\s*(.+)$/); if (m) map[m[1].trim().toLowerCase()] = m[2].trim().replace(/[.]$/, ''); }
+      const map = {}, ls = ai.lines(res);
+      ls.forEach((l, k) => {
+        const m = l.match(/^(.+?)\s*(?:=|:|→|->|–|—|\s-\s)\s*(.+)$/);
+        if (m) map[m[1].trim().toLowerCase().replace(/[«»"']/g, '')] = m[2].trim();
+        else if (ls.length === words.length) map[words[k].toLowerCase()] = l.trim();   // una palabra por línea, en el mismo orden
+      });
+      for (const k in map) map[k] = map[k].replace(/[.«»"']/g, '').split(/[,(/]/)[0].trim();
       const dict = dictForProfile();
       for (const [i, t] of miss) {
         const syn = map[t.text.replace(/[¿?¡!.,;:«»"]/g, '').toLowerCase()]; if (!syn) continue;
