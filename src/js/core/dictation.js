@@ -12,7 +12,7 @@ const mock = () => (typeof window !== 'undefined' ? window.__pictomaruDictationM
 export const ready = () => !!(mock() || store.meta.dictation?.ok);
 export async function available() {
   if (mock()) return true;
-  for (const f of ['transformers.web.min.js', 'transformers.min.js']) { try { if ((await fetch(VENDOR + f, { method: 'HEAD' })).ok) return f; } catch { /* nada */ } }
+  for (const f of ['transformers.min.js']) { try { if ((await fetch(VENDOR + f, { method: 'HEAD' })).ok) return f; } catch { /* nada */ } }
   return false;
 }
 
