@@ -2,7 +2,7 @@
 # IA en la tablet para el profesorado: motor wllama (llama.cpp en WebAssembly, licencia MIT) en versión fija.
 # Se descarga de npm en la integración continua y se copia en src/vendor/wllama. El modelo (Qwen3, Apache 2.0) NO va
 # en la app: cada tablet lo descarga una vez desde Hugging Face cuando un adulto lo pide.
-set -euo pipefail
+set -euxo pipefail
 WV=${WLLAMA_VERSION:-4.0.0}
 V=src/vendor/wllama; rm -rf "$V"; mkdir -p "$V/wasm" "$V/compat"
 T=${RUNNER_TEMP:-/tmp}/wllama && rm -rf "$T" && mkdir -p "$T"
