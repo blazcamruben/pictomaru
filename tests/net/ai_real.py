@@ -30,7 +30,8 @@ async def wait_ready(page, errs, secs):
         try:
             if await page.locator('text=✅ Listo').count(): return True
             btn = page.locator('section[aria-label="Estado de la IA"] button').last
-            print(f'  {time.time() - t0:.0f} s:', (await btn.inner_text(timeout=3000)) if await btn.count() else '(sin botón)', flush=True)
+            toast = ' | '.join(await page.locator('.toast').all_inner_texts())
+            print(f'  {time.time() - t0:.0f} s:', (await btn.inner_text(timeout=3000)) if await btn.count() else '(sin botón)', ('· aviso: ' + toast) if toast.strip() else '', flush=True)
         except Exception as e: print('  (estado no disponible)', str(e)[:120], flush=True)
         await page.wait_for_timeout(30000)
     print('\n'.join(errs[-25:]))
@@ -110,6 +111,8 @@ async def normal(p):
     page = await ctx.new_page(); errs = []
     page.on('crash', lambda: errs.append('LA PÁGINA SE HA CERRADO (memoria)'))
     page.on('console', lambda m: errs.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') else None)
+    page.on('requestfailed', lambda r: errs.append('petición fallida: ' + r.url[:120]))
+    page.on('response', lambda r: errs.append(f'{r.status}: {r.url[:140]}') if r.status >= 400 else None)
     page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     await page.goto(URL); await page.wait_for_selector('#main[data-screen]')
     if await page.get_by_role('button', name='Saltar asistente').count(): await page.get_by_role('button', name='Saltar asistente').click(); await page.wait_for_timeout(500)
