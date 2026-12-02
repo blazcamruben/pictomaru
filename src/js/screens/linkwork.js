@@ -1,5 +1,6 @@
 // Pestañas de trabajo del «Vínculo casa-cole»: objetivos compartidos, tareas para casa, parte del día, fotos del día
 // y resumen semanal. Todo se guarda en el perfil y, si hay vínculo, se envía cifrado a las demás tablets.
+import { withMic, micRow } from '../core/dictation.js';
 import { h, toast, confirmDialog, modal, field, select, fmtDate, uid, todayKey, resizeImage } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
@@ -52,7 +53,7 @@ export function goalsTab(body, redraw) {
   }
   // Observación rápida compartida
   const ta = h('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'Observación', placeholder: 'Ej.: Hoy ha usado «quiero» + «agua» por primera vez en el comedor.' });
-  if (can('add-observation')) body.append(h('section', { class: 'card stack', 'aria-label': 'Observación compartida' }, h('h3', { text: '📝 Apuntar una observación' }), ta,
+  if (can('add-observation')) body.append(h('section', { class: 'card stack', 'aria-label': 'Observación compartida' }, h('h3', { text: '📝 Apuntar una observación' }), withMic(ta),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: 'Guardar y compartir', onclick: () => {
       const text = ta.value.trim(); if (!text) return;
       const obs = { id: uid(), at: new Date().toISOString(), text, by: auth.role, goal: '', place: placeOf(), who: whoAmI() };
@@ -132,7 +133,7 @@ export function reportTab(body, redraw) {
     const bring = h('input', { class: 'text', maxlength: 200, 'aria-label': 'Qué hay que traer', value: r.bring || '' }); bring.value = r.bring || '';
     const note = h('textarea', { rows: 2, maxlength: 500, 'aria-label': 'Otras notas' }); note.value = r.note || '';
     form.replaceChildren(r.at ? h('p', { class: 'muted', text: 'Último cambio: ' + (r.who || '') + ' · ' + fmtDate(r.at) }) : '',
-      food.el, rest.el, mood.el, field('🚽 Baño', toilet), field('⭐ Qué ha hecho / logros', did), field('🎒 Qué hay que traer', bring), field('📝 Otras notas', note),
+      food.el, rest.el, mood.el, field('🚽 Baño', toilet), field('⭐ Qué ha hecho / logros', did), micRow(did), field('🎒 Qué hay que traer', bring), field('📝 Otras notas', note), micRow(note),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '💾 Guardar y enviar', onclick: () => {
         const rep = { date: date.value, at: new Date().toISOString(), who: whoAmI(), by: auth.role, food: food.value(), rest: rest.value(), mood: mood.value(), toilet: toilet.value, did: did.value.trim(), bring: bring.value.trim(), note: note.value.trim() };
         const i = d.reports.findIndex(x => x.date === rep.date);

@@ -1,6 +1,7 @@
 // Cuaderno casa-colegio: «Hoy he…» con pictogramas a partir de lo que la persona ha hecho (agenda, rutinas,
 // historias, juegos, emociones), nota del colegio y mensaje de casa. Se cuenta con voz y se comparte como
 // imagen o PDF generados en el propio dispositivo.
+import { withMic } from '../core/dictation.js';
 import { h, pageHeader, toast, todayKey, fmtDate, modal } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
@@ -52,7 +53,7 @@ export async function render(root, [pid]) {
     if (!auth.can('add-observation') && !(await requestRole('add-observation'))) return;
     const ta = h('textarea', { rows: 4, maxlength: field === 'note' ? 1000 : 500, name: field, 'aria-label': title });
     ta.value = val;
-    const ok = await modal(title, ta, [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
+    const ok = await modal(title, withMic(ta), [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
     if (!ok) return;
     await store.updateProfileData(id, d => { const cur = d.diary[key] || { note: '', home: '', by: '', at: new Date().toISOString() }; cur[field] = ta.value.trim().slice(0, 1000);
       if (field === 'note') { cur.by = auth.role; cur.at = new Date().toISOString(); } cur[field + 'At'] = new Date().toISOString(); d.diary[key] = cur; });

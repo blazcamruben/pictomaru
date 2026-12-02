@@ -30,6 +30,7 @@ jobs:
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
       - uses: ./.github/actions/wllama
+      - uses: ./.github/actions/transformers
       - name: Preparar www (con pictogramas ARASAAC)
         run: npm run android:prepare
       - name: Pruebas de extremo a extremo (Chrome)
@@ -38,6 +39,11 @@ jobs:
           python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
       - name: IA del profesorado con el modelo real (Qwen3 1,7B, en Chrome)
         run: python3 tests/net/ai_real.py --chrome "$(which google-chrome || which chromium)"
+      - name: Dictado por voz con el modelo real (Whisper, en Chrome)
+        run: |
+          sudo apt-get install -y -qq espeak-ng >/dev/null
+          espeak-ng -v es -s 140 -w "$RUNNER_TEMP/frase.wav" "Hoy ha comido muy bien en el comedor."
+          python3 tests/net/dictation_real.py --chrome "$(which google-chrome || which chromium)" --wav "$RUNNER_TEMP/frase.wav"
       - name: Auditoría de accesibilidad y rendimiento
         run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
       - name: Guardar resultados de pruebas
@@ -63,6 +69,7 @@ jobs:
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
       - uses: ./.github/actions/wllama
+      - uses: ./.github/actions/transformers
       - name: Preparar proyecto Android
         env:
           PICTOMARU_DEBUG_BUILD: '1'

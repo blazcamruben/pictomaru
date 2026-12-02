@@ -1,5 +1,6 @@
 // Registro ABC de conducta: Antecedente (qué pasó antes), Conducta (qué hizo) y Consecuencia (qué pasó después).
 // Sirve para entender a qué responde una conducta; no evalúa a la persona. Solo se guarda en esta tablet.
+import { withMic, micRow } from '../core/dictation.js';
 import { h, toast, confirmDialog, field, select, fmtDate, uid } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
@@ -34,10 +35,10 @@ export function abcTab(body, redraw) {
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Nuevo registro ABC' }),
       h('div', { class: 'grid-2' }, field('Cuándo', when), field('Dónde', place)),
       h('fieldset', { class: 'abc-step' }, h('legend', { text: 'A · Antecedente: qué pasó justo antes' }), ant, antText),
-      h('fieldset', { class: 'abc-step' }, h('legend', { text: 'B · Conducta: qué hizo' }), beh,
+      h('fieldset', { class: 'abc-step' }, h('legend', { text: 'B · Conducta: qué hizo' }), withMic(beh),
         h('div', { class: 'grid-2' }, h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Intensidad (1 leve – 5 muy intensa)' }), intensity), field('Duración (minutos)', minutes))),
       h('fieldset', { class: 'abc-step' }, h('legend', { text: 'C · Consecuencia: qué pasó después' }), cons, consText),
-      field('Nota', note),
+      field('Nota', note), micRow(note),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: 'Guardar registro', onclick: () => {
         if (!beh.value.trim()) return toast('Describe la conducta (B).', 'warn');
         const at = Date.parse(when.value); if (!Number.isFinite(at) || at > Date.now() + 6e4) return toast('Revisa la fecha y la hora.', 'warn');

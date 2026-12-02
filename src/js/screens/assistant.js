@@ -1,6 +1,7 @@
 // Asistente IA del profesorado: crea historias sociales y rutinas a partir de una frase, adapta textos a lectura
 // fácil, redacta objetivos, mensajes a la familia y el resumen de la semana, y propone actividades. Todo lo calcula
 // la propia tablet (ver core/ai.js). Lo generado se revisa y se edita antes de guardarlo.
+import { withMic } from '../core/dictation.js';
 import { h, toast, pageHeader, select, field, uid, confirmDialog } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
@@ -129,7 +130,7 @@ export function render(root) {
       } finally { busy = false; ctrl = null; gen.textContent = '✨ Generar'; }
     } });
     const sug = suggestions.length && input ? h('div', { class: 'row', role: 'group', 'aria-label': 'Objetivos activos' }, suggestions.slice(0, 6).map(s => h('button', { type: 'button', class: 'btn small', text: s, onclick: () => { input.value = s; } }))) : '';
-    tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input || '', sug, h('div', { class: 'row' }, gen), info, out, acts));
+    tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input ? withMic(input) : '', sug, h('div', { class: 'row' }, gen), info, out, acts));
   }
 
   const saveBtn = (label, fn) => h('button', { type: 'button', class: 'btn primary', text: label, onclick: fn });
