@@ -1,6 +1,7 @@
 import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtDate, todayKey } from '../core/ui.js';
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
+import { startSpace, setStartSpace } from '../core/spaces.js';
 import { speech } from '../core/speech.js';
 import { saveFile, isNative, notifications, plugin, hasPlugin, shareText } from '../core/native.js';
 import { bundledCount } from '../core/arasaac.js';
@@ -151,6 +152,12 @@ export function render(root, [initialTab]) {
       h('p', { text: 'Usuario: comunicar, agenda, rutinas, juegos, emociones y ayuda. Familia: además edita contenidos, perfiles, copias y ve el seguimiento. Profesional (logopeda, terapeuta): edita contenidos, crea y evalúa objetivos y exporta informes. Profesor: crea y evalúa objetivos, usa el panel de clase y exporta informes de alumno y de clase; puede crear perfiles de alumnos, pero no borrarlos, hacer copias ni cambiar ajustes.' }),
       h('p', { class: 'muted', text: 'Si no hay PIN profesional ni de profesor, la familia también gestiona los objetivos. La sesión de familia/profesional se cierra sola tras 10 minutos sin uso. Tras 5 intentos fallidos se bloquea temporalmente.' }),
       h('p', { class: 'muted', text: 'El PIN protege el acceso desde la app; no cifra los datos del dispositivo.' }));
+    // Espacios: qué se abre al encender la app
+    const start = select([['ask', 'Preguntar quién la usa (alumno, familia o profesorado)'], ['alumno', 'Directamente el espacio del alumno (tablet solo para él o ella)']], startSpace(), { 'aria-label': 'Al abrir la app' });
+    start.addEventListener('change', async () => { await setStartSpace(start.value); toast('Guardado.'); });
+    body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Espacios' }),
+      h('p', { text: 'Cada uno tiene su espacio: el alumno entra sin PIN; la familia y el profesorado, cada uno con su PIN. Para cambiar, pulsa el botón de arriba (⇄).' }),
+      field('Al abrir la app', start)));
     body.append(box);
     for (const role of ['familia', 'profesional', 'profesor']) {
       const canEdit = auth.role === 'familia' || auth.role === role;

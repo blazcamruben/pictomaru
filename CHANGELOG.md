@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.26.0 (02/12/2026)
+- **Tres espacios independientes en la misma app.** Al abrir se elige quién la usa:
+  - **🧒 Alumno**: sin PIN, solo con lo suyo (y sus tareas para casa).
+  - **🏡 Familia**: con su PIN y su propio inicio (Casa y cole, cuaderno, agenda, seguimiento en casa…).
+  - **🧑‍🏫 Profesorado**: con su propio PIN y su inicio (panel de clase, seguimiento, informes, materiales…). Las y los profesionales entran por «Soy profesional».
+- El PIN de un espacio no abre el otro. Si un espacio no tiene PIN, se crea al entrar.
+- Botón **⇄** arriba para cambiar de espacio y **«Pasar al espacio del alumno»** para dejarle la tablet.
+- En el vínculo, cada espacio firma con su nombre aunque se comparta la tablet.
+- Ajuste para que una tablet que es solo del alumno abra directamente su espacio.
+
 ## 1.25.0 (02/12/2026)
 - **🔗 Casa y cole**: el vínculo pasa a ser un espacio de trabajo con pestañas para la familia y el profesorado.
   - **🏠 Tareas para casa**: el cole manda una actividad de la app (juego, rutina, historia, cuento…) con fecha e indicaciones. En casa se abre con un toque y se marca como hecha con un comentario.

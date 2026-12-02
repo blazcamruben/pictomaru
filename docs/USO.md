@@ -4,12 +4,20 @@
 
 La primera vez se abre un asistente de 4 pasos: nombre, avatar y edad de la persona usuaria; prueba de voz; PIN de familia (recomendado) y qué secciones verá. Se puede saltar y cambiar todo después.
 
-## Pantalla de inicio
+## Tres espacios: alumno, familia y profesorado
 
-Muestra un saludo, la **próxima actividad** de la agenda y accesos grandes a cada módulo. Arriba a la derecha:
+Al abrir la app se pregunta **«¿Quién va a usar PICTOMARU?»**:
+- **🧒 El alumno** entra con un toque, **sin PIN**. Solo ve lo suyo: comunicar, pedir ayuda, agenda, rutinas, juegos, cuentos, calma… y las tareas para casa que le hayan mandado. No ve ajustes ni seguimiento. Si intenta abrirlos, se pide un PIN.
+- **🏡 La familia** entra **con su PIN**. Su inicio tiene Casa y cole (mensajes, tareas, parte del día), cuaderno, agenda, rutinas, historias, seguimiento en casa, pasaporte, imprimir, perfiles y ajustes.
+- **🧑‍🏫 El profesorado** entra **con su propio PIN** (el de la familia no sirve). Su inicio tiene el panel de clase, Casa y cole, seguimiento e informes, cuaderno, agenda, materiales e imprimir. Las y los profesionales (logopeda, terapeuta) entran por «Soy profesional», también con su PIN.
 
-- **Perfil** (avatar y nombre): toca para cambiar de persona.
-- **🔒 Rol**: toca para entrar como familia o profesional (con PIN). Vuelve a tocar para salir. La sesión se cierra sola tras 10 minutos sin uso.
+Si un espacio todavía no tiene PIN, se crea al entrar por primera vez. Cada espacio de adulto tiene el botón **«🧒 Pasar al espacio de…»** para dejarle la tablet al alumno. En el vínculo casa-cole, cada espacio firma con su nombre («Mamá», «Tutora»), aunque compartan tablet.
+
+Arriba a la derecha:
+- **⇄ Espacio** (🧒 Alumno, 🏡 Familia, 🧑‍🏫 Profesorado): toca para cambiar de espacio. Al salir de un espacio de adulto, para volver hay que poner otra vez el PIN. La sesión de adulto se cierra sola tras 10 minutos sin uso.
+- **Perfil** (avatar y nombre): toca para cambiar de alumno.
+
+Si la tablet es solo del alumno, en Ajustes → Roles y PIN → **Espacios** se puede elegir que se abra directamente su espacio, sin preguntar.
 
 ## 🧭 Visita guiada y buscador (adultos)
 
