@@ -25,6 +25,8 @@ async def main():
         page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
         page.on('console', lambda m: errs.append(m.type + ': ' + m.text) if m.type == 'error' else None)
         page.on('crash', lambda: errs.append('pageerror: la página se ha cerrado'))
+        page.on('response', lambda r: errs.append(f'{r.status}: {r.url[:160]}') if r.status >= 400 else None)
+        page.on('requestfailed', lambda r: errs.append('petición fallida: ' + r.url[:160]))
 
         async def open_obs():
             await page.goto(URL); await page.wait_for_selector('#main[data-screen]')
@@ -55,7 +57,8 @@ async def main():
             if txt.startswith('🎙️'): break
         meta = await page.evaluate("import('./js/core/store.js').then(({store})=>store.meta.dictation)")
         print(f'Descarga del dictado: {time.time() - t0:.0f} s · {meta}')
-        if not meta or not meta.get('ok'): print('\n'.join(errs[-20:])); sys.exit('FALLO: no se preparó el dictado')
+        if not meta or not meta.get('ok'):
+            print('Aviso en pantalla:', ' | '.join(await page.locator('.toast').all_inner_texts())); print('\n'.join(errs[-25:])); sys.exit('FALLO: no se preparó el dictado')
         text = await dictate('con internet')
         low = text.lower()
         if not any(w in low for w in ('comido', 'comedor', 'bien')): print('\n'.join(errs[-20:])); sys.exit('FALLO: el texto no se parece a la frase dicha')
