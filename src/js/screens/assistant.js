@@ -21,8 +21,6 @@ export function render(root) {
   const tools = h('div', { class: 'stack' });
   root.append(status, tools);
   drawStatus();
-  // Al salir del asistente se libera la memoria del modelo (el resto de la app va más desahogado).
-  return () => { if (!busy) ai.unload(); };
 
   async function drawStatus() {
     status.replaceChildren(h('h2', { text: '🤖 IA en esta tablet' }));
@@ -158,4 +156,6 @@ export function render(root) {
       if (ev) { store.data.link.msgs.push({ id: ev.id, at: ev.at, from: deviceName(), role: auth.role, text: text.trim().slice(0, 1000), mine: true }); store.save(); toast('Mensaje enviado a la familia.'); }
     } catch (e) { toast(e?.message || 'No se pudo enviar.', 'error'); }
   }
+  // Al salir del asistente se libera la memoria del modelo (el resto de la app va más desahogado).
+  return () => { if (!busy) ai.unload(); };
 }
