@@ -57,10 +57,10 @@ export function render(root) {
     const name = p.name;
     tool('📖', 'Historia social', 'Escribe la situación y se crea una historia en primera persona, con pictogramas.',
       'Ej.: ir al dentista, el simulacro de incendios, cuando cambia la profe', t =>
-        ({ text: `Historia social para ${name}: ${t}`, temp: 0.5, max: 240,
-        pre: 'Escribes historias sociales: 6 frases cortas, una por línea, en primera persona y en presente, concretas y realistas. Explican qué va a pasar, qué noto, qué puedo hacer si me pongo nervioso y cómo acaba. Sin números, sin título y sin inventar cosas extrañas.',
-        shots: [['Historia social para Leo: cortarme el pelo', 'Hoy voy a la peluquería con mamá.\nMe siento en una silla alta.\nLa peluquera me pone una capa.\nLas tijeras hacen ruido, pero no duelen.\nSi me pongo nervioso, aprieto mi pelota.\nAl terminar, me miro en el espejo y me siento bien.'],
-          ['Historia social para Leo: el simulacro de incendios', 'Hoy en el cole hay un simulacro.\nSuena una alarma muy fuerte.\nMe tapo los oídos si me molesta.\nSalgo en fila con mi profe.\nEsperamos en el patio sin correr.\nDespués volvemos a clase tranquilos.']] }),
+        ({ text: `Historia social para ${name}: ${t}`, temp: 0.4, max: 240,
+        pre: 'Escribes historias sociales: 6 frases cortas, una por línea, en primera persona y en presente, concretas y realistas. Usa solo cosas que pasan de verdad en la situación pedida. Explican qué va a pasar, qué noto, qué puedo hacer si me pongo nervioso y cómo acaba. Sin números, sin título y sin inventar cosas extrañas.',
+        shots: [['Historia social para Leo: ir a la piscina', 'Hoy voy a la piscina con papá.\nMe pongo el bañador en el vestuario.\nEl agua está un poco fría al principio.\nSi me asusto, me agarro al bordillo.\nNado un rato con mi churro.\nDespués me ducho y me visto.'],
+          ['Historia social para Leo: vienen visitas a casa', 'Esta tarde vienen mis abuelos a casa.\nLlaman al timbre y les abro con mamá.\nPuede que me den un abrazo.\nSi necesito descansar, voy a mi cuarto.\nMerendamos todos juntos.\nLuego se van y les digo adiós.']] }),
       (text, topic) => [saveBtn('💾 Guardar como historia social', () => saveStory(topic, ai.lines(text())))]);
     tool('🪜', 'Rutina paso a paso', 'Divide una tarea en pasos cortos con pictogramas.', 'Ej.: lavarse los dientes, prepararse para el recreo', t =>
       ({ text: `Pasos para: ${t}`, temp: 0.3, max: 140,

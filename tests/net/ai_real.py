@@ -79,7 +79,7 @@ async def main():
         S, out = await story('con internet')
         n = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out)
         if n < 3: sys.exit(f'FALLO: la historia tiene {n} frases (menos de 3)')
-        check_topic(out, 'dentist', ['peluquer', 'tijeras', 'simulacro', 'alarma'], 'historia')
+        check_topic(out, 'dentist', ['piscina', 'bañador', 'bordillo', 'abuelos', 'timbre', 'churro'], 'historia')
         if '<think>' in out: sys.exit('FALLO: se ve el razonamiento del modelo')
         await S.get_by_role('button', name='💾 Guardar como historia social').click(); await page.wait_for_timeout(800)
         saved = await page.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories.at(-1);return [s.title,s.steps.length,s.steps.filter(x=>x.kw||x.emoji||x.img).length]})")
@@ -97,7 +97,7 @@ async def main():
         if bad: print('\n'.join(bad)); sys.exit('FALLO: errores de seguridad o de JavaScript')
         n2 = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out2)
         if n2 < 3: sys.exit('FALLO: sin conexión no generó la historia')
-        check_topic(out2, 'dentist', ['peluquer', 'tijeras', 'simulacro', 'alarma', 'Lo primero que ocurre'], 'historia sin conexión')
+        check_topic(out2, 'dentist', ['piscina', 'bañador', 'bordillo', 'abuelos', 'timbre', 'churro'], 'historia sin conexión')
         # Otras herramientas con el modelo real: rutina y objetivo
         R = page.locator('section[aria-label="Rutina paso a paso"]')
         await R.locator('textarea').first.fill('ponerse el abrigo'); t = time.time(); await R.get_by_role('button', name='✨ Generar').click()
