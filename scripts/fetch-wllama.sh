@@ -2,7 +2,7 @@
 # IA en la tablet para el profesorado: motor wllama (llama.cpp en WebAssembly, licencia MIT) en versión fija.
 # Se descarga de npm en la integración continua y se copia en src/vendor/wllama. El modelo (Qwen3, Apache 2.0) NO va
 # en la app: cada tablet lo descarga una vez desde Hugging Face cuando un adulto lo pide.
-set -euxo pipefail
+set -euo pipefail
 WV=${WLLAMA_VERSION:-4.0.0}
 V=src/vendor/wllama; rm -rf "$V"; mkdir -p "$V/wasm" "$V/compat"
 T=${RUNNER_TEMP:-/tmp}/wllama && rm -rf "$T" && mkdir -p "$T"
@@ -14,5 +14,5 @@ cp "$T/a/package/esm/wasm/wllama.wasm" "$V/wasm/wllama.wasm"
 cp "$T/b/package/wasm/wllama.wasm" "$V/compat/wllama.wasm"
 cp "$T/a/package/LICENCE" "$V/LICENCE" 2>/dev/null || cp "$T/a/package/LICENSE" "$V/LICENCE" 2>/dev/null || true
 printf 'Motor de IA: wllama %s (https://github.com/ngxson/wllama), licencia MIT. Incluye llama.cpp (MIT).\n' "$WV" > "$V/LEEME.txt"
-grep -qE "Wllama[ ,}]" "$V/index.js" || { echo "index.js no exporta Wllama"; exit 1; }; grep -o "export {[^}]*}" "$V/index.js" | head -c 600; echo
+grep -qE "Wllama[ ,}]" "$V/index.js" || { echo "index.js no exporta Wllama"; exit 1; }; { grep -o "export {[^}]*}" "$V/index.js" || true; } | head -c 600; echo
 du -sh "$V"; ls -la "$V" "$V/wasm" "$V/compat"
