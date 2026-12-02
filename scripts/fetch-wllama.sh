@@ -14,5 +14,5 @@ cp "$T/a/package/esm/wasm/wllama.wasm" "$V/wasm/wllama.wasm"
 cp "$T/b/package/wasm/wllama.wasm" "$V/compat/wllama.wasm"
 cp "$T/a/package/LICENCE" "$V/LICENCE" 2>/dev/null || cp "$T/a/package/LICENSE" "$V/LICENCE" 2>/dev/null || true
 printf 'Motor de IA: wllama %s (https://github.com/ngxson/wllama), licencia MIT. Incluye llama.cpp (MIT).\n' "$WV" > "$V/LEEME.txt"
-grep -q "class Wllama" "$V/index.js" || { echo "index.js no contiene Wllama"; exit 1; }
+grep -qE "Wllama[ ,}]" "$V/index.js" || { echo "index.js no exporta Wllama"; exit 1; }; grep -o "export {[^}]*}" "$V/index.js" | head -c 600; echo
 du -sh "$V"; ls -la "$V" "$V/wasm" "$V/compat"
