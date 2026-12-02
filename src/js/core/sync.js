@@ -3,6 +3,7 @@
 // opcionalmente, un proyecto propio de Supabase. El servidor solo ve mensajes cifrados (AES-GCM 256) en un «canal»;
 // el código del vínculo (que solo conocen las tablets vinculadas) da a la vez el canal y la clave. Sin el código no se
 // puede leer nada, ni siquiera desde el servidor.
+import { mergeWork, markRemoved, workStateOf, applyWorkState } from './merge.js';
 import { store } from './store.js';
 import { SYNC_URL, SYNC_KEY } from './sync-config.js';
 import { normAgendaItem } from './validate.js';
@@ -117,10 +118,10 @@ export async function emit(profileId, type, data, quiet = false) {
   const size = JSON.stringify(ev).length, max = server().kind === 'ntfy' ? NTFY_MAX : MAX_PAYLOAD;
   if (size > max) throw new Error('Demasiado grande para enviarlo (máx. ' + (max / 1e6).toLocaleString('es') + ' MB). Quita fotos o vídeos.');
   await store.updateProfileData(profileId, d => {
-    if (type === 'agenda-del' && typeof data?.id === 'string') (d.link.removed ||= []).push(data.id.slice(0, 60));
+    if (/-del$/.test(type)) markRemoved(d, data?.id);
     d.link.outbox.push(ev); if (d.link.outbox.length > 200) d.link.outbox.splice(0, d.link.outbox.length - 200); });
   if (!quiet) flushSoon();
-  return true;
+  return ev;
 }
 
 // Aplica un evento recibido a los datos del perfil. Devuelve un texto para avisar o ''.
@@ -146,7 +147,8 @@ export function applyEvent(d, ev) {
         if (!it || typeof it !== 'object' || d.agenda.some(a => a.id === it.id) || (d.link.removed || []).includes(it.id) || d.agenda.length >= 150) continue;
         d.agenda.push(normAgendaItem(it)); n++;
       }
-      return n ? '🔄 Recuperadas ' + n + ' novedades del cuaderno y la agenda' : '';
+      n += applyWorkState(d, x.work, ev.at);
+      return n ? '🔄 Recuperadas ' + n + ' novedades' : '';
     }
     case 'agenda': {
       if (!x.item || typeof x.item !== 'object') return '';
@@ -156,7 +158,7 @@ export function applyEvent(d, ev) {
     }
     case 'agenda-del': {
       const n = d.agenda.length; d.agenda = d.agenda.filter(a => a.id !== x.id);
-      if (typeof x.id === 'string') { (d.link.removed ||= []).push(x.id.slice(0, 60)); if (d.link.removed.length > 100) d.link.removed.splice(0, d.link.removed.length - 100); }
+      markRemoved(d, x.id);
       return d.agenda.length < n ? '📅 Actividad quitada de la agenda' : '';
     }
     case 'msg': {
@@ -171,7 +173,7 @@ export function applyEvent(d, ev) {
       d.link.pending.push({ id: ev.id, at: ev.at, from: ev.from, materials: x.materials });
       return '📦 Materiales recibidos de ' + (ev.from || 'otra tablet');
     }
-    default: return '';
+    default: { const t = mergeWork(d, ev); return t ?? ''; }
   }
 }
 
@@ -191,7 +193,7 @@ function diaryPut(d, date, field, text, by, at) {
 export function stateOf(d, now = Date.now()) {
   const from = new Date(now - 21 * 864e5).toISOString().slice(0, 10), diary = {};
   for (const [k, e] of Object.entries(d.diary || {})) if (k >= from && e && (e.noteAt || e.homeAt)) diary[k] = { note: e.note || '', noteAt: e.noteAt || '', home: e.home || '', homeAt: e.homeAt || '', by: e.by || '' };
-  return { diary, agenda: (d.agenda || []).map(a => ({ ...a, img: String(a.img || '').startsWith('arasaac:') ? a.img : '' })) };
+  return { diary, work: workStateOf(d, now), agenda: (d.agenda || []).map(a => ({ ...a, img: String(a.img || '').startsWith('arasaac:') ? a.img : '' })) };
 }
 
 let busy = false, timer = null;
@@ -238,7 +240,7 @@ export async function syncAll() {
           await apply(p, events, after, null, notes);
         } while (rows.length === 200);
         // 3) alguien nuevo (o que vuelve) se ha presentado: con ntfy, mandarle el estado para que se ponga al día
-        if (ntfy && hellos.length) { await sendState(p.id); await flush(); }
+        if (hellos.length) { await sendState(p.id); await flush(); }
       } catch (e) { errors++; await store.updateProfileData(p.id, d => { d.link.error = String(e?.message || e).slice(0, 120); }); continue; }
       await store.updateProfileData(p.id, d => { d.link.error = ''; });
     }
@@ -256,7 +258,7 @@ async function apply(p, events, after, seen, notes) {
 async function sendState(profileId) {
   const d = await store.loadProfileData(profileId);
   const st = stateOf(d);
-  if (!Object.keys(st.diary).length && !st.agenda.length) return;
+  if (!Object.keys(st.diary).length && !st.agenda.length && !Object.values(st.work).some(v => v.length)) return;
   await store.updateProfileData(profileId, x => { x.link.stateAt = new Date().toISOString(); });
   await emit(profileId, 'state', st, true).catch(() => {});
 }

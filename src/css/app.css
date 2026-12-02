@@ -27,11 +27,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: var(--bg); padding: 10px 14px; z-index: 99; }
 .skip:focus { left: 8px; top: 8px; }
 .muted { color: var(--muted); }
-.error { color: var(--red); font-weight: 600; min-height: 1.2em; }
+.error { color: var(--red-text, #b3261e); font-weight: 600; min-height: 1.2em; }
 .empty { color: var(--muted); padding: 18px; text-align: center; background: var(--surface-2); border-radius: var(--radius-sm); }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .4em; overflow-wrap: break-word; }
-p, li, label, .step-text { overflow-wrap: break-word; }
+p, li, label, .step-text { overflow-wrap: anywhere; }
 h1 { font-size: 1.6rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.08rem; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -502,3 +502,23 @@ select { min-height: 44px; }
 .seq-slot > * { min-width: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .thermo > * { min-width: 0; } .thermo button { flex-wrap: wrap; text-align: start; }
 .btn { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+/* Casa y cole: trabajo compartido */
+.link-mini { align-items: center; margin-bottom: 8px; }
+.link-seen { justify-self: end; margin: 0; font-size: .85rem; }
+.quick-msgs .btn { font-weight: 600; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.photo { margin: 0; background: var(--surface-2); border-radius: 14px; overflow: hidden; display: grid; gap: 6px; padding-bottom: 8px; }
+.photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.photo figcaption { display: grid; gap: 2px; padding: 0 10px; }
+.photo .btn { justify-self: start; margin-left: 10px; }
+.task-done { background: var(--surface-2); }
+.ok-text { color: var(--green-strong); font-weight: 700; }
+ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+
+/* Campos: al menos 44 px de alto y nunca más anchos que su caja */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { min-height: 44px; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 400px) { .month-row { gap: 2px; } }
+:root.dark { --red-text: #ff8a80; }
+/* Las columnas de .stack no crecen con el contenido (un campo ancho no empuja la tarjeta fuera de la pantalla) */
+.stack { grid-template-columns: minmax(0, 1fr); }
+textarea { width: 100%; }

@@ -69,6 +69,26 @@ export function normBoard(b) {
 }
 const normStep = s => ({ id: id(s?.id, gen), text: str(s?.text, 160) || 'Paso', emoji: emoji(s?.emoji), kw: str(s?.kw, 60), img: ref(s?.img), video: ref(s?.video), seconds: Math.round(num(s?.seconds, 0, 7200, 0)) });
 // Vínculo casa-cole (sincronización cifrada). El código es el secreto del vínculo.
+// Trabajo compartido casa-cole: tareas para casa, parte del día y fotos del día.
+export const TASK_WHAT = /^(|game:[a-z]{2,20}|routine:[A-Za-z0-9_.:-]{1,80}|story:[A-Za-z0-9_.:-]{1,80}|tale|practice|calm|lists|communicate)$/;
+const isoOr = v => (typeof v === 'string' && v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : '');
+export function normTask(t) {
+  if (!t || typeof t !== 'object' || !idOk(t.id)) return null;
+  return { id: t.id, title: str(t.title, 120) || 'Tarea', emoji: emoji(t.emoji) || '🏠', what: TASK_WHAT.test(t.what || '') ? (t.what || '') : '', due: /^\d{4}-\d{2}-\d{2}$/.test(t.due) ? t.due : '',
+    note: str(t.note, 300), by: str(t.by, 20), who: str(t.who, 40), at: iso(t.at),
+    done: bool(t.done), doneAt: isoOr(t.doneAt), doneWho: str(t.doneWho, 40), comment: str(t.comment, 300) };
+}
+export const MOODS = ['😄', '🙂', '😐', '😟', '😣'];
+export function normReport(r) {
+  if (!r || typeof r !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return null;
+  const lv = v => Math.round(num(v, -1, 3, -1));
+  return { date: r.date, at: iso(r.at), who: str(r.who, 40), by: str(r.by, 20), food: lv(r.food), rest: lv(r.rest), mood: Math.round(num(r.mood, -1, MOODS.length - 1, -1)),
+    toilet: ['', 'bien', 'escapes', 'pañal'].includes(r.toilet) ? r.toilet : '', did: str(r.did, 400), bring: str(r.bring, 200), note: str(r.note, 500) };
+}
+export function normPhoto(x) {
+  if (!x || typeof x !== 'object' || !idOk(x.id) || !(isImageDataURL(x.img) && x.img.length <= 600e3)) return null;
+  return { id: x.id, date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : iso(x.at).slice(0, 10), at: iso(x.at), who: str(x.who, 40), caption: str(x.caption, 140), img: x.img };
+}
 function normLink(l) {
   if (!l || typeof l !== 'object' || !/^PM-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$/.test(l.code)) return null;
   const okEv = e => e && typeof e === 'object' && typeof e.type === 'string' && typeof e.id === 'string';
@@ -76,8 +96,10 @@ function normLink(l) {
     unread: Math.round(num(l.unread, 0, 999, 0)),
     members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at) })),
     msgs: arr(l.msgs, 300).filter(m => m && typeof m === 'object' && typeof m.text === 'string').map(m => ({ id: str(m.id, 60), at: iso(m.at), from: str(m.from, 40), role: str(m.role, 20), text: str(m.text, 1000), mine: bool(m.mine) })),
-    seen: arr(l.seen, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 100).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
+    seen: arr(l.seen, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
     stateAt: typeof l.stateAt === 'string' ? l.stateAt.slice(0, 40) : '',
+    reads: Object.fromEntries(Object.entries(l.reads && typeof l.reads === 'object' ? l.reads : {}).filter(([k, v]) => /^[A-Za-z0-9]{1,40}$/.test(k) && typeof v === 'string').slice(0, 20).map(([k, v]) => [k, iso(v)])),
+    readSent: isoOr(l.readSent),
     outbox: arr(l.outbox, 200).filter(okEv), pending: arr(l.pending, 20).filter(x => x && typeof x === 'object' && x.materials && typeof x.materials === 'object') };
 }
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/, DAYKEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -103,10 +125,13 @@ export function normAgendaItem(a) {
     date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared) };
 }
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
+export const PLACES = ['casa', 'cole', 'terapia'];
 export function normGoal(g) {
   return { id: id(g?.id, gen), title: str(g?.title, 140) || 'Objetivo', area: str(g?.area, 40), notes: str(g?.notes, 1000), criteria: str(g?.criteria, 400),
     status: ['activo', 'logrado', 'pausado'].includes(g?.status) ? g.status : 'activo', createdAt: iso(g?.createdAt), createdBy: str(g?.createdBy, 20), group: idOk(g?.group) ? g.group : '',
-    logs: arr(g?.logs, LIMITS.logs).map(l => ({ at: iso(l?.at), result: RESULTS.includes(l?.result) ? l.result : 'en-proceso', note: str(l?.note, 400), by: str(l?.by, 20) })) };
+    updatedAt: typeof g?.updatedAt === 'string' ? iso(g.updatedAt) : iso(g?.createdAt),
+    logs: arr(g?.logs, LIMITS.logs).map((l, i) => ({ id: idOk(l?.id) ? l.id : 'l' + (g?.id || '') + i + Date.parse(iso(l?.at)).toString(36), at: iso(l?.at), result: RESULTS.includes(l?.result) ? l.result : 'en-proceso', note: str(l?.note, 400), by: str(l?.by, 20),
+      place: PLACES.includes(l?.place) ? l.place : '', who: str(l?.who, 40) })) };
 }
 export function normStory(s) {
   return { id: id(s?.id, gen), title: str(s?.title, 100) || 'Historia', emoji: emoji(s?.emoji) || '📖', shared: shared(s?.shared),
@@ -164,7 +189,10 @@ export function normProfileData(p = {}) {
       date: e.date, createdAt: /^\d{4}-\d{2}-\d{2}$/.test(e.createdAt) ? e.createdAt : e.date })),
     routines: Array.isArray(p.routines) ? p.routines.slice(0, LIMITS.routines).map(normRoutine) : defaultRoutines(),
     goals: arr(p.goals, LIMITS.goals).map(normGoal),
-    observations: arr(p.observations, LIMITS.observations).map(o => ({ id: id(o?.id, gen), at: iso(o?.at), text: str(o?.text, 2000), by: str(o?.by, 20), goal: idOk(o?.goal) ? o.goal : '' })).filter(o => o.text),
+    observations: arr(p.observations, LIMITS.observations).map(o => ({ id: id(o?.id, gen), at: iso(o?.at), text: str(o?.text, 2000), by: str(o?.by, 20), goal: idOk(o?.goal) ? o.goal : '', place: PLACES.includes(o?.place) ? o.place : '', who: str(o?.who, 40) })).filter(o => o.text),
+    tasks: arr(p.tasks, 100).map(normTask).filter(Boolean),
+    reports: arr(p.reports, 90).map(normReport).filter(Boolean),
+    photos: arr(p.photos, 40).map(normPhoto).filter(Boolean),
     activity: arr(p.activity, LIMITS.activity).map(a => ({ at: iso(a?.at), type: str(a?.type, 30), detail: str(a?.detail, 200), ok: typeof a?.ok === 'boolean' ? a.ok : undefined })).filter(a => a.type),
     moods: arr(p.moods, LIMITS.moods).map(m => ({ at: iso(m?.at), emotion: str(m?.emotion, 30), level: Math.round(num(m?.level, 1, 5, 3)), need: str(m?.need, 120), note: str(m?.note, 500) })),
     stories: Array.isArray(p.stories) ? p.stories.slice(0, LIMITS.stories).map(normStory) : defaultStories(),

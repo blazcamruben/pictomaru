@@ -68,7 +68,7 @@ export function render(root) {
     h('div', { class: 'tiles' },
       tile('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
       tile('class', '🏫', 'Panel de clase', 'Crea aulas y sigue a tus alumnos', 'var(--green)'),
-      tile('link', '🔗', 'Vínculo casa-cole' + (store.data.link?.unread ? ' (' + store.data.link.unread + ')' : ''), store.data.link ? 'Mensajes, cuaderno y agenda compartidos' : 'Une las tablets de casa y del cole', 'var(--blue)'),
+      tile('link', '🔗', 'Casa y cole' + (store.data.link?.unread ? ' (' + store.data.link.unread + ')' : ''), store.data.tasks.filter(t => !t.done).length ? '🏠 ' + store.data.tasks.filter(t => !t.done).length + ' tareas para casa pendientes' : 'Mensajes, tareas, parte del día y objetivos', 'var(--blue)'),
       tile('transfer', '📦', 'Pasar a otra tablet', 'Materiales y alumnos sin internet', 'var(--purple)'),
       tile('print', '🖨️', 'Imprimir tableros', 'PDF con pictogramas para plastificar', 'var(--orange)'),
       tile('textpicto', '🧩', 'Texto a pictogramas', 'Escribe y enséñaselo con pictogramas', 'var(--blue)'),
