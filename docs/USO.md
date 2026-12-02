@@ -159,15 +159,22 @@ Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa
 - **Evolución**: gráficos semanales de objetivos y autonomía, y termómetro medio.
 - **Informe**: periodo y secciones; **Imprimir** (navegador), **Guardar informe** (HTML imprimible), **PDF**, **TXT** o **CSV** (para hojas de cálculo). En Android se abre «Compartir» para guardarlo en Drive, Archivos o enviarlo.
 
-## 🔗 Vínculo casa-cole (familia, profesional o profesor)
+## 🔗 Casa y cole: vínculo y trabajo compartido (familia, profesional o profesor)
 
-Une las tablets de un alumno (la de casa, la del cole, la de la logopeda…) para que se sincronicen solas cuando tienen internet:
+Une las tablets de un alumno (la de casa, la del cole, la de la logopeda…) para que se sincronicen solas cuando tienen internet. El apartado tiene pestañas:
+- **💬 Mensajes**, con **mensajes rápidos** de un toque («Necesitamos ropa de cambio», «Hoy ha dormido poco»…) y aviso de **«✓✓ Visto por…»** cuando la otra tablet los ha leído.
+- **🏠 Tareas para casa**: el cole manda una actividad (un juego, una rutina, una historia, un cuento…) con fecha e indicaciones. En casa se abre con «▶ Hacerla ahora», se marca como hecha con un comentario y el cole lo ve.
+- **📋 Parte del día**: en unos toques, comida, descanso, ánimo, baño, qué ha hecho y qué hay que traer.
+- **🎯 Objetivos**: los objetivos de Seguimiento se comparten. Casa y cole apuntan cómo ha ido cada vez (conseguido, con apoyo…), y cada registro dice si fue en 🏡 casa, en el 🏫 cole o en 🩺 terapia. También se comparten las observaciones.
+- **📷 Fotos del día**: una foto de lo que ha hecho, para hablar de ello en casa. Se reduce de tamaño y viaja cifrada.
+- **📊 Resumen de la semana**: une tareas, partes, objetivos (casa frente a cole) y observaciones. Se comparte como texto o se guarda en PDF para la tutoría.
+
+Las tareas, el parte, los objetivos, las fotos y el resumen funcionan también sin vínculo, en una sola tablet. Además se sincronizan:
 - **Cuaderno casa-cole**: la nota del colegio y el mensaje de casa llegan a todas las tablets (si dos escriben el mismo día, se queda la más reciente).
 - **Agenda**: las actividades nuevas, cambiadas o quitadas (sin las fotos propias).
-- **💬 Mensajes** entre casa y el cole.
 - **📦 Materiales**: rutinas, historias y categorías con sus fotos y audios (hasta 1,4 MB por envío con ntfy.sh, que la otra tablet debe recoger en 3 horas; hasta 2,5 MB con Supabase); quien los recibe decide si los añade.
 
-**Cómo se vincula**: en el perfil del alumno, inicio → 🔗 Vínculo casa-cole → escribe el nombre de esta tablet («Mamá», «Tutora de 2.º B») → **Crear un vínculo nuevo** → **Enviar el código** (por WhatsApp, por ejemplo). En la otra tablet, en el perfil del mismo alumno: Vínculo casa-cole → pega el código → **Unirme**. Se sincroniza al abrir la app, cada minuto con la app abierta y con «Sincronizar ahora».
+**Cómo se vincula**: en el perfil del alumno, inicio → 🔗 Casa y cole → pestaña Vincular → escribe el nombre de esta tablet («Mamá», «Tutora de 2.º B») → **Crear un vínculo nuevo** → **Enviar el código** (por WhatsApp, por ejemplo). En la otra tablet, en el perfil del mismo alumno: Casa y cole → pega el código → **Unirme**. Se sincroniza al abrir la app, cada minuto con la app abierta y con «Sincronizar ahora».
 
 **Privacidad**: todo se cifra en la tablet (AES-GCM de 256 bits, con una clave que sale del código) antes de enviarse. El servidor solo guarda datos ilegibles y no puede saber de quién son. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno. Al tratarse de datos de menores, conviene que el centro lo conozca y lo apruebe.
 
@@ -179,7 +186,7 @@ Une las tablets de un alumno (la de casa, la del cole, la de la logopeda…) par
 1. Entra en supabase.com, crea una cuenta y un proyecto nuevo (región **Europa**, por ejemplo Frankfurt).
 2. En **SQL Editor**, pega el contenido de `supabase/vinculo.sql` de este repositorio y pulsa **Run**.
 3. En **Project Settings → API** copia la **Project URL** y la clave **anon public**. Nunca uses la clave secreta (service_role).
-4. Ponlas en Vínculo casa-cole → Servidor del vínculo (o en `src/js/core/sync-config.js` para que la app las lleve ya puestas). Todas las tablets del vínculo deben usar el mismo servidor.
+4. Ponlas en Casa y cole → ⚙️ Vínculo → Servidor del vínculo (o en `src/js/core/sync-config.js` para que la app las lleve ya puestas). Todas las tablets del vínculo deben usar el mismo servidor.
 
 ## 📦 Pasar a otra tablet (sin internet)
 

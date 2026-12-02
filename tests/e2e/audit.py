@@ -58,7 +58,7 @@ CHECK_JS = r"""() => {
     // zona táctil: el propio control o su etiqueta (casillas dentro de <label>)
     const t = e.closest('label') || e, r = t.getBoundingClientRect();
     const inline = e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement && /^(P|LI|SPAN|SMALL|TD)$/.test(e.parentElement.tagName);
-    if (!inline && (r.width < 44 || r.height < 44) && !e.closest('.skip-link')) out.small.push(desc(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
+    if (!inline && (r.width < 44 || r.height < 44) && !e.closest('.skip-link') && !e.classList.contains('visually-hidden')) out.small.push(desc(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
   }
   for (const i of root.querySelectorAll('img')) if (vis(i) && !i.hasAttribute('alt') && !i.closest('[aria-hidden=true]')) out.noalt.push((i.src || '').slice(-40));
   out.h1 = [...document.querySelectorAll('h1')].filter(vis).length;
@@ -218,6 +218,19 @@ async def main():
                 probs = {k: v for k, v in res.items() if k != 'h1' and v}
                 if res['h1'] != 1: probs['h1'] = f'{res["h1"]} títulos h1'
                 if probs: report['pantallas'][key] = probs
+                # Pantallas con pestañas: se revisa también cada pestaña
+                ntabs = await page.locator('main .seg[role=tablist] [role=tab]').count()
+                for ti in range(1, min(ntabs, 10)):
+                    t = page.locator('main .seg[role=tablist] [role=tab]').nth(ti)
+                    tname = (await t.inner_text()).strip()
+                    await t.click(); await page.wait_for_timeout(300)
+                    if await page.locator('dialog[open]').count():   # pestaña que pide clave de adulto: se cierra y se sigue
+                        await page.keyboard.press('Escape'); await page.wait_for_timeout(200); continue
+                    res = await page.evaluate(CHECK_JS)
+                    probs = {k: v for k, v in res.items() if k != 'h1' and v}
+                    if res['h1'] != 1: probs['h1'] = f'{res["h1"]} títulos h1'
+                    if probs: report['pantallas'][f'{key}#{tname}'] = probs
+                if ntabs > 1: await page.locator('main .seg[role=tablist] [role=tab]').first.click(); await page.wait_for_timeout(150)
             report['errores_js'] += [f'{cname}: {e}' for e in errs]
             await ctx.close()
         if not args.only or args.only == "teclado": report['teclado'] = await keyboard_checks(browser)

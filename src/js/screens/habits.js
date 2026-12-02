@@ -28,9 +28,9 @@ export function habitsTab(body, redraw) {
     const night = h('input', { type: 'date', value: todayKey(new Date(Date.now() - DAY)), max: todayKey() });
     const bed = h('input', { type: 'time', value: '21:30' }), up = h('input', { type: 'time', value: '07:30' });
     const wakes = h('input', { type: 'number', min: 0, max: 20, value: '0', inputmode: 'numeric' });
-    const sNote = h('input', { class: 'text', maxlength: 200, placeholder: 'Nota (opcional)' });
+    const sNote = h('input', { class: 'text', maxlength: 200, 'aria-label': 'Nota del sueño', placeholder: 'Nota (opcional)' });
     const meal = seg(MEALS, guessMeal(), 'Comida del día'), amount = seg(AMOUNTS.map((l, i) => [String(i), l]), '3', 'Cuánto ha comido');
-    const mNote = h('input', { class: 'text', maxlength: 200, placeholder: 'Qué ha comido o nota (opcional)' });
+    const mNote = h('input', { class: 'text', maxlength: 200, 'aria-label': 'Qué ha comido o nota', placeholder: 'Qué ha comido o nota (opcional)' });
     const kind = seg([['pis', '💧 Pis'], ['caca', '💩 Caca']], 'pis', 'Tipo'), result = seg(TOILET, 'vater', 'Dónde');
     const tTime = h('input', { type: 'time', value: hm() });
     body.append(h('div', { class: 'habit-forms' },

@@ -1761,24 +1761,24 @@ async def main():
             # Tablet de casa: crea el vínculo
             await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
             await A.get_by_label('Nombre de esta tablet').fill('Mamá')
-            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('text=✅ Vínculo activo')
-            await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
+            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('.link-mini')
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
             # Tablet del cole: se une con el código
             await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
             await B.get_by_label('Nombre de esta tablet').fill('Tutora')
             await B.get_by_label('Código del vínculo').fill(code.lower())
-            await B.get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_selector('text=✅ Vínculo activo')
+            await B.get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_selector('.link-mini')
             await B.get_by_label('Escribe un mensaje').fill('Mañana hay excursión, traed gorra')
             await B.locator('section[aria-label="Mensajes entre casa y el cole"]').get_by_role('button', name='Enviar').click(); await B.wait_for_timeout(800)
             # Materiales: la tutora envía una rutina
-            await B.locator('summary', has_text='Enviar materiales').click()
+            await B.get_by_role('tab', name='📦 Materiales').click(); await B.locator('summary', has_text='Enviar materiales').click()
             await B.locator('fieldset', has_text='Rutinas').locator('input[type=checkbox]').first.check()
             await B.get_by_role('button', name='📤 Enviar lo marcado').click(); await B.wait_for_timeout(800)
             # Casa sincroniza y recibe
             await A.get_by_role('button', name='🔄 Sincronizar ahora').click(); await A.wait_for_timeout(800)
-            msgs = await A.locator('.link-msg').all_inner_texts()
-            members = await A.locator('section[aria-label="Estado del vínculo"]').inner_text()
-            await A.get_by_role('button', name='Añadir a este perfil').click(); await A.wait_for_timeout(400)
+            await A.get_by_role('tab', name='💬 Mensajes').click(); msgs = await A.locator('.link-msg').all_inner_texts()
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); members = await A.locator('section[aria-label="Detalles del vínculo"]').inner_text()
+            await A.get_by_role('tab', name='📦 Materiales').click(); await A.get_by_role('button', name='Añadir a este perfil').click(); await A.wait_for_timeout(400)
             await shot(A, '88-vinculo')
             # Casa escribe en el cuaderno → llega al cole
             await go(A, 'diary'); await A.get_by_role('button', name='✏️ Escribir', exact=False).last.click()
@@ -1817,20 +1817,20 @@ async def main():
                 await P.get_by_label('Nombre de esta tablet').fill(name)
                 if code: await P.get_by_label('Código del vínculo').fill(code); await P.get_by_role('button', name='🔗 Unirme').click()
                 else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click()
-                await P.wait_for_selector('text=✅ Vínculo activo'); return P
+                await P.wait_for_selector('.link-mini'); return P
             async def sync(P): await P.get_by_role('button', name='🔄 Sincronizar ahora').click(); await P.wait_for_timeout(900)
-            A = await tablet('Mamá'); status = await A.locator('section[aria-label="Estado del vínculo"]').inner_text()
-            await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
+            A = await tablet('Mamá')
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); status = await A.locator('section[aria-label="Detalles del vínculo"]').inner_text(); await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
             B = await tablet('Tutora', code)
             await B.get_by_label('Escribe un mensaje').fill('Mañana hay excursión, traed gorra')
             await B.locator('section[aria-label="Mensajes entre casa y el cole"]').get_by_role('button', name='Enviar').click(); await B.wait_for_timeout(800)
             await B.evaluate(STORE % "store.data.routines[0].steps.forEach(s=>s.text=(s.text||'')+' '+'paso '.repeat(120)); return store.save();")
-            await B.locator('summary', has_text='Enviar materiales').click()
+            await B.get_by_role('tab', name='📦 Materiales').click(); await B.locator('summary', has_text='Enviar materiales').click()
             await B.locator('fieldset', has_text='Rutinas').locator('input[type=checkbox]').first.check()
             await B.get_by_role('button', name='📤 Enviar lo marcado').click(); await B.wait_for_timeout(800)
             await sync(A)
-            got_msg = any('Mañana hay excursión' in m for m in await A.locator('.link-msg').all_inner_texts())
-            got_mat = await A.get_by_role('button', name='Añadir a este perfil').count()
+            await A.get_by_role('tab', name='💬 Mensajes').click(); got_msg = any('Mañana hay excursión' in m for m in await A.locator('.link-msg').all_inner_texts())
+            await A.get_by_role('tab', name='📦 Materiales').click(); got_mat = await A.get_by_role('button', name='Añadir a este perfil').count()
             await go(A, 'diary'); await A.get_by_role('button', name='✏️ Escribir', exact=False).last.click()
             await A.locator('dialog textarea').fill('Ha dormido poco'); await A.locator('dialog').get_by_role('button', name='Guardar').click(); await A.wait_for_timeout(800)
             await go(B, 'link'); await sync(B)
@@ -1847,6 +1847,85 @@ async def main():
             ok = 'ntfy.sh (sin cuenta)' in status and got_msg and got_mat == 1 and note_b == 'Ha dormido poco' and note_c == 'Ha dormido poco' and len(puts) >= 1 and not plain and len(topics) == 1
             return ok, f'servidor="ntfy.sh (sin cuenta)" visible={"ntfy.sh (sin cuenta)" in status}; mensaje={got_msg}; materiales grandes como adjunto={len(puts)}; cuaderno en el cole="{note_b}"; tablet nueva tras borrarse todo="{note_c}"; texto legible en ntfy={plain}; temas={topics}'
         await step('Vínculo casa-cole sin cuenta (ntfy.sh): mensajes, materiales como adjunto, cuaderno y puesta al día tras 12 h', t_link_ntfy())
+
+        async def t_link_work():
+            import urllib.parse as up, base64
+            msgs, files, clock = [], {}, [1764600000]
+            async def ntfy(route):
+                req = route.request; u = up.urlparse(req.url); q = up.parse_qs(u.query); cors = {'Access-Control-Allow-Origin': '*'}
+                if u.path.startswith('/file/'): return await route.fulfill(status=200 if u.path in files else 404, headers=cors, body=files.get(u.path, ''))
+                topic = u.path.strip('/').split('/')[0]
+                if req.method in ('POST', 'PUT'):
+                    body = req.post_data or ''; clock[0] += 1; mid = 'w%d' % clock[0]
+                    if 'filename' not in q and len(body.encode()) > 4096: return await route.fulfill(status=413, headers=cors, body='{}')
+                    m = {'id': mid, 'time': clock[0], 'event': 'message', 'topic': topic, 'message': q['message'][0] if 'filename' in q else body}
+                    if 'filename' in q: files['/file/' + mid + '.txt'] = body; m['attachment'] = {'name': 'pm.txt', 'url': 'https://ntfy.sh/file/' + mid + '.txt'}
+                    msgs.append(m); return await route.fulfill(status=200, headers=cors, body=json.dumps(m))
+                since = q.get('since', ['all'])[0]
+                out = [m for m in msgs if m['topic'] == topic and (since == 'all' or m['time'] >= int(since))]
+                return await route.fulfill(status=200, headers=cors, body=''.join(json.dumps(m) + '\n' for m in [{'event': 'open'}] + out))
+            ca, A = await new_page(browser); cb, B = await new_page(browser)
+            for c in (ca, cb): await c.route('https://ntfy.sh/**', ntfy)
+            async def tab(P, name): await P.get_by_role('tab', name=name).click(); await P.wait_for_timeout(250)
+            async def sync(P): await P.get_by_role('button', name='🔄 Sincronizar ahora').first.click(); await P.wait_for_timeout(900)
+            async def modal_ok(P, note=''):
+                if note: await P.locator('dialog input').first.fill(note)
+                await P.locator('dialog').get_by_role('button', name='Guardar').click(); await P.wait_for_timeout(400)
+            # Casa crea el vínculo (familia); el cole se une con PIN de profesorado
+            await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
+            await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('.link-mini')
+            code = await A.evaluate(STORE % "return store.data.link.code")
+            await B.evaluate("(async()=>{const {auth}=await import('./js/core/auth.js'); await auth.setPin('profesor','2468'); await auth.unlock('profesor','2468');})()")
+            await go(B, 'link'); await B.wait_for_timeout(300)
+            await B.get_by_label('Nombre de esta tablet').fill('Tutora'); await B.get_by_label('Código del vínculo').fill(code); await B.get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_selector('.link-mini')
+            # Cole: mensaje rápido
+            await B.get_by_role('button', name='Necesitamos ropa de cambio 👕').click()
+            await B.locator('section[aria-label="Mensajes entre casa y el cole"]').get_by_role('button', name='Enviar').click(); await B.wait_for_timeout(500)
+            # Cole: objetivo en Seguimiento y registro en el cole
+            await go(B, 'panel'); await B.get_by_role('button', name='➕ Nuevo objetivo').click()
+            await B.locator('dialog input[name=t]').fill('Pedir agua con pictograma'); await B.locator('dialog').get_by_role('button', name='Guardar').click(); await B.wait_for_timeout(400)
+            await go(B, 'link'); await tab(B, '🎯 Objetivos'); await B.get_by_role('button', name='✅ Conseguido').click(); await modal_ok(B, 'En el comedor, sin ayuda')
+            # Cole: tarea para casa ligada al juego de memoria
+            await tab(B, '🏠 Tareas'); await B.locator('summary', has_text='Mandar una tarea').click()
+            await B.get_by_label('Actividad de la app').select_option('game:memory'); await B.get_by_label('Indicaciones').fill('Dos partidas cortas')
+            await B.get_by_role('button', name='📤 Mandar').click(); await B.wait_for_timeout(300)
+            # Cole: parte del día
+            await tab(B, '📋 Parte del día')
+            await B.get_by_role('group', name='🍽️ Comida').get_by_role('button', name='Todo', exact=True).click()
+            await B.get_by_role('group', name='🙂 Ánimo').get_by_role('button', name='😄 Muy contento').click()
+            await B.get_by_label('Qué ha hecho').fill('Ha contado hasta 10'); await B.get_by_label('Qué hay que traer').fill('Ropa de cambio')
+            await B.get_by_role('button', name='💾 Guardar y enviar').click(); await B.wait_for_timeout(300)
+            # Cole: foto del día (PNG generado)
+            await tab(B, '📷 Fotos')
+            png = await B.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');x.fillStyle='#3a8';x.fillRect(0,0,300,300);x.fillStyle='#fff';x.fillRect(80,80,140,140);return c.toDataURL('image/png').split(',')[1]})()")
+            await B.locator('input[type=file]').set_input_files(files=[{'name': 'semillas.png', 'mimeType': 'image/png', 'buffer': base64.b64decode(png)}])
+            await B.get_by_label('Pie de foto').fill('Hemos plantado semillas'); await B.get_by_role('button', name='📤 Enviar foto').click(); await B.wait_for_timeout(600)
+            await sync(B)
+            # Casa recibe todo
+            await go(A, 'link'); await sync(A)
+            await tab(A, '💬 Mensajes'); got_msg = 'ropa de cambio' in (await A.locator('.link-msgs').inner_text()).lower()
+            await tab(A, '🏠 Tareas'); task_txt = await A.locator('article[aria-label^="Tarea:"]').first.inner_text()
+            await A.get_by_role('button', name='✅ Marcar como hecha').click(); await modal_ok(A, 'Le ha encantado')
+            await tab(A, '🎯 Objetivos'); goal_txt = await A.locator('article[aria-label^="Objetivo:"]').first.inner_text()
+            await A.get_by_role('button', name='🤝 Con apoyo').click(); await modal_ok(A)
+            await tab(A, '📋 Parte del día'); rep_txt = await A.locator('section[aria-label="Partes anteriores"]').inner_text()
+            await tab(A, '📷 Fotos'); photo_alt = await A.locator('.photo img').first.get_attribute('alt') if await A.locator('.photo img').count() else ''
+            await shot(A, '90-casa-cole-fotos')
+            await sync(A)
+            # El cole ve la tarea hecha, el registro de casa y el «visto»
+            await sync(B)
+            await tab(B, '💬 Mensajes'); seen = await B.locator('.link-seen').inner_text() if await B.locator('.link-seen').count() else ''
+            await tab(B, '🏠 Tareas'); done_txt = await B.locator('details', has_text='Hechas').text_content() if await B.locator('details', has_text='Hechas').count() else ''
+            await tab(B, '📊 Resumen'); summary = await B.locator('section[aria-label="Resumen semanal"]').inner_text()
+            await shot(B, '91-casa-cole-resumen')
+            async with B.expect_download() as dl: await B.get_by_role('button', name='📄 Guardar en PDF').click()
+            pdf = open(await (await dl.value).path(), 'rb').read()[:5]
+            plain = any(w in json.dumps(msgs) + json.dumps(files) for w in ('semillas', 'Pedir agua', 'encantado', 'Tutora'))
+            await ca.close(); await cb.close()
+            ok = (got_msg and 'Juego: Memoria' in task_txt and 'Dos partidas' in task_txt and 'Pedir agua con pictograma' in goal_txt and '🏫 Cole' in goal_txt and 'Muy contento' in rep_txt and 'Ropa de cambio' in rep_txt
+                  and photo_alt == 'Hemos plantado semillas' and 'Visto por Mamá' in seen and 'Le ha encantado' in done_txt and '1 hechas de 1' in summary and '🏡 Casa: 1' in summary and '🏫 Cole: 1' in summary and pdf == b'%PDF-' and not plain)
+            return ok, f'mensaje rápido={got_msg}; tarea en casa={task_txt.splitlines()[0][:40]!r}; registro del cole en casa={"🏫 Cole" in goal_txt}; parte={"Muy contento" in rep_txt}; foto={photo_alt!r}; «visto»={seen!r}; tarea hecha en el cole={"Le ha encantado" in done_txt}; resumen casa/cole={"🏡 Casa: 1" in summary}/{"🏫 Cole: 1" in summary}; PDF={pdf!r}; texto legible en ntfy={plain}'
+        await step('Casa y cole: objetivos compartidos, tareas para casa, parte del día, fotos, mensajes rápidos, «visto» y resumen semanal', t_link_work())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

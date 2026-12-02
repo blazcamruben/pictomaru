@@ -4,21 +4,56 @@ import { h, pageHeader, toast, confirmDialog, field, select, fmtDate } from '../
 import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { shareText } from '../core/native.js';
+import { goalsTab, tasksTab, reportTab, photosTab, summaryTab } from './linkwork.js';
 import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName } from '../core/sync.js';
 
+let tab = '';
+const QUICK = {
+  cole: ['Hoy ha estado muy bien 😊', 'Ha tenido un día difícil; os cuento mañana', 'Necesitamos ropa de cambio 👕', 'Mañana hay excursión 🚌', 'Recordad traer el almuerzo 🍎', 'Se ha hecho una pequeña herida, ya está curada 🩹'],
+  casa: ['Hoy ha dormido poco 😴', 'Viene un poco malito 🤒', 'Ha desayunado bien 🥣', 'Hoy le recoge otra persona', 'Esta tarde tiene médico', '¡Gracias! 🙏']
+};
 const ROLE_LABEL = { familia: '🏡 Familia', profesor: '🧑‍🏫 Profesorado', profesional: '🩺 Profesional' };
 
 export function render(root) {
   const p = store.profile;
   const area = h('div', { class: 'stack' });
-  root.append(pageHeader('Vínculo casa-cole', 'Las tablets de ' + p.name + ' se mandan solas el cuaderno, la agenda, mensajes y materiales'), area);
+  root.append(pageHeader('Casa y cole', 'Familia y profesorado de ' + p.name + ' trabajando juntos: mensajes, tareas, parte del día, objetivos y fotos'));
   const off = onSync(() => { if (document.body.contains(area)) draw(); });
+  const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Secciones del vínculo' });
+  root.append(tabs, h('div', { style: { height: '12px' } }), area);
   async function draw() {
     const d = store.data, link = d.link, srv = server();
+    const pendTasks = d.tasks.filter(t => !t.done).length;
+    const list = [...(link ? [['mensajes', '💬 Mensajes' + (link.unread ? ' (' + link.unread + ')' : '')]] : [['vincular', '🔗 Vincular']]),
+      ['tareas', '🏠 Tareas' + (pendTasks ? ' (' + pendTasks + ')' : '')], ['parte', '📋 Parte del día'], ['objetivos', '🎯 Objetivos'], ['fotos', '📷 Fotos'], ['resumen', '📊 Resumen'],
+      ...(link ? [['materiales', '📦 Materiales'], ['ajustes', '⚙️ Vínculo']] : [])];
+    if (!list.some(([k]) => k === tab)) tab = list[0][0];
+    tabs.replaceChildren(...list.map(([k, l]) => h('button', { type: 'button', role: 'tab', id: 'linktab-' + k, 'aria-selected': String(tab === k), text: l, onclick: () => { tab = k; draw(); } })));
     area.replaceChildren();
-    if (!link) { area.append(startCard(), serverCard()); return; }
-    if (link.unread) { d.link.unread = 0; store.save(); }
-    area.append(statusCard(link, srv), messagesCard(link), materialsCard(link), codeCard(link), serverCard());
+    area.setAttribute('role', 'tabpanel'); area.setAttribute('aria-labelledby', 'linktab-' + tab);
+    if (link && tab !== 'ajustes') area.append(miniStatus(link));
+    const redraw = () => draw();
+    ({
+      vincular: () => area.append(startCard(), serverCard()),
+      mensajes: () => { if (link.unread) { d.link.unread = 0; store.save(); } area.append(messagesCard(link)); sendRead(link); },
+      tareas: () => tasksTab(area, redraw), parte: () => reportTab(area, redraw), objetivos: () => goalsTab(area, redraw), fotos: () => photosTab(area, redraw), resumen: () => summaryTab(area),
+      materiales: () => area.append(materialsCard(link)),
+      ajustes: () => area.append(statusCard(link, srv), codeCard(link), serverCard())
+    })[tab]();
+    if (!link && tab !== 'vincular') area.prepend(h('p', { class: 'muted', text: 'ℹ️ Esto se guarda en esta tablet. Al vincular las tablets de ' + p.name + ' (pestaña «Vincular»), también llegará a las demás.' }));
+  }
+  function miniStatus(link) {
+    const n = link.members.length;
+    return h('div', { class: 'row link-mini', 'aria-label': 'Estado del vínculo' }, h('span', { class: 'muted grow', text: (link.error ? '⚠️ Sin sincronizar (' + link.error + ')' : '✅ Vinculado con ' + n + (n === 1 ? ' tablet' : ' tablets')) + (link.syncedAt ? ' · ' + fmtDate(link.syncedAt) : '') + (link.outbox.length ? ' · ' + link.outbox.length + ' por enviar' : '') }),
+      h('button', { type: 'button', class: 'btn small', text: '🔄 Sincronizar ahora', onclick: async e => {
+        e.currentTarget.disabled = true; const r = await syncAll(); toast(r.ok ? 'Sincronizado.' + (r.notes?.length ? ' ' + r.notes.length + ' novedades.' : '') : 'No se pudo sincronizar ahora.', r.ok ? 'ok' : 'warn'); draw(); } }));
+  }
+  // «Visto»: avisa a las demás tablets de que se han leído sus mensajes (solo la hora del último, sin contenido).
+  function sendRead(link) {
+    const last = link.msgs.filter(m => !m.mine).slice(-1)[0];
+    if (!last || (link.readSent && link.readSent >= last.at)) return;
+    store.data.link.readSent = last.at; store.save();
+    emit(store.meta.active, 'read', { upTo: last.at }).catch(() => {});
   }
 
   function startCard() {
@@ -42,7 +77,7 @@ export function render(root) {
 
   function statusCard(link, srv) {
     const members = link.members.length ? link.members.map(m => (ROLE_LABEL[m.role] || '📱') + ' ' + m.name).join(' · ') : 'Todavía no se ha unido ninguna otra tablet.';
-    return h('section', { class: 'card stack', 'aria-label': 'Estado del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
+    return h('section', { class: 'card stack', 'aria-label': 'Detalles del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
       h('p', {}, h('strong', { text: 'Tablets vinculadas: ' }), members),
       h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') + ' · Servidor: ' + serverLabel(srv) }),
       link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',
@@ -54,18 +89,21 @@ export function render(root) {
   function messagesCard(link) {
     const list = h('div', { class: 'link-msgs', role: 'log', 'aria-label': 'Mensajes' }, link.msgs.length ? link.msgs.slice(-50).map(m => h('div', { class: 'link-msg' + (m.mine ? ' mine' : '') },
       h('div', { class: 'muted', text: (m.mine ? 'Tú' : (ROLE_LABEL[m.role] || '') + ' ' + m.from) + ' · ' + fmtDate(m.at) }), h('div', { text: m.text }))) : h('p', { class: 'muted', text: 'Sin mensajes todavía.' }));
+    const lastMine = link.msgs.filter(m => m.mine).slice(-1)[0];
+    const seenBy = lastMine ? link.members.filter(m => (link.reads || {})[m.device] >= lastMine.at).map(m => m.name) : [];
+    if (lastMine && list.lastElementChild) list.append(h('p', { class: 'muted link-seen', text: seenBy.length ? '✓✓ Visto por ' + seenBy.join(', ') : '✓ Enviado' }));
     const ta = h('textarea', { rows: 2, maxlength: 1000, 'aria-label': 'Escribe un mensaje', placeholder: 'Ej.: Hoy ha dormido poco. / Mañana hay excursión, traed gorra.' });
+    const quick = h('div', { class: 'row quick-msgs', role: 'group', 'aria-label': 'Mensajes rápidos' }, QUICK[auth.role === 'familia' ? 'casa' : 'cole'].map(q => h('button', { type: 'button', class: 'btn small', text: q, onclick: () => { ta.value = q; ta.focus(); } })));
     const send = async () => {
       const text = ta.value.trim(); if (!text) return;
-      const id = (crypto.randomUUID?.() || String(Date.now()));
       try {
-        await emit(store.meta.active, 'msg', { text, role: auth.role });
-        store.data.link.msgs.push({ id, at: new Date().toISOString(), from: deviceName(), role: auth.role, text, mine: true }); store.save();
+        const ev = await emit(store.meta.active, 'msg', { text, role: auth.role });
+        store.data.link.msgs.push({ id: ev.id, at: ev.at, from: deviceName(), role: auth.role, text, mine: true }); store.save();
         ta.value = ''; draw();
       } catch (e) { toast(e.message, 'error'); }
     };
     setTimeout(() => { list.scrollTop = list.scrollHeight; }, 0);
-    return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, ta,
+    return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, quick, ta,
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: 'Enviar', onclick: send })),
       h('p', { class: 'muted', text: 'Para avisos del día a día. En una urgencia, llama por teléfono.' }));
   }
@@ -106,7 +144,7 @@ export function render(root) {
         h('button', { type: 'button', class: 'btn', text: '👁️ Ver', onclick: async () => { if (!(await requireAdult())) return; shown.textContent = link.code; } }),
         h('button', { type: 'button', class: 'btn primary', text: '📤 Enviar el código', onclick: async () => {
           if (!(await requireAdult())) return;
-          const text = 'Código del vínculo de PICTOMARU para ' + p.name + ': ' + link.code + '\nEn PICTOMARU: perfil de ' + p.name + ' → 🔗 Vínculo casa-cole → «Únete con un código».';
+          const text = 'Código del vínculo de PICTOMARU para ' + p.name + ': ' + link.code + '\nEn PICTOMARU: perfil de ' + p.name + ' → 🔗 Casa y cole → Vincular → «Únete con un código».';
           try { if (!(await shareText(text))) { await navigator.clipboard?.writeText(text); toast('Código copiado.'); } } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo compartir.', 'error'); }
         } }),
         h('button', { type: 'button', class: 'btn danger', text: 'Desvincular esta tablet', onclick: async () => {

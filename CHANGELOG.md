@@ -1,5 +1,16 @@
 # Cambios
 
+## 1.25.0 (02/12/2026)
+- **🔗 Casa y cole**: el vínculo pasa a ser un espacio de trabajo con pestañas para la familia y el profesorado.
+  - **🏠 Tareas para casa**: el cole manda una actividad de la app (juego, rutina, historia, cuento…) con fecha e indicaciones. En casa se abre con un toque y se marca como hecha con un comentario.
+  - **📋 Parte del día**: comida, descanso, ánimo, baño, logros y qué hay que traer, en unos toques.
+  - **🎯 Objetivos compartidos**: los objetivos y observaciones de Seguimiento llegan a todas las tablets. Cada registro dice si fue en casa, en el cole o en terapia, y la familia también puede apuntar cómo ha ido en casa.
+  - **📷 Fotos del día**, reducidas y cifradas.
+  - **📊 Resumen de la semana** (casa frente a cole), para compartir o guardar en PDF.
+  - **Mensajes rápidos** de un toque y aviso de **«Visto por…»**.
+- Todo esto funciona también sin vínculo, en una sola tablet. Con vínculo, si una tablet pasa más de 12 horas sin conexión, recupera las tareas, partes, objetivos y observaciones recientes.
+- **Accesibilidad**: la auditoría automática revisa ahora todas las pestañas. Arregla campos sin nombre para el lector de pantalla (registro ABC, hábitos, observaciones), el contraste de los avisos de error, campos de menos de 44 px y desbordes en el móvil con letra grande.
+
 ## 1.24.1 (01/12/2026)
 - **Accesibilidad**: los botones principales, la pestaña elegida, el botón «Decir la frase», el acceso destacado del inicio y los avisos de error tienen ahora un **contraste suficiente** (WCAG AA, al menos 4,5:1). Antes el blanco sobre turquesa se quedaba en 2,5:1.
 - Las zonas táctiles de los desplegables, los selectores y el botón de inicio miden al menos **44 × 44 px**.

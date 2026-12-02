@@ -8,6 +8,7 @@ import { requestRole } from '../main.js';
 import { pictoImage } from '../core/picto.js';
 import { abcTab, abcStats } from './abc.js';
 import { habitsTab, habitsStats } from './habits.js';
+import { share, placeOf, whoAmI, PLACE_LABEL } from '../core/work.js';
 
 const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
 const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
@@ -47,7 +48,7 @@ export function render(root) {
           h('div', { class: 'row' }, g.area ? h('span', { class: 'badge info', text: g.area }) : null, h('span', { class: 'badge ' + (g.status === 'logrado' ? 'ok' : g.status === 'pausado' ? 'warn' : ''), text: g.status }),
             h('span', { class: 'muted', text: g.logs.length + ' registros · índice de logro ' + pct + '%' }))),
           canManage ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: () => editGoal(g) }),
-            h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', onclick: async () => { if (await confirmDialog('Eliminar objetivo', 'Se borrará «' + g.title + '» con todos sus registros.', 'Eliminar', true)) { d.goals = d.goals.filter(x => x !== g); store.save(); draw(); } } })) : null),
+            h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', onclick: async () => { if (await confirmDialog('Eliminar objetivo', 'Se borrará «' + g.title + '» con todos sus registros.', 'Eliminar', true)) { d.goals = d.goals.filter(x => x !== g); store.save(); share('goal-del', { id: g.id }); draw(); } } })) : null),
         g.criteria ? h('p', {}, h('strong', { text: 'Criterio: ' }), g.criteria) : null,
         g.notes ? h('p', { class: 'muted', text: g.notes }) : null,
         h('div', { class: 'row', 'aria-label': 'Últimos registros' }, last.map(l => h('span', { title: fmtDate(l.at) + ' · ' + RESULTS[l.result][0] + (l.note ? ' · ' + l.note : ''), style: { width: '18px', height: '18px', borderRadius: '50%', background: RESULTS[l.result][1], display: 'inline-block' } })),
@@ -56,11 +57,12 @@ export function render(root) {
           const note = h('input', { maxlength: 400, name: 'n', autocomplete: 'off' });
           const r = await modal('Registrar: ' + label, field('Nota (opcional)', note), [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
           if (!r) return;
-          g.logs.push({ at: new Date().toISOString(), result: k, note: note.value.trim(), by: auth.role }); if (g.logs.length > 400) g.logs.shift();
-          store.save(); toast('Registro guardado.'); draw();
+          const log = { id: uid(), at: new Date().toISOString(), result: k, note: note.value.trim(), by: auth.role, place: placeOf(), who: whoAmI() };
+          g.logs.push(log); if (g.logs.length > 400) g.logs.shift();
+          store.save(); share('goal-log', { goal: g.id, log }); toast('Registro guardado.'); draw();
         } }))) : null,
         g.logs.length ? h('details', {}, h('summary', { text: 'Historial (' + g.logs.length + ')' }), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', { text: 'Fecha' }), h('th', { text: 'Resultado' }), h('th', { text: 'Nota' }), h('th', { text: 'Rol' }))),
-          h('tbody', {}, g.logs.slice().reverse().map(l => h('tr', {}, h('td', { text: fmtDate(l.at) }), h('td', { text: RESULTS[l.result][0] }), h('td', { text: l.note }), h('td', { text: l.by })))))) : null));
+          h('tbody', {}, g.logs.slice().reverse().map(l => h('tr', {}, h('td', { text: fmtDate(l.at) }), h('td', { text: RESULTS[l.result][0] }), h('td', { text: l.note }), h('td', { text: (PLACE_LABEL[l.place] ? PLACE_LABEL[l.place] + ' · ' : '') + (l.who || l.by) })))))) : null));
     }
   }
   async function editGoal(g) {
@@ -75,24 +77,26 @@ export function render(root) {
       [{ label: 'Cancelar', value: null }, { label: 'Guardar', submit: true, kind: 'primary', collect: () => 'ok' }]);
     if (!r || !title.value.trim()) return;
     const v = { title: title.value.trim(), area: area.value, criteria: criteria.value.trim(), notes: notes.value.trim(), status: status.value };
-    if (g) Object.assign(g, v); else { if (d.goals.length >= 100) return toast('Máximo de 100 objetivos.'); d.goals.push({ id: uid(), ...v, createdAt: new Date().toISOString(), createdBy: auth.role, logs: [] }); }
-    store.save(); draw();
+    v.updatedAt = new Date().toISOString();
+    if (g) Object.assign(g, v); else { if (d.goals.length >= 100) return toast('Máximo de 100 objetivos.'); d.goals.push(g = { id: uid(), ...v, createdAt: v.updatedAt, createdBy: auth.role, logs: [] }); }
+    store.save(); const { logs, ...def } = g; share('goal', { goal: def }); draw();
   }
   // ---------- Observaciones ----------
   function observaciones() {
     if (auth.can('add-observation')) {
       const text = h('textarea', { maxlength: 2000, rows: 3, 'aria-label': 'Nueva observación', placeholder: 'Qué ha pasado, qué ha funcionado, qué conviene probar…' });
-      const goal = select([['', 'Sin objetivo concreto'], ...d.goals.map(g => [g.id, g.title])], '');
+      const goal = select([['', 'Sin objetivo concreto'], ...d.goals.map(g => [g.id, g.title])], '', { 'aria-label': 'Objetivo relacionado' });
       body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Nueva observación' }), text, h('div', { class: 'row' }, goal,
         h('button', { type: 'button', class: 'btn primary', text: 'Guardar observación', onclick: () => {
           if (!text.value.trim()) return;
-          d.observations.unshift({ id: uid(), at: new Date().toISOString(), text: text.value.trim(), by: auth.role, goal: goal.value });
+          const obs = { id: uid(), at: new Date().toISOString(), text: text.value.trim(), by: auth.role, goal: goal.value, place: placeOf(), who: whoAmI() };
+          d.observations.unshift(obs); share('obs', { obs });
           if (d.observations.length > 500) d.observations.length = 500;
           store.save(); toast('Observación guardada.'); draw(); } }))));
     }
     if (!d.observations.length) { body.append(h('p', { class: 'empty', text: 'Sin observaciones.' })); return; }
     body.append(h('ul', { class: 'list' }, d.observations.map(o => h('li', { class: 'list-item' }, h('div', { class: 'grow' },
-      h('div', { class: 'muted', text: fmtDate(o.at) + ' · ' + (ROLES[o.by]?.label || o.by) + (o.goal ? ' · 🎯 ' + (d.goals.find(g => g.id === o.goal)?.title || '') : '') }), h('p', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' }, text: o.text })),
+      h('div', { class: 'muted', text: fmtDate(o.at) + ' · ' + (PLACE_LABEL[o.place] ? PLACE_LABEL[o.place] + ' · ' : '') + (o.who || ROLES[o.by]?.label || o.by) + (o.goal ? ' · 🎯 ' + (d.goals.find(g => g.id === o.goal)?.title || '') : '') }), h('p', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' }, text: o.text })),
       (auth.can('manage-goals') || o.by === auth.role) ? h('button', { type: 'button', class: 'btn small danger', text: 'Borrar', onclick: async () => { if (await confirmDialog('Borrar observación', '¿Seguro?', 'Borrar', true)) { d.observations = d.observations.filter(x => x !== o); store.save(); draw(); } } }) : null))));
   }
   // ---------- Actividad ----------
@@ -205,7 +209,7 @@ export function render(root) {
     }));
     const preview = h('div', { class: 'card', id: 'report-preview' });
     const build = () => buildReport(Number(period.value), incl);
-    const pdf = () => makePdf([...[...build().node.children].map(el => ({ text: el.textContent.trim(), style: el.tagName === 'P' ? 'p' : el.tagName.toLowerCase() })),
+    const pdf = () => makePdf([...[...build().node.children].map(el => ({ text: el.textContent.trim(), style: el.dataset.style || (el.tagName === 'P' ? 'p' : el.tagName.toLowerCase()) })),
       { text: 'Documento generado localmente. Contiene datos personales: custódialo de forma confidencial.', style: 'small' }], { title: 'Informe ' + store.profile.name, footer: 'PICTOMARU · ' + store.profile.name });
     const refresh = () => { preview.replaceChildren(build().node); };
     period.onchange = refresh; checks.addEventListener('change', refresh);
@@ -240,7 +244,8 @@ export function render(root) {
     const inP = iso => Date.parse(iso) >= since;
     const p = store.profile;
     const lines = [], node = h('div', { class: 'report' });
-    const add = (tag, text) => { node.append(h(tag, { text })); lines.push(tag === 'h1' || tag === 'h2' ? '\n' + text.toUpperCase() : text); };
+    // En pantalla el título del informe es un h2 (la pantalla ya tiene su h1); en el PDF sigue siendo el título principal.
+    const add = (tag, text) => { node.append(tag === 'h1' ? h('h2', { class: 'report-title', 'data-style': 'h1', text }) : h(tag, { text })); lines.push(tag === 'h1' || tag === 'h2' ? '\n' + text.toUpperCase() : text); };
     add('h1', 'Informe de seguimiento · ' + p.name);
     add('p', 'Fecha: ' + new Date().toLocaleString('es-ES') + ' · Periodo: ' + (days ? 'últimos ' + days + ' días' : 'todo el historial') + ' · Generado por: ' + ROLES[auth.role].label + ' · PICTOMARU ' + APP_VERSION);
     if (incl.goals) {

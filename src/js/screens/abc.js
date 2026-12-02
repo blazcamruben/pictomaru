@@ -24,13 +24,13 @@ export function abcTab(body, redraw) {
     const now = new Date(), local = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     const when = h('input', { type: 'datetime-local', value: local, max: local });
     const place = select([['', '—'], ...PLACES.map(p => [p, p])], '');
-    const ant = chips(ANTECEDENTS, []), antText = h('input', { class: 'text', maxlength: 200, placeholder: 'Otro antecedente o detalle' });
-    const beh = h('textarea', { rows: 2, maxlength: 300, placeholder: 'Describe lo que se ve y se oye, sin interpretar. Ej.: «tira el material al suelo y grita».' });
+    const ant = chips(ANTECEDENTS, []), antText = h('input', { class: 'text', maxlength: 200, 'aria-label': 'Otro antecedente o detalle', placeholder: 'Otro antecedente o detalle' });
+    const beh = h('textarea', { rows: 2, maxlength: 300, 'aria-label': 'Conducta observada', placeholder: 'Describe lo que se ve y se oye, sin interpretar. Ej.: «tira el material al suelo y grita».' });
     const intensity = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Intensidad' }, [1, 2, 3, 4, 5].map(n => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === 2), text: String(n),
       onclick: e => { intensity.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', 'false')); e.currentTarget.setAttribute('aria-checked', 'true'); } })));
     const minutes = h('input', { type: 'number', min: 0, max: 600, value: '', inputmode: 'numeric', placeholder: 'min' });
-    const cons = chips(CONSEQUENCES, []), consText = h('input', { class: 'text', maxlength: 200, placeholder: 'Otra consecuencia o detalle' });
-    const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Qué ayudó, qué conviene probar la próxima vez (opcional)' });
+    const cons = chips(CONSEQUENCES, []), consText = h('input', { class: 'text', maxlength: 200, 'aria-label': 'Otra consecuencia o detalle', placeholder: 'Otra consecuencia o detalle' });
+    const note = h('textarea', { rows: 2, maxlength: 500, 'aria-label': 'Nota', placeholder: 'Qué ayudó, qué conviene probar la próxima vez (opcional)' });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Nuevo registro ABC' }),
       h('div', { class: 'grid-2' }, field('Cuándo', when), field('Dónde', place)),
       h('fieldset', { class: 'abc-step' }, h('legend', { text: 'A · Antecedente: qué pasó justo antes' }), ant, antText),
