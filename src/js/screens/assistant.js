@@ -58,10 +58,10 @@ export function render(root) {
     const name = p.name;
     tool('📖', 'Historia social', 'Escribe la situación y se crea una historia en primera persona, con pictogramas.',
       'Ej.: ir al dentista, el simulacro de incendios, cuando cambia la profe', t =>
-        `Escribe una historia social para ${name} sobre: ${t}.\nEntre 5 y 8 frases. Cada frase en una línea, en primera persona y en presente, de 10 palabras como mucho. Cuenta qué va a pasar, qué puedo hacer y cómo me puedo sentir, siempre en positivo. Solo las frases, sin título ni números.`,
+        `Escribe una historia social para ${name} sobre: ${t}.\nEntre 5 y 8 frases. Cada frase en una línea, en primera persona y en presente, de 10 palabras como mucho. Cuenta qué va a pasar, qué puedo hacer y cómo me puedo sentir, siempre en positivo. Solo las frases, sin título ni números.\n\nEjemplo de formato (para «cortarme el pelo»):\nHoy voy a la peluquería.\nMe siento en una silla alta.\nLa peluquera me pone una capa.\nLas tijeras hacen ruido, pero no duelen.\nSi me pongo nervioso, puedo apretar mi pelota.\nAl terminar, me miro en el espejo.\nMe siento contento con mi pelo nuevo.`,
       (text, topic) => [saveBtn('💾 Guardar como historia social', () => saveStory(topic, ai.lines(text())))]);
     tool('🪜', 'Rutina paso a paso', 'Divide una tarea en pasos cortos con pictogramas.', 'Ej.: lavarse los dientes, prepararse para el recreo', t =>
-      `Divide la rutina «${t}» en entre 3 y 8 pasos para ${name}. Cada paso en una línea, con un verbo al principio y de 2 a 5 palabras. Solo los pasos, sin números.`,
+      `Divide la rutina «${t}» en entre 3 y 8 pasos para ${name}. Cada paso en una línea, con un verbo al principio y de 2 a 5 palabras. Solo los pasos, sin números.\n\nEjemplo de formato (para «lavarse las manos»):\nAbrir el grifo\nMojar las manos\nEchar jabón\nFrotar las manos\nAclarar con agua\nSecar con la toalla`,
       (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
     tool('📝', 'Lectura fácil', 'Pega un texto (una circular, un cuento, un enunciado) y se adapta a frases sencillas.', 'Pega aquí el texto', t =>
       `Adapta este texto a lectura fácil para un alumno con dificultades de comprensión: frases de 12 palabras como mucho, una idea por frase, palabras sencillas y sin metáforas. Una frase por línea. Texto:\n"""${t}"""`,

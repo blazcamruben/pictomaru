@@ -1,6 +1,6 @@
 """Prueba de la IA con el modelo REAL (se ejecuta en la integración continua, que tiene internet).
 
-Abre la app en Chrome como profesorado, descarga el modelo «Ligera» (Qwen3 0,6B) desde Hugging Face con el motor
+Abre la app en Chrome como profesorado, descarga el modelo «Normal» (Qwen3 1,7B) desde Hugging Face con el motor
 wllama incluido en la app, genera una historia social y la guarda; después repite SIN conexión para comprobar que el
 modelo queda en la tablet. Imprime el texto generado y los tiempos. Falla si algo no funciona.
 Uso: python3 tests/net/ai_real.py --chrome /ruta/chrome
@@ -38,7 +38,7 @@ async def main():
         await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]')
         await page.wait_for_timeout(800)
         print('Estado:', (await page.locator('section[aria-label="Estado de la IA"]').inner_text())[:200].replace('\n', ' | '))
-        await page.get_by_label('Modelo', exact=True).select_option('ligera')
+        await page.get_by_label('Modelo', exact=True).select_option('normal')
         t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
         try: await page.wait_for_selector('text=✅ Listo', timeout=12 * 60000)
         except Exception:
@@ -55,8 +55,8 @@ async def main():
             print(f'--- Historia generada ({label}, {time.time() - t:.0f} s):\n{out}\n---')
             return S, out
         S, out = await story('con internet')
-        lines = [l for l in out.splitlines() if l.strip()]
-        if len(lines) < 3: sys.exit('FALLO: la historia tiene menos de 3 frases')
+        n = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out)
+        if n < 3: sys.exit(f'FALLO: la historia tiene {n} frases (menos de 3)')
         if '<think>' in out: sys.exit('FALLO: se ve el razonamiento del modelo')
         await S.get_by_role('button', name='💾 Guardar como historia social').click(); await page.wait_for_timeout(800)
         saved = await page.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories.at(-1);return [s.title,s.steps.length,s.steps.filter(x=>x.kw||x.emoji||x.img).length]})")
@@ -72,7 +72,19 @@ async def main():
         print('Peticiones a internet cortadas:', len(hits), [h for h in hits if 'hf.co' in h or 'huggingface' in h][:3])
         bad = [e for e in errs if 'Content Security Policy' in e or 'pageerror' in e]
         if bad: print('\n'.join(bad)); sys.exit('FALLO: errores de seguridad o de JavaScript')
-        if len([l for l in out2.splitlines() if l.strip()]) < 3: sys.exit('FALLO: sin conexión no generó la historia')
+        n2 = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out2)
+        if n2 < 3: sys.exit('FALLO: sin conexión no generó la historia')
+        # Otras herramientas con el modelo real: rutina y objetivo
+        R = page.locator('section[aria-label="Rutina paso a paso"]')
+        await R.locator('textarea').first.fill('ponerse el abrigo'); t = time.time(); await R.get_by_role('button', name='✨ Generar').click()
+        await R.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
+        print(f'--- Rutina ({time.time() - t:.0f} s):\n' + await R.locator('textarea.ai-out').input_value() + '\n---')
+        G = page.locator('section[aria-label="Objetivo de aprendizaje"]')
+        await G.locator('textarea').first.fill('que pida ayuda cuando no puede abrir algo'); t = time.time(); await G.get_by_role('button', name='✨ Generar').click()
+        await G.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
+        gout = await G.locator('textarea.ai-out').input_value()
+        print(f'--- Objetivo ({time.time() - t:.0f} s):\n{gout}\n---')
+        if 'objetivo' not in gout.lower(): sys.exit('FALLO: el objetivo no tiene la línea «Objetivo:»')
         print('OK IA real en la tablet: descarga, generación, guardado y funcionamiento sin conexión')
         await b.close()
 
