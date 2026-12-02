@@ -1248,8 +1248,8 @@ async def main():
 
         async def t_ai_mock():
             mock = """window.__pictomaruAIMock={calls:[],chat:async(m)=>{const u=m[m.length-1].content;window.__pictomaruAIMock.calls.push(u);
-              if(/historia social/.test(u))return '1. Hoy voy al dentista.\\n2. Me siento en una silla grande.\\n- Abro la boca.\\nEl dentista mira mis dientes.\\nDespués me voy a casa contento.';
-              if(/pasos que hace/.test(u))return 'Coger el cepillo\\nPoner pasta\\nCepillar los dientes\\nEnjuagar la boca';
+              if(/Historia social para/.test(u))return '1. Hoy voy al dentista.\\n2. Me siento en una silla grande.\\n- Abro la boca.\\nEl dentista mira mis dientes.\\nDespués me voy a casa contento.';
+              if(/^Pasos para/.test(u))return 'Coger el cepillo\\nPoner pasta\\nCepillar los dientes\\nEnjuagar la boca';
               if(/lectura fácil/.test(u))return 'Mañana vamos al museo.\\nTraed el almuerzo.';
               if(/objetivo de aprendizaje/.test(u))return 'Objetivo: Pide ayuda con el pictograma «ayuda» cuando no puede abrir un envase.\\nCriterio: 4 de 5 ocasiones durante dos semanas.';
               return '<think>pensando</think>Texto de prueba.';}};"""

@@ -24,6 +24,13 @@ srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://localhost:{srv.server_address[1]}/index.html'
 
+# El texto debe hablar del tema pedido y no copiar los ejemplos que se le dan al modelo.
+def check_topic(text, must, banned, what):
+    low = text.lower()
+    if must not in low: sys.exit(f'FALLO: la {what} no habla del tema pedido («{must}»)')
+    copied = [b for b in banned if b.lower() in low]
+    if copied: sys.exit(f'FALLO: la {what} copia el ejemplo ({copied})')
+
 async def wait_ready(page, errs, secs):
     t0 = time.time()
     while time.time() - t0 < secs:
@@ -72,6 +79,7 @@ async def main():
         S, out = await story('con internet')
         n = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out)
         if n < 3: sys.exit(f'FALLO: la historia tiene {n} frases (menos de 3)')
+        check_topic(out, 'dentist', ['peluquer', 'tijeras', 'simulacro', 'alarma'], 'historia')
         if '<think>' in out: sys.exit('FALLO: se ve el razonamiento del modelo')
         await S.get_by_role('button', name='💾 Guardar como historia social').click(); await page.wait_for_timeout(800)
         saved = await page.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories.at(-1);return [s.title,s.steps.length,s.steps.filter(x=>x.kw||x.emoji||x.img).length]})")
@@ -89,11 +97,14 @@ async def main():
         if bad: print('\n'.join(bad)); sys.exit('FALLO: errores de seguridad o de JavaScript')
         n2 = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out2)
         if n2 < 3: sys.exit('FALLO: sin conexión no generó la historia')
+        check_topic(out2, 'dentist', ['peluquer', 'tijeras', 'simulacro', 'alarma', 'Lo primero que ocurre'], 'historia sin conexión')
         # Otras herramientas con el modelo real: rutina y objetivo
         R = page.locator('section[aria-label="Rutina paso a paso"]')
         await R.locator('textarea').first.fill('ponerse el abrigo'); t = time.time(); await R.get_by_role('button', name='✨ Generar').click()
         await R.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
-        print(f'--- Rutina ({time.time() - t:.0f} s):\n' + await R.locator('textarea.ai-out').input_value() + '\n---')
+        rout = await R.locator('textarea.ai-out').input_value()
+        print(f'--- Rutina ({time.time() - t:.0f} s):\n{rout}\n---')
+        check_topic(rout, 'abrigo', ['grifo', 'jabón', 'zapato', 'velcro'], 'rutina')
         G = page.locator('section[aria-label="Objetivo de aprendizaje"]')
         await G.locator('textarea').first.fill('que pida ayuda cuando no puede abrir algo'); t = time.time(); await G.get_by_role('button', name='✨ Generar').click()
         await G.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
