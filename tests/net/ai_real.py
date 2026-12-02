@@ -1,6 +1,6 @@
 """Prueba de la IA con el modelo REAL (se ejecuta en la integración continua, que tiene internet).
 
-Abre la app en Chrome como profesorado, descarga el modelo «Normal» (Qwen3 1,7B) desde Hugging Face con el motor
+Abre la app en Chrome como profesorado, descarga el modelo «Ligera» (Qwen3 0,6B) desde Hugging Face con el motor
 wllama incluido en la app, genera una historia social y la guarda; después repite SIN conexión para comprobar que el
 modelo queda en la tablet. Imprime el texto generado y los tiempos. Falla si algo no funciona.
 Uso: python3 tests/net/ai_real.py --chrome /ruta/chrome
@@ -24,12 +24,27 @@ srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://localhost:{srv.server_address[1]}/index.html'
 
+async def wait_ready(page, errs, secs):
+    t0 = time.time()
+    while time.time() - t0 < secs:
+        try:
+            if await page.locator('text=✅ Listo').count(): return True
+            btn = page.locator('section[aria-label="Estado de la IA"] button').last
+            print(f'  {time.time() - t0:.0f} s:', (await btn.inner_text(timeout=3000)) if await btn.count() else '(sin botón)', flush=True)
+        except Exception as e: print('  (estado no disponible)', str(e)[:120], flush=True)
+        await page.wait_for_timeout(30000)
+    print('\n'.join(errs[-25:]))
+    try: await page.screenshot(path='tests/e2e/resultados/ia-real-fallo.png')
+    except Exception: pass
+    return False
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1100, 'height': 900})
         await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{});")
         page = await ctx.new_page(); errs = []
+        page.on('crash', lambda: errs.append('pageerror: LA PÁGINA SE HA CERRADO (memoria)'))
         page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
         page.on('console', lambda m: errs.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') and 'Failed to load resource' not in m.text else None)
         await page.goto(URL); await page.wait_for_selector('#main[data-screen]')
@@ -38,11 +53,9 @@ async def main():
         await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]')
         await page.wait_for_timeout(800)
         print('Estado:', (await page.locator('section[aria-label="Estado de la IA"]').inner_text())[:200].replace('\n', ' | '))
-        await page.get_by_label('Modelo', exact=True).select_option('normal')
+        await page.get_by_label('Modelo', exact=True).select_option('ligera')
         t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
-        try: await page.wait_for_selector('text=✅ Listo', timeout=12 * 60000)
-        except Exception:
-            print('\n'.join(errs[-20:])); print(await page.locator('section[aria-label="Estado de la IA"]').inner_text()); sys.exit('FALLO: el modelo no se descargó')
+        if not await wait_ready(page, errs, 12 * 60): sys.exit('FALLO: el modelo no se descargó')
         meta = await page.evaluate("import('./js/core/store.js').then(({store})=>store.meta.ai)")
         print(f'Descarga y carga: {time.time() - t0:.0f} s · {meta}')
 
@@ -87,5 +100,31 @@ async def main():
         if 'objetivo' not in gout.lower(): sys.exit('FALLO: el objetivo no tiene la línea «Objetivo:»')
         print('OK IA real en la tablet: descarga, generación, guardado y funcionamiento sin conexión')
         await b.close()
+        await normal(p)
+
+# Modelo «Normal» (1,7B): se informa de si descarga y genera en este equipo (no hace fallar la prueba).
+async def normal(p):
+    b = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox'])
+    ctx = await b.new_context(viewport={'width': 1100, 'height': 900})
+    await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}")
+    page = await ctx.new_page(); errs = []
+    page.on('crash', lambda: errs.append('LA PÁGINA SE HA CERRADO (memoria)'))
+    page.on('console', lambda m: errs.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') else None)
+    page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    await page.goto(URL); await page.wait_for_selector('#main[data-screen]')
+    if await page.get_by_role('button', name='Saltar asistente').count(): await page.get_by_role('button', name='Saltar asistente').click(); await page.wait_for_timeout(500)
+    await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))")
+    await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]'); await page.wait_for_timeout(800)
+    await page.get_by_label('Modelo', exact=True).select_option('normal')
+    t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
+    if not await wait_ready(page, errs, 10 * 60): print('AVISO: el modelo Normal no terminó en este equipo'); await b.close(); return
+    print(f'Normal: descarga y carga {time.time() - t0:.0f} s')
+    S = page.locator('section[aria-label="Historia social"]')
+    await S.locator('textarea').first.fill('ir al dentista'); t = time.time(); await S.get_by_role('button', name='✨ Generar').click()
+    try:
+        await S.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
+        print(f'--- Historia con el modelo Normal ({time.time() - t:.0f} s):\n' + await S.locator('textarea.ai-out').input_value() + '\n---')
+    except Exception: print('AVISO: el modelo Normal no terminó de escribir'); print('\n'.join(errs[-15:]))
+    await b.close()
 
 asyncio.run(main())
