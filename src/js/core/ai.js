@@ -90,11 +90,15 @@ export async function ensureLoaded(onProgress) {
   })().finally(() => { loading = null; });
   return loading;
 }
-export async function unload() { if (engine) { await engine.exit().catch(() => {}); engine = null; loadedUrl = ''; } }
+export async function unload() { if (engine) { const e = engine; engine = null; loadedUrl = ''; await Promise.race([e.exit().catch(() => {}), new Promise(r => setTimeout(r, 10000))]); } }
 export async function setLowMemory(on) { await unload(); await saveMeta({ low: !!on }); }
 export async function removeModel() {
-  await unload();
-  if (!mock()) { try { const w = await newEngine(); await w.modelManager.clear(); await w.exit?.().catch(() => {}); } catch { /* nada */ } }
+  const withTimeout = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+  // Primero se cierra el modelo en uso (tiene abierto el archivo) y después se borra con un motor nuevo.
+  if (engine) { const e = engine; engine = null; loadedUrl = ''; await withTimeout(e.exit(), 10000); }
+  if (!mock()) {
+    try { const w = await newEngine(); await withTimeout(w.modelManager.clear(), 20000); await withTimeout(w.exit?.(), 5000); } catch { /* nada */ }
+  }
   delete store.meta.ai; await store.saveMeta();
 }
 function friendly(e) {

@@ -96,6 +96,7 @@ async def main():
         await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Historia social"]', timeout=20000)
         _, out2 = await story('SIN conexión')
         print('Peticiones a internet cortadas:', len(hits), [h for h in hits if 'hf.co' in h or 'huggingface' in h][:3])
+        await ctx.unroute_all()   # vuelve internet para lo siguiente (ARASAAC para pictogramas que faltan)
         bad = [e for e in errs if 'Content Security Policy' in e or 'pageerror' in e]
         if bad: print('\n'.join(bad)); sys.exit('FALLO: errores de seguridad o de JavaScript')
         n2 = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out2)
@@ -136,15 +137,27 @@ async def main():
                 await page.wait_for_timeout(1000)
                 if await page.get_by_role('button', name='🤖 Pensando…').count() == 0: break
             after = await page.locator('.t2p-cell.none').count()
+<<<<<<< HEAD
             print(f'Búsqueda por significado ({time.time() - t:.0f} s): palabras sin pictograma {before} → {after}')
+=======
+            print(f'Búsqueda por significado ({time.time() - t:.0f} s): palabras sin pictograma {before} → {after} · aviso: {" | ".join(await page.locator(".toast").all_inner_texts())} · IA: {await page.evaluate("window.__pmLastMeaning")}')
+>>>>>>> origin/main
         else: print('Búsqueda por significado: todas las palabras ya tenían pictograma', before)
         print('OK IA real en la tablet: descarga, generación, guardado y funcionamiento sin conexión')
         # Modelo de más calidad (4B): se cambia y se genera una historia. Informa, no hace fallar la prueba.
         try:
             await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]'); await page.wait_for_timeout(800)
             page.once('dialog', lambda d: None)
+<<<<<<< HEAD
             await page.get_by_role('button', name='🔁 Cambiar de modelo').click(); await page.locator('dialog').get_by_role('button', name='Cambiar').click(); await page.wait_for_timeout(1500)
             await page.get_by_label('Modelo', exact=True).select_option('calidad')
+=======
+            await page.get_by_role('button', name='🔁 Cambiar de modelo').click(); await page.locator('dialog').get_by_role('button', name='Cambiar', exact=True).click()
+            try: await page.get_by_label('Modelo de IA').wait_for(timeout=60000)
+            except Exception:
+                print('Estado tras cambiar:', (await page.locator('section[aria-label="Estado de la IA"]').inner_text())[-300:], '· dialogos:', await page.locator('dialog').count(), '· meta:', await page.evaluate("import('./js/core/store.js').then(({store})=>store.meta.ai)")); raise
+            await page.get_by_label('Modelo de IA').select_option('calidad')
+>>>>>>> origin/main
             t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
             if await wait_ready(page, errs, 8 * 60):
                 print(f'Más calidad (4B): descarga y carga {time.time() - t0:.0f} s')
