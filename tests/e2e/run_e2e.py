@@ -62,6 +62,13 @@ async def unlock_family_no_pin(page):
     btn = page.get_by_role('button', name='Entrar como familia')
     if await btn.count(): await btn.click(); await page.wait_for_timeout(200)
 
+async def close_qr(page):
+    # Al crear un vínculo se enseña el QR para unir otras tablets: se cierra para seguir.
+    try:
+        await page.wait_for_selector('canvas.qr-big', timeout=5000)
+        await page.locator('dialog').get_by_role('button', name='Cerrar').click(); await page.wait_for_timeout(200)
+    except Exception: pass
+
 async def shot(page, name):
     await page.screenshot(path=os.path.join(args.out, name + '.png'))
 
@@ -1949,7 +1956,7 @@ async def main():
             # Tablet de casa: crea el vínculo
             await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
             await A.get_by_label('Nombre de esta tablet').fill('Mamá')
-            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('.link-mini')
+            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(A); await A.wait_for_selector('.link-mini')
             await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.get_by_role('button', name='👁️ Ver').click(); code = await A.locator('.link-code').inner_text()
             # Tablet del cole: se une con el código
             await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
@@ -2004,7 +2011,7 @@ async def main():
                 await go(P, 'link'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
                 await P.get_by_label('Nombre de esta tablet').fill(name)
                 if code: await P.get_by_label('Código del vínculo').fill(code); await P.get_by_role('button', name='🔗 Unirme').click()
-                else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click()
+                else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(P)
                 await P.wait_for_selector('.link-mini'); return P
             async def sync(P): await P.get_by_role('button', name='🔄 Sincronizar ahora').click(); await P.wait_for_timeout(900)
             A = await tablet('Mamá')
@@ -2061,7 +2068,7 @@ async def main():
                 await P.locator('dialog').get_by_role('button', name='Guardar').click(); await P.wait_for_timeout(400)
             # Casa crea el vínculo (familia); el cole se une con PIN de profesorado
             await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
-            await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await A.wait_for_selector('.link-mini')
+            await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(A); await A.wait_for_selector('.link-mini')
             code = await A.evaluate(STORE % "return store.data.link.code")
             await B.evaluate("(async()=>{const {auth}=await import('./js/core/auth.js'); await auth.setPin('profesor','2468'); await auth.unlock('profesor','2468');})()")
             await go(B, 'link'); await B.wait_for_timeout(300)

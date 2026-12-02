@@ -35,7 +35,7 @@ jobs:
         run: npm run android:prepare
       - name: Pruebas de extremo a extremo (Chrome)
         run: |
-          pip install --quiet playwright opencv-python-headless
+          pip install --quiet playwright opencv-python-headless pillow
           python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
       - name: IA del profesorado con el modelo real (Qwen3 1,7B, en Chrome)
         run: python3 tests/net/ai_real.py --chrome "$(which google-chrome || which chromium)"
