@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.29.0 (02/12/2026)
+- **🎙️ Dictado por voz en la tablet**: botón «Dictar» junto a los campos de texto de los adultos (cuaderno, observaciones, parte del día, mensajes, registro ABC y asistente IA). Funciona sin internet y la voz no sale de la tablet. Usa Whisper (MIT) con Transformers.js (Apache 2.0); el reconocimiento se descarga una vez (unos 250 MB). La versión ligera no lo trae: ahí se usa el micrófono del teclado.
+- El aviso del modo de memoria del Asistente IA ahora dice a qué se refiere.
+
 ## 1.28.0 (02/12/2026)
 - **🧩 Tableros creados por la IA**: escribes un tema («excursión al zoo») y el asistente propone el vocabulario y crea una categoría nueva del tablero con sus pictogramas. Los que no hay en la tablet se buscan en ARASAAC.
 - **🤖 Búsqueda de pictogramas por significado** en Texto a pictogramas: para las palabras sin pictograma, la IA propone una equivalente («automóvil» → coche).

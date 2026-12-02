@@ -1,4 +1,5 @@
 import { h, pageHeader, toast, confirmDialog, modal, field, select, fmtDate, uid } from '../core/ui.js';
+import { withMic } from '../core/dictation.js';
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { saveFile, isNative } from '../core/native.js';
@@ -86,7 +87,7 @@ export function render(root) {
     if (auth.can('add-observation')) {
       const text = h('textarea', { maxlength: 2000, rows: 3, 'aria-label': 'Nueva observación', placeholder: 'Qué ha pasado, qué ha funcionado, qué conviene probar…' });
       const goal = select([['', 'Sin objetivo concreto'], ...d.goals.map(g => [g.id, g.title])], '', { 'aria-label': 'Objetivo relacionado' });
-      body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Nueva observación' }), text, h('div', { class: 'row' }, goal,
+      body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Nueva observación' }), withMic(text), h('div', { class: 'row' }, goal,
         h('button', { type: 'button', class: 'btn primary', text: 'Guardar observación', onclick: () => {
           if (!text.value.trim()) return;
           const obs = { id: uid(), at: new Date().toISOString(), text: text.value.trim(), by: auth.role, goal: goal.value, place: placeOf(), who: whoAmI() };

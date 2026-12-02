@@ -91,7 +91,8 @@ async def step(name, coro):
 
 async def main():
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox'])
+        # Micrófono simulado (tono de prueba) y permiso concedido sin preguntar, para las pruebas de grabación y dictado.
+        browser = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
         ctx, page = await new_page(browser)
         CURRENT['page'] = page
 
@@ -1313,6 +1314,27 @@ async def main():
                   and board['n'] == 'Excursión al zoo' and len(board['items']) == 4 and board['pics'] >= 2 and screen_b == 'communicate' and before >= 1 and after < before)
             return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
         await step('Asistente IA del profesorado (IA simulada): historia social, rutina, objetivo, lectura fácil y mensaje', t_ai_mock())
+
+        async def t_dictation():
+            cd, P = await new_page(browser, init_script="window.__pictomaruDictationMock={calls:0,transcribe:async(s)=>{window.__pictomaruDictationMock.calls++;window.__pictomaruDictationMock.n=s.length;return 'hoy ha comido muy bien';}};")
+            CURRENT['page'] = P
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await P.wait_for_timeout(300)
+            await go(P, 'panel'); await P.get_by_role('tab', name='📝 Observaciones').click(); await P.wait_for_timeout(300)
+            ta = P.get_by_label('Nueva observación'); await ta.fill('Nota:')
+            mic = P.get_by_role('button', name='Dictar por voz').first
+            await mic.click(); await P.wait_for_timeout(1500)
+            pressed = await mic.get_attribute('aria-pressed')
+            await mic.click(); await P.wait_for_timeout(800)
+            val = await ta.input_value()
+            n = await P.evaluate("window.__pictomaruDictationMock.n || 0")
+            # también en el cuaderno y en los mensajes del parte
+            await go(P, 'link'); await P.get_by_role('tab', name='📋 Parte del día').click(); await P.wait_for_timeout(300)
+            mics = await P.get_by_role('button', name='Dictar por voz').count()
+            await shot(P, '95-dictado')
+            await cd.close(); CURRENT['page'] = page
+            ok = pressed == 'true' and val == 'Nota: hoy ha comido muy bien' and n >= 16000 and mics >= 2
+            return ok, f'grabando={pressed}; texto="{val}"; muestras a 16 kHz={n}; botones de dictado en el parte={mics}'
+        await step('Dictado por voz (reconocimiento simulado, micrófono de prueba): observación, parte del día', t_dictation())
 
         STORE = "import('./js/core/store.js').then(({store})=>{%s})"
         async def t_countdown():

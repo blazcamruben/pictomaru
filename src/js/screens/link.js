@@ -1,5 +1,6 @@
 // Apartado «Vínculo casa-cole»: une las tablets de un alumno (familia y profesorado) para que se sincronicen solas
 // el cuaderno, la agenda, los mensajes y los materiales. Todo va cifrado con el código del vínculo.
+import { withMic } from '../core/dictation.js';
 import { h, pageHeader, toast, confirmDialog, field, select, fmtDate } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
@@ -103,7 +104,7 @@ export function render(root) {
       } catch (e) { toast(e.message, 'error'); }
     };
     setTimeout(() => { list.scrollTop = list.scrollHeight; }, 0);
-    return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, quick, ta,
+    return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, quick, withMic(ta),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: 'Enviar', onclick: send })),
       h('p', { class: 'muted', text: 'Para avisos del día a día. En una urgencia, llama por teléfono.' }));
   }

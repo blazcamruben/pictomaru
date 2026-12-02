@@ -1,0 +1,13 @@
+name: Dictado por voz (Transformers.js)
+description: Descarga (o recupera de la caché) Transformers.js en src/vendor/transformers
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: src/vendor/transformers
+        key: transformers-${{ hashFiles('scripts/fetch-transformers.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/fetch-transformers.sh

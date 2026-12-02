@@ -35,6 +35,14 @@ En **Texto a pictogramas**, con el modelo descargado, **🤖 Buscar por signific
 
 ⚠️ Es un modelo pequeño: escribe en buen castellano, pero a veces se le escapa alguna frase rara. **Revisa y corrige siempre el texto** antes de usarlo con el alumno; se puede editar antes de guardarlo. Desde «Borrar el modelo» se libera el espacio.
 
+## 🎙️ Dictado por voz
+
+Junto a los campos de texto de los adultos (cuaderno, observaciones, parte del día, mensajes, registro ABC y asistente IA) hay un botón **🎙️ Dictar**: púlsalo, habla y pulsa **⏹️ Terminar**; el texto se añade al campo y se puede corregir.
+
+- Funciona **dentro de la tablet**, sin internet, y la voz no sale de ella. Usa Whisper (licencia MIT).
+- La primera vez se descarga el reconocimiento de voz (unos 250 MB, mejor con wifi).
+- La versión ligera de la app no lo trae: ahí se puede dictar con el micrófono del teclado de la tablet.
+
 ## 🧭 Visita guiada y buscador (adultos)
 
 La primera vez que se entra como familia o profesional en una tablet aparece una **visita guiada** de 7 pasos que resalta cada parte (modo familia, buscador, Comunicar, Seguimiento, Panel de clase, Ajustes y perfiles). Se puede saltar y repetir desde Ajustes → Acerca de.

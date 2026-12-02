@@ -545,3 +545,7 @@ textarea { width: 100%; }
 /* Asistente IA */
 .ai-out { font: inherit; line-height: 1.5; }
 .ai-tool progress, section[aria-label="Estado de la IA"] progress { width: 100%; height: 14px; }
+/* Dictado por voz */
+.with-mic { display: grid; gap: 6px; }
+.mic-row { justify-content: flex-end; }
+.mic-btn.rec { background: var(--red-strong); border-color: var(--red-strong); color: #fff; box-shadow: 0 0 0 calc(var(--lv, 0) * 10px) color-mix(in srgb, var(--red) 35%, transparent); }

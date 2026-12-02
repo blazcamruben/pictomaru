@@ -1,6 +1,7 @@
 // Asistente IA del profesorado: crea historias sociales y rutinas a partir de una frase, adapta textos a lectura
 // fácil, redacta objetivos, mensajes a la familia y el resumen de la semana, y propone actividades. Todo lo calcula
 // la propia tablet (ver core/ai.js). Lo generado se revisa y se edita antes de guardarlo.
+import { withMic } from '../core/dictation.js';
 import { h, toast, pageHeader, select, field, uid, confirmDialog } from '../core/ui.js';
 import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
@@ -31,7 +32,7 @@ export function render(root) {
     if (mem && mem < 4) status.append(h('p', { class: 'lock-banner', text: '⚠️ Esta tablet tiene unos ' + mem + ' GB de memoria y la IA necesita 4 GB. Puede que no funcione o que la app tenga que volver a abrirse. Cierra las demás apps antes de usarla.' }));
     if (ai.modelReady()) {
       const m = ai.modelInfo();
-      const low = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: ai.lowMemoryMode(), onchange: async e => { await ai.setLowMemory(e.target.checked); toast(e.target.checked ? 'Modo de poca memoria activado.' : 'Modo normal.'); } }), h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Modo de poca memoria (textos algo más cortos; úsalo si la app se cierra)' }));
+      const low = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: ai.lowMemoryMode(), onchange: async e => { await ai.setLowMemory(e.target.checked); toast(e.target.checked ? 'Asistente IA: modo de poca memoria activado.' : 'Asistente IA: vuelve a usar la memoria normal.'); } }), h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Modo de poca memoria (textos algo más cortos; úsalo si la app se cierra)' }));
       low.querySelector('input').checked = ai.lowMemoryMode();
       status.append(low);
       status.append(h('div', { class: 'row' }, h('span', { class: 'grow', text: '✅ Listo: ' + (ai.MODELS[m.key]?.label || 'modelo descargado') }),
@@ -80,6 +81,7 @@ export function render(root) {
     tool('🧩', 'Tablero nuevo', 'Escribe un tema y la IA propone el vocabulario; se crea una categoría nueva en el tablero con sus pictogramas.', 'Ej.: excursión al zoo, la piscina, el cumpleaños de Lucía', t =>
       ({ text: `Vocabulario para: ${t}`, temp: 0.3, max: 160,
         pre: 'Propones vocabulario para un tablero de comunicación con pictogramas: entre 10 y 16 palabras o expresiones muy cortas (1 a 3 palabras), una por línea, sin números. Mezcla personas, cosas, acciones (verbos en infinitivo) y alguna expresión útil como «quiero» o «no me gusta». Solo palabras del tema pedido, sin repetir ninguna.',
+        avoid: ['carro', 'fruta', 'leche', 'pan', 'cajera', 'pagar', 'bolsa', 'coger', 'estantería', 'cola', 'dinero'],
         shots: [['Vocabulario para: ir al supermercado', 'carro\nfruta\nleche\npan\ncajera\npagar\nbolsa\ncoger\nestantería\ncola\ndinero\nquiero\nno me gusta\nayuda']] }),
       (text, topic) => [saveBtn('💾 Crear el tablero', e => saveBoard(topic, ai.lines(text()), e))]);
     tool('📝', 'Lectura fácil', 'Pega un texto (una circular, un cuento, un enunciado) y se adapta a frases sencillas.', 'Pega aquí el texto', t =>
@@ -121,7 +123,10 @@ export function render(root) {
         const pr = prompt(t), q = typeof pr === 'string' ? { text: pr } : pr;
         const msgs = [{ role: 'system', content: SYSTEM + (q.pre ? '\n' + q.pre : '') }, ...(q.shots || []).flatMap(([u, a]) => [{ role: 'user', content: u }, { role: 'assistant', content: a }]), { role: 'user', content: q.text }];
         const res = await ai.chat(msgs, { signal: ctrl.signal, temperature: q.temp ?? 0.6, maxTokens: q.max ?? 600, onText: x => { out.value = x; } });
-        out.value = res; info.textContent = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s. Revísalo y corrígelo si hace falta.';
+        let final = res;
+        // Palabras del ejemplo que el modelo copia sin venir a cuento: se quitan (salvo si el tema las menciona).
+        if (q.avoid) { const topic = t.toLowerCase(); final = ai.lines(res).filter(l => !q.avoid.includes(l.toLowerCase().trim()) || topic.includes(l.toLowerCase().trim())).filter((l, i, a) => a.indexOf(l) === i).join('\n'); }
+        out.value = final; info.textContent = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s. Revísalo y corrígelo si hace falta.';
         acts.replaceChildren(...actions(() => out.value, t).filter(Boolean)); acts.hidden = false;
       } catch (e) {
         if (e?.name === 'AbortError') { info.textContent = 'Parado.'; acts.replaceChildren(...actions(() => out.value, t).filter(Boolean)); acts.hidden = !out.value; }
@@ -129,7 +134,7 @@ export function render(root) {
       } finally { busy = false; ctrl = null; gen.textContent = '✨ Generar'; }
     } });
     const sug = suggestions.length && input ? h('div', { class: 'row', role: 'group', 'aria-label': 'Objetivos activos' }, suggestions.slice(0, 6).map(s => h('button', { type: 'button', class: 'btn small', text: s, onclick: () => { input.value = s; } }))) : '';
-    tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input || '', sug, h('div', { class: 'row' }, gen), info, out, acts));
+    tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input ? withMic(input) : '', sug, h('div', { class: 'row' }, gen), info, out, acts));
   }
 
   const saveBtn = (label, fn) => h('button', { type: 'button', class: 'btn primary', text: label, onclick: fn });
