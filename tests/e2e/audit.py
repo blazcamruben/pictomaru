@@ -32,7 +32,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://localhost:{srv.server_address[1]}/index.html'
 STORE = "import('./js/core/store.js').then(({store})=>{%s})"
 
-ROUTES = ['home', 'communicate', 'agenda', 'routines', 'routines/play/r-manos', 'link', 'textpicto', 'calm', 'tales', 'lists/', 'passport', 'countdown', 'timer',
+ROUTES = ['spaces', 'home', 'communicate', 'agenda', 'routines', 'routines/play/r-manos', 'link', 'textpicto', 'calm', 'tales', 'lists/', 'passport', 'countdown', 'timer',
           'games', 'games/memory', 'games/match', 'games/sequence', 'games/categories', 'games/emotions', 'games/reading', 'games/name', 'games/syll',
           'emotions', 'stories', 'stories/read/st-medico', 'practice', 'practice/pan', 'help', 'choices', 'motivation', 'panel', 'diary',
           'assembly/aula-auditoria', 'transfer', 'print', 'stats/todos', 'class', 'profiles', 'settings']

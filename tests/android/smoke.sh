@@ -36,6 +36,8 @@ T=""; for n in 1 2 3 4 5 6; do
   dismiss_anr; T=$(ui); echo "$T" | grep -q "Juegos" && break
   # Si sigue en el asistente (el toque no llegó), se reintenta saltarlo; si no, botón atrás lleva al inicio.
   if echo "$T" | grep -q "Saltar asistente"; then tap_text "Saltar asistente" || adb shell input keyevent KEYCODE_BACK; fi
+  # Tras el asistente se elige quién usa la app: se entra en el espacio del alumno (sin PIN).
+  if echo "$T" | grep -q "Quién va a usar"; then log "OK: pregunta quién usa la app (espacios)"; tap_text "Entra sin PIN"; fi
   sleep 8
 done   # el árbol de accesibilidad del WebView tarda en poblarse
 log "== Textos en inicio: ${T:0:600}"

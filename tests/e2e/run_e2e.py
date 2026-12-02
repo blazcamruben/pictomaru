@@ -48,6 +48,9 @@ async def new_page(browser, viewport=(1100, 820), init_script=None, skip_welcome
     await page.wait_for_timeout(300)
     if skip_welcome and await page.get_by_role('button', name='Saltar asistente').count():
         await page.get_by_role('button', name='Saltar asistente').click()
+        # Tras el asistente se pregunta quién usa la app: las pruebas empiezan en el espacio del alumno.
+        await page.wait_for_selector('.spaces', timeout=10000)
+        await page.locator('.space-card.space-alumno').click()
         await page.wait_for_selector('.tiles, .sentence-bar', timeout=10000)
     return ctx, page
 
@@ -807,7 +810,7 @@ async def main():
             await page.evaluate("navigator.serviceWorker.ready")
             await page.reload(); await page.wait_for_timeout(800)
             await ctx.set_offline(True)
-            await page.reload(); await page.wait_for_selector('.tiles, .sentence-bar', timeout=8000)
+            await page.reload(); await page.wait_for_selector('.tiles, .sentence-bar, .spaces', timeout=8000)
             await go(page, 'games'); ok = await page.locator('.tile').count()
             await ctx.set_offline(False)
             return ok >= 3, 'la app web recarga y navega sin conexión'
@@ -853,8 +856,9 @@ async def main():
             await p4.get_by_label('PIN de familia').fill('1357'); await p4.get_by_label('Repite el PIN').fill('1357')
             await p4.get_by_role('button', name='Siguiente ▶').click(); await p4.wait_for_timeout(800)
             await p4.locator('label.switch', has_text='🧩 Juegos').click()
-            await p4.get_by_role('button', name='✓ Empezar').click(); await p4.wait_for_timeout(500)
+            await p4.get_by_role('button', name='✓ Empezar').click(); await p4.wait_for_selector('.spaces'); await p4.wait_for_timeout(300)
             chip = await p4.locator('#profile-chip').inner_text()
+            await p4.get_by_role('button', name='Lucía', exact=False).first.click(); await p4.wait_for_timeout(400)   # espacio del alumno
             games = await p4.locator('a.tile[href="#/games"]').count()
             cols = await p4.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--cols').trim()")
             pins = await p4.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const t=q.result.transaction('kv').objectStore('kv').get('meta');t.onsuccess=()=>r(!!t.result.pins.familia&&t.result.onboarded)}})")
@@ -862,7 +866,7 @@ async def main():
             after = await p4.evaluate("document.querySelector('main').dataset.screen")
             await shot(p4, '12-inicio-tras-asistente')
             await c4.close(); CURRENT['page'] = page
-            return first == 'welcome' and 'Lucía' in chip and games == 0 and cols == '3' and pins and after == 'home' and 'Lucía' in (spoken or ''), f'1ª pantalla={first}, perfil={chip.strip()}, juegos ocultos={games == 0}, columnas={cols}, PIN y asistente guardados={pins}, tras recargar={after}'
+            return first == 'welcome' and 'Lucía' in chip and games == 0 and cols == '3' and pins and after == 'spaces' and 'Lucía' in (spoken or ''), f'1ª pantalla={first}, perfil={chip.strip()}, juegos ocultos={games == 0}, columnas={cols}, PIN y asistente guardados={pins}, tras recargar={after}'
         await step('Asistente de primer uso: perfil, voz, PIN y secciones', t_welcome())
 
         async def t_legacy():
@@ -1179,15 +1183,68 @@ async def main():
 
         async def t_i18n():
             await page.evaluate("import('./js/core/store.js').then(({store})=>{store.settings.lang='en'; store.save();})")
+            await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())")   # espacio del alumno
             await go(page, 'agenda'); await go(page, 'home'); await page.wait_for_timeout(200)
             tile = await page.locator('.tiles a.tile').first.inner_text()
+            await go(page, 'panel'); await page.wait_for_selector('dialog'); await page.wait_for_timeout(200)   # espacio de adulto
+            if await page.locator('dialog input.pin-input').count(): await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click()
+            else: await unlock_family_no_pin(page)
+            await page.wait_for_timeout(500); await go(page, 'home'); await page.wait_for_timeout(200)
             adult = await page.locator('.tiles a[href="#/settings"]').inner_text()
             await go(page, 'communicate'); title = await page.locator('#screen-title').inner_text()
             speak = await page.get_by_role('button', name='Say the sentence').inner_text()
             await page.evaluate("import('./js/core/store.js').then(({store})=>{store.settings.lang='es'; store.save();})")
-            await go(page, 'home'); back = await page.locator('.tiles a.tile').first.inner_text()
+            await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())")
+            await go(page, 'agenda'); await go(page, 'home'); back = await page.locator('.tiles a.tile').first.inner_text()
             return 'Talk' in tile and title == 'Talk' and 'Speak' in speak and 'Ajustes' in adult and 'Comunicar' in back, f'inglés: {tile!r}, título={title!r}, botón={speak!r}, adultos={adult!r}; vuelta al castellano={back!r}'
         await step('Idioma: la parte del niño cambia de idioma y la de adultos sigue en castellano', t_i18n())
+
+        async def t_spaces():
+            cs, P = await new_page(browser); CURRENT['page'] = P
+            await P.reload(); await P.wait_for_selector('#main[data-screen]'); await P.wait_for_timeout(500)
+            first = await P.evaluate("document.querySelector('main').dataset.screen")
+            # Alumno: sin PIN y solo lo suyo
+            await P.locator('.space-card.space-alumno').click(); await P.wait_for_timeout(400)
+            kid_adult_tiles = await P.locator('a.tile[href="#/settings"], a.tile[href="#/panel"], a.tile[href="#/class"]').count()
+            kid_tiles = await P.locator('a.tile').count()
+            await go(P, 'settings'); await P.wait_for_timeout(400)
+            kid_blocked = await P.locator('dialog').count() == 1
+            await P.locator('dialog').get_by_role('button', name='Cancelar').click(); await P.wait_for_timeout(300)
+            # Familia: crea su PIN al entrar
+            await P.locator('#role-btn').click(); await P.wait_for_selector('.spaces')
+            await P.locator('.space-card.space-familia').click(); await P.wait_for_selector('dialog input[name=p1]')
+            await P.locator('dialog input[name=p1]').fill('1111'); await P.locator('dialog input[name=p2]').fill('1111')
+            await P.locator('dialog').get_by_role('button', name='Crear PIN y entrar').click(); await P.wait_for_timeout(600)
+            fam_title = await P.locator('main h1').inner_text(); fam_hero = await P.locator('a.tile.hero').inner_text()
+            await P.evaluate("import('./js/core/sync.js').then(m=>m.setDeviceName('Mamá'))")
+            # Profesorado: su propio PIN; el de la familia no sirve
+            await P.locator('#role-btn').click(); await P.wait_for_selector('.spaces')
+            await P.locator('.space-card.space-profesor').click(); await P.wait_for_selector('dialog input[name=p1]')
+            await P.locator('dialog input[name=p1]').fill('2222'); await P.locator('dialog input[name=p2]').fill('2222')
+            await P.locator('dialog').get_by_role('button', name='Crear PIN y entrar').click(); await P.wait_for_timeout(600)
+            prof_title = await P.locator('main h1').inner_text(); prof_hero = await P.locator('a.tile.hero').inner_text()
+            await P.evaluate("import('./js/core/sync.js').then(m=>m.setDeviceName('Tutora'))")
+            prof_name = await P.evaluate("import('./js/core/sync.js').then(m=>m.deviceName())")
+            await shot(P, '92-espacio-profesorado')
+            await P.locator('#role-btn').click(); await P.wait_for_selector('.spaces')
+            await shot(P, '93-quien-usa')
+            await P.locator('.space-card.space-familia').click(); await P.wait_for_selector('dialog input.pin-input')
+            await P.locator('dialog input.pin-input').fill('2222'); await P.locator('dialog button[type=submit]').click(); await P.wait_for_timeout(500)
+            wrong = await P.locator('dialog .error').inner_text()
+            await P.locator('dialog input.pin-input').fill('1111'); await P.locator('dialog button[type=submit]').click(); await P.wait_for_timeout(600)
+            fam_name = await P.evaluate("import('./js/core/sync.js').then(m=>m.deviceName())")
+            # Pasar la tablet al alumno
+            await P.get_by_role('button', name='🧒 Pasar al espacio', exact=False).click(); await P.wait_for_timeout(500)
+            back_kid = await P.evaluate("[document.querySelector('main').dataset.screen, document.querySelector('#role-btn').textContent]")
+            # Tablet solo del alumno: abre directamente su espacio
+            await P.evaluate("import('./js/core/spaces.js').then(m=>m.setStartSpace('alumno'))")
+            await P.evaluate("location.hash=''"); await P.reload(); await P.wait_for_selector('#main[data-screen]'); await P.wait_for_timeout(500)
+            direct = await P.evaluate("document.querySelector('main').dataset.screen")
+            await cs.close(); CURRENT['page'] = page
+            ok = (first == 'spaces' and kid_adult_tiles == 0 and kid_tiles >= 10 and kid_blocked and 'familia' in fam_title and 'Casa y cole' in fam_hero and 'profesorado' in prof_title
+                  and 'Panel de clase' in prof_hero and wrong == 'PIN incorrecto.' and prof_name == 'Tutora' and fam_name == 'Mamá' and back_kid[0] == 'home' and 'Alumno' in back_kid[1] and direct == 'home')
+            return ok, f'al abrir={first}; alumno: accesos de adulto={kid_adult_tiles}, ajustes pide PIN={kid_blocked}; familia="{fam_title}" ({fam_hero.splitlines()[1] if fam_hero else ""}); profesorado="{prof_title}" ({prof_hero.splitlines()[1] if prof_hero else ""}); PIN del profe en familia="{wrong}"; nombre en el vínculo familia/profe={fam_name}/{prof_name}; pasar al alumno={back_kid}; tablet solo del alumno abre={direct}'
+        await step('Espacios: alumno sin PIN, familia y profesorado cada uno con su PIN y su inicio', t_spaces())
 
         STORE = "import('./js/core/store.js').then(({store})=>{%s})"
         async def t_countdown():

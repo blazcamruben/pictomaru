@@ -14,7 +14,7 @@ export function render(root) {
   const finish = async () => {
     store.meta.onboarded = true; delete store.meta.firstRun; await store.saveMeta();
     toast('Todo listo. Puedes cambiar cualquier ajuste más adelante.');
-    go(store.settings.home);
+    go('spaces');   // ya configurada: cada uno entra en su espacio
   };
   const nav = (canNext = true, nextLabel = 'Siguiente ▶', onNext) => h('div', { class: 'row', style: { justifyContent: 'space-between', marginTop: '10px' } },
     step > 0 ? h('button', { type: 'button', class: 'btn', text: '◀ Atrás', onclick: () => { step--; draw(); } }) : h('span'),

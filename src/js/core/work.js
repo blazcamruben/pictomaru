@@ -4,7 +4,7 @@ import { auth, ROLES } from './auth.js';
 
 export const placeOf = (role = auth.role) => role === 'familia' ? 'casa' : role === 'profesional' ? 'terapia' : 'cole';
 export const PLACE_LABEL = { casa: '🏡 Casa', cole: '🏫 Cole', terapia: '🩺 Terapia' };
-export const whoAmI = () => String(store.meta?.sync?.name || ROLES[auth.role]?.label || '').slice(0, 40);
+export const whoAmI = () => String(store.meta?.sync?.names?.[auth.role === 'familia' ? 'familia' : auth.role === 'usuario' ? 'alumno' : 'profesor'] || store.meta?.sync?.name || ROLES[auth.role]?.label || '').slice(0, 40);
 
 // Envía un cambio a las tablets vinculadas (si el perfil tiene vínculo). Nunca rompe el guardado local:
 // si no se puede enviar, avisa y lo deja como está.

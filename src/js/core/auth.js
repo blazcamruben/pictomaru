@@ -60,9 +60,9 @@ export const auth = {
     return { ok: true };
   },
   // Primer uso sin ningún PIN: se entra como familia para poder configurarlo.
-  enterWithoutPin() {
-    if (this.anyPin()) return false;
-    session = { role: 'familia', since: Date.now(), last: Date.now() };
+  enterWithoutPin(role = 'familia') {
+    if (this.anyPin() || !PERMS[role] || role === 'usuario') return false;
+    session = { role, since: Date.now(), last: Date.now() };
     document.dispatchEvent(new Event('pictomaru:role'));
     return true;
   }

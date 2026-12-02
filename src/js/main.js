@@ -1,5 +1,6 @@
 import { store, APP_VERSION } from './core/store.js';
 import { auth, ROLES } from './core/auth.js';
+import { SPACES, spaceOf, startSpace } from './core/spaces.js';
 import { t, setLang } from './core/i18n.js';
 import { startTour, tourDone } from './core/guide.js';
 import { h, $, toast, modal } from './core/ui.js';
@@ -34,6 +35,7 @@ const SCREENS = {
   choices: { title: 'Elegir', load: () => import('./screens/choices.js') },
   motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
   welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
+  spaces: { title: '¿Quién usa PICTOMARU?', load: () => import('./screens/spaces.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
   diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },
   transfer: { title: 'Pasar a otra tablet', perm: 'edit-content', load: () => import('./screens/transfer.js') },
@@ -72,8 +74,9 @@ function renderShell() {
   chip.replaceChildren(h('span', { class: 'avatar', 'aria-hidden': 'true', text: p.avatar }), h('span', { class: 'chip-name', text: p.name }));
   chip.setAttribute('aria-label', 'Perfil activo: ' + p.name + '. Cambiar de perfil');
   const rb = $('#role-btn');
-  rb.textContent = role === 'usuario' ? '🔒' : ROLES[role].icon + ' ' + ROLES[role].label;
-  rb.setAttribute('aria-label', role === 'usuario' ? 'Entrar en modo familia o profesional' : 'Modo ' + ROLES[role].label + ' activo. Pulsa para salir');
+  const sp = SPACES[spaceOf(role)];
+  rb.textContent = (role === 'profesional' ? ROLES.profesional.icon : sp.icon) + ' ' + (role === 'profesional' ? ROLES.profesional.label : sp.label) + ' ⇄';
+  rb.setAttribute('aria-label', 'Espacio: ' + (role === 'profesional' ? ROLES.profesional.label : sp.label) + '. Pulsa para cambiar de espacio');
   rb.classList.toggle('active', role !== 'usuario');
   const locked = isLocked();
   document.documentElement.classList.toggle('locked', locked);
@@ -83,7 +86,7 @@ function renderShell() {
 }
 // Modo bloqueado: la persona usuaria solo puede usar Comunicar y Pedir ayuda; un adulto sale con PIN.
 const isLocked = () => !!store.settings?.locked && auth.role === 'usuario';
-const LOCKED_ALLOWED = ['communicate', 'help'];
+const LOCKED_ALLOWED = ['communicate', 'help', 'spaces'];
 
 async function route() {
   const token = ++renderToken;
@@ -104,7 +107,7 @@ async function route() {
   if (token !== renderToken) return;
   main.replaceChildren();
   main.dataset.screen = name;
-  $('#back-btn').hidden = name === 'home' || name === 'welcome' || (isLocked() && name === 'communicate');
+  $('#back-btn').hidden = name === 'home' || name === 'welcome' || name === 'spaces' || (isLocked() && name === 'communicate');
   setLang(store.settings?.lang);
   $('#screen-title').textContent = t(def.title);
   document.title = t(def.title) + ' · PICTOMARU';
@@ -128,10 +131,10 @@ function installShortcuts() {
 
 // Pide entrar como familia/profesional cuando una acción lo requiere.
 let pendingRole = null;   // solo puede haber un diálogo de PIN abierto
-export async function requestRole(perm) {
+export async function requestRole(perm, only = null) {
   if (perm && auth.can(perm)) return true;
   pendingRole?.(false);
-  if (!auth.anyPin()) {
+  if (!auth.anyPin() && !only) {
     const ok = await modal('Modo familia o profesional', h('div', {},
       h('p', { text: 'Esta sección es para familias y profesionales. Todavía no has configurado ningún PIN.' }),
       h('p', { class: 'muted', text: 'Puedes entrar ahora y crear un PIN en Ajustes → Roles y PIN para que la persona usuaria no modifique la configuración por error.' })),
@@ -139,7 +142,8 @@ export async function requestRole(perm) {
     if (ok) { auth.enterWithoutPin(); renderShell(); }
     return ok && (!perm || auth.can(perm));
   }
-  const roles = Object.keys(ROLES).filter(r => r !== 'usuario' && auth.hasPin(r));
+  const roles = (only || Object.keys(ROLES)).filter(r => r !== 'usuario' && auth.hasPin(r));
+  if (!roles.length) return false;
   let role = roles[0];
   const err = h('p', { class: 'error', role: 'alert' });
   const input = h('input', { type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 8, autocomplete: 'off', 'aria-label': 'PIN', name: 'pin', class: 'pin-input' });
@@ -149,7 +153,8 @@ export async function requestRole(perm) {
     return b; })) : h('p', { text: 'Rol: ' + ROLES[role].icon + ' ' + ROLES[role].label });
   return new Promise(resolve => {
     const dlg = h('dialog', { class: 'modal', 'aria-labelledby': 'pin-title' });
-    const form = h('form', {}, h('h2', { id: 'pin-title', text: 'Introduce el PIN' }), roleSel, input, err,
+    const title = only ? 'PIN del espacio ' + (role === 'familia' ? 'de la familia' : 'del profesorado') : 'Introduce el PIN';
+    const form = h('form', {}, h('h2', { id: 'pin-title', text: title }), roleSel, input, err,
       h('div', { class: 'modal-actions' }, h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => done(false) }), h('button', { type: 'submit', class: 'btn primary', text: 'Entrar' })));
     form.onsubmit = async e => {
       e.preventDefault();
@@ -204,6 +209,7 @@ async function unlockScreen(meta) {
   });
 }
 
+const openedAt = (location.hash.replace(/^#\/?/, '').split('/')[0] || '');   // pantalla con la que se abrió la app
 async function boot() {
   try {
     const rawMeta = await db.get('meta');
@@ -223,19 +229,20 @@ async function boot() {
   $('#back-btn').onclick = () => (history.length > 1 ? history.back() : go('home'));
   $('#home-btn').onclick = () => go('home');
   $('#profile-chip').onclick = profileSwitcher;
+  // Cambiar de espacio: se sale del espacio de adulto (habrá que volver a poner el PIN) y se elige quién la usa.
   $('#role-btn').onclick = async () => {
-    if (auth.role !== 'usuario') {
-      auth.lock(); toast('Modo usuario');
-      const { name, params } = parseHash(), def = SCREENS[name];
-      if (!(def.perm || def.sub?.[params[0]])) route();
-    }
-    else if (await requestRole()) { toast('Modo ' + ROLES[auth.role].label); route(); }
+    if (isLocked()) { if (await requestRole()) { toast('Espacio: ' + ROLES[auth.role].label); go('home'); } return; }
+    if (auth.role !== 'usuario') auth.lock();
+    if (isLocked()) { toast('Modo bloqueado'); go('communicate'); return; }   // tablet bloqueada: vuelve a comunicar
+    go('spaces');
   };
+  let lastRole = auth.role;
   document.addEventListener('pictomaru:role', () => {
     renderShell();
+    queueMicrotask(() => { lastRole = auth.role; });
     // Si se sale del modo familia/profesional (manual o por inactividad) en una pantalla protegida, volver al inicio.
     const { name, params } = parseHash(), def = SCREENS[name], perm = def.perm || def.sub?.[params[0]];
-    if (perm && !auth.can(perm) && !pendingRole) go('home');
+    if (perm && !auth.can(perm) && !pendingRole) go(auth.role === 'usuario' && lastRole !== 'usuario' ? 'spaces' : 'home');
     else if (isLocked() && !LOCKED_ALLOWED.includes(name)) go('communicate');
     else if (name === 'home' || name === '') route();   // el buscador de acciones solo se ve en modo familia/profesional
     // Primera vez como familia o profesional en esta tablet: visita guiada.
@@ -294,6 +301,8 @@ async function boot() {
   if (isNative() && hasPlugin('App')) plugin('App').addListener('resume', () => autoCheck(offerUpdate, { minGapMs: 3600e3 }).catch(() => {}));
   if (isNative()) syncReminders(true);
   if (store.meta.firstRun && !store.meta.onboarded) go('welcome');
+  // Al abrir la app se elige quién la usa (salvo que la tablet sea solo del alumno o se abra desde un acceso directo).
+  else if (startSpace() === 'ask' && ['', 'home'].includes(openedAt) && !isLocked()) go('spaces');
   if (store.meta.migratedCount) { toast('Se han recuperado los datos de la versión anterior (' + store.meta.migratedCount + ' perfil/es).'); delete store.meta.migratedCount; store.saveMeta(); }
   if (!isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
   document.documentElement.classList.add('ready');

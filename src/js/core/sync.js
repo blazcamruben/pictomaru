@@ -3,6 +3,7 @@
 // opcionalmente, un proyecto propio de Supabase. El servidor solo ve mensajes cifrados (AES-GCM 256) en un «canal»;
 // el código del vínculo (que solo conocen las tablets vinculadas) da a la vez el canal y la clave. Sin el código no se
 // puede leer nada, ni siquiera desde el servidor.
+import { spaceOf } from './spaces.js';
 import { mergeWork, markRemoved, workStateOf, applyWorkState } from './merge.js';
 import { store } from './store.js';
 import { SYNC_URL, SYNC_KEY } from './sync-config.js';
@@ -108,7 +109,8 @@ export function deviceId() {
   if (!store.meta.deviceId) { store.meta.deviceId = 'd' + toB64(crypto.getRandomValues(new Uint8Array(9))).replace(/[^A-Za-z0-9]/g, ''); store.saveMeta(); }
   return store.meta.deviceId;
 }
-export const deviceName = () => String(store.meta?.sync?.name || '').slice(0, 40);
+// Nombre con el que firma esta tablet. Cada espacio (familia, profesorado) tiene el suyo, por si se comparte la tablet.
+export const deviceName = () => String(store.meta?.sync?.names?.[spaceOf()] || store.meta?.sync?.name || '').slice(0, 40);
 
 // Envía un evento del perfil (si está vinculado). Si no hay conexión, queda en la cola y se reintenta.
 export async function emit(profileId, type, data, quiet = false) {
@@ -263,12 +265,17 @@ async function sendState(profileId) {
   await emit(profileId, 'state', st, true).catch(() => {});
 }
 
+export async function setDeviceName(name) {
+  const n = String(name || '').slice(0, 40), cur = store.meta.sync || {};
+  store.meta.sync = { ...cur, name: cur.name || n, names: { ...(cur.names || {}), [spaceOf()]: n } }; await store.saveMeta();
+}
+
 // Crea o se une a un vínculo para el perfil y se presenta a las demás tablets.
 export async function joinLink(profileId, code, { name, role }) {
   const c = normCode(code);
   if (!c) throw new Error('El código no es válido. Debe tener la forma PM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.');
   await store.updateProfileData(profileId, d => { d.link = { code: c, joinedAt: new Date().toISOString(), last: 0, seen: [], removed: [], stateAt: '', members: [], msgs: [], outbox: [], pending: [], unread: 0, syncedAt: '', error: '' }; });
-  store.meta.sync = { ...(store.meta.sync || {}), name: String(name || '').slice(0, 40) }; await store.saveMeta();
+  await setDeviceName(name);
   await emit(profileId, 'hello', { name, role });
   return c;
 }
