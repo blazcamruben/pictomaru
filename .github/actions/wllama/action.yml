@@ -1,0 +1,13 @@
+name: IA en la tablet (wllama)
+description: Descarga (o recupera de la caché) el motor wllama en src/vendor/wllama
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: src/vendor/wllama
+        key: wllama-4.0.0-${{ hashFiles('scripts/fetch-wllama.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/fetch-wllama.sh

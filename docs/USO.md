@@ -19,6 +19,19 @@ Arriba a la derecha:
 
 Si la tablet es solo del alumno, en Ajustes → Roles y PIN → **Espacios** se puede elegir que se abra directamente su espacio, sin preguntar.
 
+## 🤖 Asistente IA (espacio del profesorado)
+
+En el inicio del profesorado, **Asistente IA** prepara borradores para trabajar con el alumno:
+- **Historia social** a partir de una situación («ir al dentista»). Se guarda con pictogramas.
+- **Rutina paso a paso** a partir de una tarea. Se guarda con pictogramas.
+- **Lectura fácil**: adapta una circular o un texto y lo enseña con pictogramas.
+- **Objetivo de aprendizaje** con su criterio, que se crea en Seguimiento.
+- **Ideas de actividades** para clase y casa, **mensaje para la familia** y **resumen de la semana** (estos dos se pueden enviar por Casa y cole).
+
+**Todo funciona dentro de la tablet**, sin internet y sin que salga ningún dato. La primera vez hay que descargar el modelo (Qwen3 1,7B, licencia Apache 2.0, unos 1,3 GB; mejor con wifi). Necesita unos 1,5 GB libres y una tablet con 4 GB de memoria o más. Cada texto tarda entre medio minuto y un minuto y medio, según la tablet.
+
+⚠️ Es un modelo pequeño: escribe en buen castellano, pero a veces se le escapa alguna frase rara. **Revisa y corrige siempre el texto** antes de usarlo con el alumno; se puede editar antes de guardarlo. Desde «Borrar el modelo» se libera el espacio.
+
 ## 🧭 Visita guiada y buscador (adultos)
 
 La primera vez que se entra como familia o profesional en una tablet aparece una **visita guiada** de 7 pasos que resalta cada parte (modo familia, buscador, Comunicar, Seguimiento, Panel de clase, Ajustes y perfiles). Se puede saltar y repetir desde Ajustes → Acerca de.

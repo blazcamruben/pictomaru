@@ -132,6 +132,7 @@ function teacherHome(root, p) {
   banners(root); nextUp(root);
   root.append(h('div', { class: 'tiles' },
     tileEs('class', '🏫', 'Panel de clase', 'Tus aulas y alumnos', 'var(--green)', 'hero'),
+    tileEs('assistant', '🤖', 'Asistente IA', 'Historias, rutinas, lectura fácil y objetivos', 'var(--purple)'),
     tileEs('link', '🔗', 'Casa y cole' + (store.data.link?.unread ? ' (' + store.data.link.unread + ')' : ''), linkSub(), 'var(--blue)'),
     tileEs('panel', '📈', 'Seguimiento', 'Objetivos, registros e informes', 'var(--brand)'),
     tileEs('diary', '📒', 'Cuaderno', 'Nota del día para casa', 'var(--green)'),

@@ -12,7 +12,7 @@ permissions:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,12 +29,15 @@ jobs:
           python3 tests/qr/compare.py
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
+      - uses: ./.github/actions/wllama
       - name: Preparar www (con pictogramas ARASAAC)
         run: npm run android:prepare
       - name: Pruebas de extremo a extremo (Chrome)
         run: |
           pip install --quiet playwright opencv-python-headless
           python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
+      - name: IA del profesorado con el modelo real (Qwen3 1,7B, en Chrome)
+        run: python3 tests/net/ai_real.py --chrome "$(which google-chrome || which chromium)"
       - name: Auditoría de accesibilidad y rendimiento
         run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
       - name: Guardar resultados de pruebas
@@ -59,6 +62,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
+      - uses: ./.github/actions/wllama
       - name: Preparar proyecto Android
         env:
           PICTOMARU_DEBUG_BUILD: '1'

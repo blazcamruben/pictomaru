@@ -135,7 +135,7 @@ export function normGoal(g) {
 }
 export function normStory(s) {
   return { id: id(s?.id, gen), title: str(s?.title, 100) || 'Historia', emoji: emoji(s?.emoji) || '📖', shared: shared(s?.shared),
-    steps: arr(s?.steps, LIMITS.steps).map(x => ({ text: str(typeof x === 'string' ? x : x?.text, 300), emoji: emoji(x?.emoji), img: ref(x?.img), audio: ref(x?.audio) })).filter(x => x.text) };
+    steps: arr(s?.steps, LIMITS.steps).map(x => ({ text: str(typeof x === 'string' ? x : x?.text, 300), emoji: emoji(x?.emoji), kw: str(x?.kw, 60), img: ref(x?.img), audio: ref(x?.audio) })).filter(x => x.text) };
 }
 export function normProfileData(p = {}) {
   p = p && typeof p === 'object' ? p : {};

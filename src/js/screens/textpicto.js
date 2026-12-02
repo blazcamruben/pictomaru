@@ -9,6 +9,8 @@ import { buildDict, textToPictos } from '../core/text2picto.js';
 import { saveFile } from '../core/native.js';
 
 let lastText = '';
+// Otra pantalla (p. ej. el asistente IA) puede dejar preparado el texto que se mostrará al abrir esta.
+export function setText(t) { lastText = String(t || '').slice(0, 400); }
 const EXAMPLES = ['Ponte los zapatos, nos vamos al parque', 'Primero comer y después jugar', '¿Quieres agua o zumo?', 'Lávate las manos'];
 
 // Celda de una palabra: pictograma (si lo hay) y la palabra debajo. Al tocarla se oye.
