@@ -423,11 +423,11 @@ html.projector .step-text { font-size: 2.4rem; }
 
 /* Mapa de uso del vocabulario: un tono (verde azulado), de claro a oscuro; «sin usar» en blanco con borde discontinuo */
 .usage-map { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; }
-.usage-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; border: 2px solid transparent; color: #0b1f1e; }
+.usage-cell { min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; border: 2px solid transparent; color: #0b1f1e; }
 .usage-cell .pimg-wrap { width: 54px; height: 54px; display: block; }
 .usage-cell .pimg { width: 100%; height: 100%; display: grid; place-items: center; }
 .usage-cell .pemoji { font-size: 2.2rem; }
-.usage-label { font-size: .85rem; font-weight: 700; text-align: center; line-height: 1.1; }
+.usage-label { font-size: .85rem; font-weight: 700; text-align: center; line-height: 1.1; max-width: 100%; overflow-wrap: anywhere; }
 .usage-n { position: absolute; top: 3px; right: 6px; font-size: .8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .u0, .usage-swatch.u0 { background: #fff; border: 2px dashed #9aa5a4; }
 .u1, .usage-swatch.u1 { background: #dff3f1; }
