@@ -80,8 +80,8 @@ export function render(root) {
       (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
     tool('🧩', 'Tablero nuevo', 'Escribe un tema y la IA propone el vocabulario; se crea una categoría nueva en el tablero con sus pictogramas.', 'Ej.: excursión al zoo, la piscina, el cumpleaños de Lucía', t =>
       ({ text: `Vocabulario para: ${t}`, temp: 0.3, max: 160,
-        pre: 'Propones vocabulario para un tablero de comunicación con pictogramas: entre 10 y 16 palabras o expresiones muy cortas (1 a 3 palabras), una por línea, sin números. Mezcla personas, cosas, acciones (verbos en infinitivo) y alguna expresión útil como «quiero» o «no me gusta». Solo palabras del tema pedido.',
-        shots: [['Vocabulario para: la playa', 'arena\nmar\ntoalla\ncubo\npala\nbañarse\ncrema\nsombrilla\nhelado\nconcha\nnadar\ncalor\nquiero\nno me gusta']] }),
+        pre: 'Propones vocabulario para un tablero de comunicación con pictogramas: entre 10 y 16 palabras o expresiones muy cortas (1 a 3 palabras), una por línea, sin números. Mezcla personas, cosas, acciones (verbos en infinitivo) y alguna expresión útil como «quiero» o «no me gusta». Solo palabras del tema pedido, sin repetir ninguna.',
+        shots: [['Vocabulario para: ir al supermercado', 'carro\nfruta\nleche\npan\ncajera\npagar\nbolsa\ncoger\nestantería\ncola\ndinero\nquiero\nno me gusta\nayuda']] }),
       (text, topic) => [saveBtn('💾 Crear el tablero', e => saveBoard(topic, ai.lines(text()), e))]);
     tool('📝', 'Lectura fácil', 'Pega un texto (una circular, un cuento, un enunciado) y se adapta a frases sencillas.', 'Pega aquí el texto', t =>
       `Adapta este texto a lectura fácil para un alumno con dificultades de comprensión: frases de 12 palabras como mucho, una idea por frase, palabras sencillas y sin metáforas. Una frase por línea. Texto:\n"""${t}"""`,

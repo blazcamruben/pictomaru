@@ -122,7 +122,7 @@ async def main():
         print(f'--- Vocabulario del tablero ({time.time() - t:.0f} s):\n{bout}\n---')
         nb = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", bout)
         if nb < 6: sys.exit(f'FALLO: el tablero solo tiene {nb} palabras')
-        copied = [w for w in ('arena', 'toalla', 'sombrilla', 'concha', 'cubo') if w in bout.lower()]
+        copied = [w for w in ('carro', 'cajera', 'estantería', 'leche', 'pagar') if w in bout.lower()]
         if copied: sys.exit(f'FALLO: el tablero copia el ejemplo ({copied})')
         await B.get_by_role('button', name='💾 Crear el tablero').click(); await page.wait_for_timeout(1500)
         print('Tablero creado:', await page.evaluate("import('./js/core/store.js').then(({store})=>{const c=store.data.board.at(-1);return [c.name, c.items.length, c.items.filter(i=>i.emoji||i.kw||i.img).length]})"))
