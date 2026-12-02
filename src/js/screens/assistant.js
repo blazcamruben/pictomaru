@@ -57,16 +57,16 @@ export function render(root) {
     const name = p.name;
     tool('📖', 'Historia social', 'Escribe la situación y se crea una historia en primera persona, con pictogramas.',
       'Ej.: ir al dentista, el simulacro de incendios, cuando cambia la profe', t =>
-        `Escribe una historia social para ${name} sobre: ${t}.\nEntre 5 y 8 frases. Cada frase en una línea, en primera persona y en presente, de 10 palabras como mucho. Cuenta qué va a pasar, qué puedo hacer y cómo me puedo sentir, siempre en positivo. Solo las frases, sin título ni números.`,
+        ({ text: `Escribe una historia social para ${name} sobre: ${t}.\nExactamente 6 frases, una por línea, en primera persona y en presente, de 10 palabras como mucho, sin inventar cosas raras:\n1. Dónde voy a estar y qué va a pasar.\n2. Lo primero que ocurre.\n3. Lo siguiente que ocurre.\n4. Algo que puedo notar (un ruido, una espera, una sensación).\n5. Qué puedo hacer si me pongo nervioso.\n6. Cómo termina y cómo me sentiré.\nSolo las 6 frases, sin números ni título.`, temp: 0.4, max: 260 }),
       (text, topic) => [saveBtn('💾 Guardar como historia social', () => saveStory(topic, ai.lines(text())))]);
     tool('🪜', 'Rutina paso a paso', 'Divide una tarea en pasos cortos con pictogramas.', 'Ej.: lavarse los dientes, prepararse para el recreo', t =>
-      `Divide la rutina «${t}» en entre 3 y 8 pasos para ${name}. Cada paso en una línea, con un verbo al principio y de 2 a 5 palabras. Solo los pasos, sin números.`,
+      ({ text: `Escribe en orden los pasos que hace un niño para: ${t}.\nEntre 3 y 7 pasos. Cada paso en una línea, empieza por un verbo en infinitivo y tiene de 2 a 5 palabras. Solo los pasos de esta tarea, sin números.\n\nASÍ ES EL FORMATO (es otra tarea distinta, no la copies): para «lavarse las manos» serían «Abrir el grifo», «Mojar las manos», «Echar jabón», «Frotar las manos», «Aclarar con agua», «Secar las manos».`, temp: 0.3, max: 160 }),
       (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
     tool('📝', 'Lectura fácil', 'Pega un texto (una circular, un cuento, un enunciado) y se adapta a frases sencillas.', 'Pega aquí el texto', t =>
       `Adapta este texto a lectura fácil para un alumno con dificultades de comprensión: frases de 12 palabras como mucho, una idea por frase, palabras sencillas y sin metáforas. Una frase por línea. Texto:\n"""${t}"""`,
       text => [h('button', { type: 'button', class: 'btn', text: '🧩 Verlo con pictogramas', onclick: () => { setText(ai.lines(text()).join(' ')); location.hash = '#/textpicto'; } }), copyBtn(text)], 6, 2000);
     tool('🎯', 'Objetivo de aprendizaje', 'Describe qué quieres trabajar y se redacta un objetivo observable con su criterio.', 'Ej.: que pida ayuda cuando no puede abrir algo', t =>
-      `Redacta un objetivo de aprendizaje observable y medible para ${name} sobre: ${t}.\nResponde con exactamente dos líneas:\nObjetivo: (una frase con verbo de acción)\nCriterio: (cómo saber que se ha conseguido, con números; por ejemplo 4 de 5 ocasiones en dos semanas)`,
+      ({ text: `Redacta un objetivo de aprendizaje observable y medible para ${name} sobre: ${t}.\nResponde con exactamente dos líneas:\nObjetivo: (una frase con verbo de acción)\nCriterio: (cómo saber que se ha conseguido, con números; por ejemplo 4 de 5 ocasiones en dos semanas)`, temp: 0.3, max: 160 }),
       text => auth.can('manage-goals') ? [saveBtn('💾 Crear el objetivo', () => saveGoal(text()))] : [copyBtn(text)]);
     tool('💡', 'Ideas de actividades', 'Propuestas para trabajar un objetivo en clase y en casa.', 'Ej.: pedir con «quiero» + objeto', t =>
       `Propón 4 actividades breves y concretas para trabajar con ${name} este objetivo: ${t}. Dos para clase y dos para casa, usando pictogramas cuando ayude. Una actividad por línea, empezando por «Clase:» o «Casa:».`,
@@ -98,7 +98,8 @@ export function render(root) {
         await ai.ensureLoaded(f => (info.textContent = 'Cargando la IA… ' + Math.round(f * 100) + ' %'));
         info.textContent = 'Escribiendo…';
         const t0 = Date.now();
-        const res = await ai.chat([{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt(t) }], { signal: ctrl.signal, onText: x => { out.value = x; } });
+        const pr = prompt(t), q = typeof pr === 'string' ? { text: pr } : pr;
+        const res = await ai.chat([{ role: 'system', content: SYSTEM }, { role: 'user', content: q.text }], { signal: ctrl.signal, temperature: q.temp ?? 0.6, maxTokens: q.max ?? 600, onText: x => { out.value = x; } });
         out.value = res; info.textContent = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s. Revísalo y corrígelo si hace falta.';
         acts.replaceChildren(...actions(() => out.value, t).filter(Boolean)); acts.hidden = false;
       } catch (e) {

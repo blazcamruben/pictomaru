@@ -92,4 +92,6 @@ export async function chat(messages, { maxTokens = 600, temperature = 0.6, onTex
 // Qwen3 puede escribir su razonamiento entre <think>…</think>: no se muestra.
 export const clean = t => String(t || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/\*\*|__|^#+\s*/gm, '').replace(/[ \t]+$/gm, '').trim();
 // Respuesta en forma de lista: una línea por elemento, sin viñetas ni números.
-export const lines = t => clean(t).split(/\n+/).flatMap(l => l.split(/(?<=[.!?])(?<!\b(?:Sr|Sra|Srta|Dr|Dra|D|Dña)\.)\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/)).map(l => l.replace(/^\s*(?:[-*•·]|\d+[.)-]|paso\s*\d+[:.)-]?)\s*/i, '').replace(/^["«]|["»]$/g, '').trim()).filter(l => l && l.length < 220);
+export const lines = t => trimCut(clean(t)).split(/\n+/).flatMap(l => l.split(/(?<=[.!?])(?<!\b(?:Sr|Sra|Srta|Dr|Dra|D|Dña)\.)\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/)).map(l => l.replace(/^\s*(?:[-*•·]|\d+[.)-]|paso\s*\d+[:.)-]?)\s*/i, '').replace(/^["«]|["»]$/g, '').trim()).filter(l => l && l.length < 220);
+// Si el modelo se quedó sin espacio a mitad de frase, se quita ese trozo final.
+const trimCut = t => (/[.!?»"')]\s*$/.test(t) || !/[.!?]/.test(t) ? t : t.slice(0, Math.max(t.lastIndexOf('.'), t.lastIndexOf('!'), t.lastIndexOf('?')) + 1));
