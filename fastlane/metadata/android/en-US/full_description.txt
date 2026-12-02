@@ -1,0 +1,3 @@
+PICTOMARU is a free and open-source augmentative and alternative communication (AAC) app with ARASAAC pictograms. Its interface is in Spanish. It includes a communication board with speech, visual schedule, step-by-step routines, emotions, games and social stories for the child, and separate PIN-protected spaces for families and teachers: an end-to-end encrypted home–school link, goal tracking and an on-device AI assistant. No ads, no trackers, no accounts.
+
+Pictograms: Sergio Palao, ARASAAC (https://arasaac.org), CC BY-NC-SA, Government of Aragón (Spain).

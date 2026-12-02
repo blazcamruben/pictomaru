@@ -1,0 +1,34 @@
+# Probar «Casa y cole» con dos tablets (10 minutos)
+
+Hacen falta dos tablets (o una tablet y un móvil) con PICTOMARU 1.28 o posterior y conexión a internet. Una hará de **casa** y otra de **cole**. Marca cada paso.
+
+## 1. Vincular (2 min)
+- [ ] **Tablet de casa**: entra en el espacio 🏡 Familia → **Casa y cole** → pestaña **Vincular** → nombre «Mamá» → **Crear un vínculo nuevo**.
+- [ ] Pestaña **⚙️ Vínculo** → **Enviar el código** (por WhatsApp o correo) a la otra tablet.
+- [ ] **Tablet del cole**: crea un perfil con el mismo nombre del alumno, entra en 🧑‍🏫 Profesorado → **Casa y cole** → nombre «Tutora» → pega el código → **Unirme**.
+- [ ] En las dos sale «✅ Vinculado con 1 tablet».
+
+## 2. Mensajes y «visto» (2 min)
+- [ ] **Cole**: pestaña Mensajes → toca el mensaje rápido «Necesitamos ropa de cambio 👕» → **Enviar**.
+- [ ] **Casa**: pulsa **🔄 Sincronizar ahora** → aparece el mensaje → abre la pestaña Mensajes.
+- [ ] **Cole**: sincroniza → bajo su mensaje pone «✓✓ Visto por Mamá».
+
+## 3. Tarea para casa (2 min)
+- [ ] **Cole**: pestaña **🏠 Tareas** → «Mandar una tarea» → Actividad: «Juego: Memoria» → **Mandar**.
+- [ ] **Casa**: sincroniza → aparece la tarea → **▶ Hacerla ahora** abre el juego → vuelve → **Marcar como hecha** con un comentario.
+- [ ] **Cole**: sincroniza → la tarea sale en «Hechas» con el comentario.
+
+## 4. Parte del día, objetivo y foto (3 min)
+- [ ] **Cole**: **📋 Parte del día** → comida «Todo», ánimo 😄, «Qué hay que traer: ropa de cambio» → **Guardar y enviar**.
+- [ ] **Cole**: **🎯 Objetivos** (si no hay, crea uno en Seguimiento) → **✅ Conseguido**.
+- [ ] **Cole**: **📷 Fotos** → haz una foto → **Enviar foto**.
+- [ ] **Casa**: sincroniza → ves el parte (también en el inicio de la familia), el registro «🏫 Cole» en el objetivo y la foto.
+- [ ] **Casa**: en el objetivo pulsa **🤝 Con apoyo** → el cole lo ve como «🏡 Casa».
+
+## 5. Resumen (1 min)
+- [ ] **Cole**: **📊 Resumen** → aparecen la tarea hecha, el parte y el objetivo con casa y cole → **📄 Guardar en PDF**.
+
+## Si algo falla
+- Anota en qué paso, qué tablet y qué mensaje sale (o haz una captura).
+- Comprueba que las dos tienen internet y vuelve a pulsar **🔄 Sincronizar ahora** en las dos.
+- Si una tablet pasó más de 12 horas sin internet, los mensajes del chat de ese tiempo se pierden, pero el cuaderno, la agenda, las tareas, los partes y los objetivos se recuperan solos.

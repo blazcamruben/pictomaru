@@ -12,7 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 ap = argparse.ArgumentParser(); ap.add_argument('--chrome', default='/usr/bin/google-chrome'); args = ap.parse_args()
 
 # 1) Los archivos de los dos modelos existen en Hugging Face
-for repo in ('ggml-org/Qwen3-1.7B-GGUF',):
+for repo in ('ggml-org/Qwen3-1.7B-GGUF', 'Qwen/Qwen3-4B-GGUF'):
     files = json.load(urllib.request.urlopen(f'https://huggingface.co/api/models/{repo}/tree/main', timeout=30))
     ggufs = [(f['path'], round(f.get('size', 0) / 1e6)) for f in files if f['path'].endswith('.gguf')]
     print(repo, '→', ggufs)
@@ -96,6 +96,7 @@ async def main():
         await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Historia social"]', timeout=20000)
         _, out2 = await story('SIN conexión')
         print('Peticiones a internet cortadas:', len(hits), [h for h in hits if 'hf.co' in h or 'huggingface' in h][:3])
+        await ctx.unroute_all()   # vuelve internet para lo siguiente (ARASAAC para pictogramas que faltan)
         bad = [e for e in errs if 'Content Security Policy' in e or 'pageerror' in e]
         if bad: print('\n'.join(bad)); sys.exit('FALLO: errores de seguridad o de JavaScript')
         n2 = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", out2)
@@ -114,7 +115,49 @@ async def main():
         gout = await G.locator('textarea.ai-out').input_value()
         print(f'--- Objetivo ({time.time() - t:.0f} s):\n{gout}\n---')
         if 'objetivo' not in gout.lower(): sys.exit('FALLO: el objetivo no tiene la línea «Objetivo:»')
+        # Tablero nuevo
+        B = page.locator('section[aria-label="Tablero nuevo"]')
+        await B.locator('textarea').first.fill('excursión al zoo'); t = time.time(); await B.get_by_role('button', name='✨ Generar').click()
+        await B.locator('p.muted', has_text='Listo en').wait_for(timeout=8 * 60000)
+        bout = await B.locator('textarea.ai-out').input_value()
+        print(f'--- Vocabulario del tablero ({time.time() - t:.0f} s):\n{bout}\n---')
+        nb = await page.evaluate("t => import('./js/core/ai.js').then(m => m.lines(t).length)", bout)
+        if nb < 6: sys.exit(f'FALLO: el tablero solo tiene {nb} palabras')
+        copied = [w for w in ('carro', 'cajera', 'estantería', 'leche', 'pagar') if w in bout.lower()]
+        if copied: sys.exit(f'FALLO: el tablero copia el ejemplo ({copied})')
+        await B.get_by_role('button', name='💾 Crear el tablero').click(); await page.wait_for_timeout(1500)
+        print('Tablero creado:', await page.evaluate("import('./js/core/store.js').then(({store})=>{const c=store.data.board.at(-1);return [c.name, c.items.length, c.items.filter(i=>i.emoji||i.kw||i.img).length]})"))
+        # Búsqueda de pictogramas por significado
+        await page.evaluate("location.hash='#/textpicto'"); await page.wait_for_selector('main textarea')
+        await page.locator('main textarea').fill('Quiero un automóvil rojo'); await page.get_by_role('button', name='🧩 Convertir').click(); await page.wait_for_timeout(500)
+        before = await page.locator('.t2p-cell.none').count()
+        if before and await page.get_by_role('button', name='🤖 Buscar por significado (IA)').count():
+            t = time.time(); await page.get_by_role('button', name='🤖 Buscar por significado (IA)').click()
+            for _ in range(240):
+                await page.wait_for_timeout(1000)
+                if await page.get_by_role('button', name='🤖 Pensando…').count() == 0: break
+            after = await page.locator('.t2p-cell.none').count()
+            print(f'Búsqueda por significado ({time.time() - t:.0f} s): palabras sin pictograma {before} → {after} · aviso: {" | ".join(await page.locator(".toast").all_inner_texts())} · IA: {await page.evaluate("window.__pmLastMeaning")}')
+        else: print('Búsqueda por significado: todas las palabras ya tenían pictograma', before)
         print('OK IA real en la tablet: descarga, generación, guardado y funcionamiento sin conexión')
+        # Modelo de más calidad (4B): se cambia y se genera una historia. Informa, no hace fallar la prueba.
+        try:
+            await page.evaluate("location.hash='#/assistant'"); await page.wait_for_selector('section[aria-label="Estado de la IA"]'); await page.wait_for_timeout(800)
+            page.once('dialog', lambda d: None)
+            await page.get_by_role('button', name='🔁 Cambiar de modelo').click(); await page.locator('dialog').get_by_role('button', name='Cambiar', exact=True).click()
+            try: await page.get_by_label('Modelo de IA').wait_for(timeout=60000)
+            except Exception:
+                print('Estado tras cambiar:', (await page.locator('section[aria-label="Estado de la IA"]').inner_text())[-300:], '· dialogos:', await page.locator('dialog').count(), '· meta:', await page.evaluate("import('./js/core/store.js').then(({store})=>store.meta.ai)")); raise
+            await page.get_by_label('Modelo de IA').select_option('calidad')
+            t0 = time.time(); await page.get_by_role('button', name='⬇️ Descargar el modelo').click()
+            if await wait_ready(page, errs, 8 * 60):
+                print(f'Más calidad (4B): descarga y carga {time.time() - t0:.0f} s')
+                S4 = page.locator('section[aria-label="Historia social"]')
+                await S4.locator('textarea').first.fill('ir al dentista'); t = time.time(); await S4.get_by_role('button', name='✨ Generar').click()
+                await S4.locator('p.muted', has_text='Listo en').wait_for(timeout=7 * 60000)
+                print(f'--- Historia con el modelo 4B ({time.time() - t:.0f} s):\n' + await S4.locator('textarea.ai-out').input_value() + '\n---')
+            else: print('AVISO: el modelo 4B no terminó de descargarse en este equipo')
+        except Exception as e: print('AVISO: prueba del modelo 4B no completada:', str(e)[:200])
         await ctx.close(); await b.close()
 
 asyncio.run(main())

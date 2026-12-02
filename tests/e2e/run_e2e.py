@@ -1254,6 +1254,8 @@ async def main():
 
         async def t_ai_mock():
             mock = """window.__pictomaruAIMock={calls:[],chat:async(m)=>{const u=m[m.length-1].content;window.__pictomaruAIMock.calls.push(u);
+              if(/Ayudas a buscar pictogramas/.test(m[0].content))return u.split('\\n').map(w=>w+' = agua').join('\\n');
+              if(/^Vocabulario para/.test(u))return 'agua\\ncomer\\nquiero\\npalabrainventadaxyz';
               if(/Historia social para/.test(u))return '1. Hoy voy al dentista.\\n2. Me siento en una silla grande.\\n- Abro la boca.\\nEl dentista mira mis dientes.\\nDespués me voy a casa contento.';
               if(/^Pasos para/.test(u))return 'Coger el cepillo\\nPoner pasta\\nCepillar los dientes\\nEnjuagar la boca';
               if(/lectura fácil/.test(u))return 'Mañana vamos al museo.\\nTraed el almuerzo.';
@@ -1284,6 +1286,18 @@ async def main():
             await L.locator('textarea').first.fill('Estimadas familias: les comunicamos que mañana realizaremos una salida cultural al museo; rogamos que los alumnos traigan almuerzo.')
             await L.get_by_role('button', name='✨ Generar').click(); await L.get_by_role('button', name='🧩 Verlo con pictogramas').click(); await P.wait_for_timeout(600)
             t2p = await P.evaluate("[document.querySelector('main').dataset.screen, document.querySelector('main textarea').value]")
+            await cm.route('https://api.arasaac.org/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='[]'))
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Tablero nuevo"]')
+            B = P.locator('section[aria-label="Tablero nuevo"]')
+            await B.locator('textarea').first.fill('excursión al zoo'); await B.get_by_role('button', name='✨ Generar').click()
+            await B.get_by_role('button', name='💾 Crear el tablero').click(); await P.wait_for_timeout(1500)
+            board = await P.evaluate("import('./js/core/store.js').then(({store})=>{const c=store.data.board.at(-1);return {n:c.name,items:c.items.map(i=>i.label),pics:c.items.filter(i=>i.emoji||i.kw||i.img).length}})")
+            screen_b = await P.evaluate("document.querySelector('main').dataset.screen")
+            # Búsqueda por significado en Texto a pictogramas
+            await go(P, 'textpicto'); await P.locator('main textarea').fill('Quiero bebercio'); await P.get_by_role('button', name='🧩 Convertir').click(); await P.wait_for_timeout(300)
+            before = await P.locator('.t2p-cell.none').count()
+            await P.get_by_role('button', name='🤖 Buscar por significado (IA)').click(); await P.wait_for_timeout(800)
+            after = await P.locator('.t2p-cell.none').count()
             await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Mensaje para la familia"]')
             M = P.locator('section[aria-label="Mensaje para la familia"]')
             await M.locator('textarea').first.fill('hoy bien'); await M.get_by_role('button', name='✨ Generar').click(); await P.wait_for_timeout(300)
@@ -1295,8 +1309,9 @@ async def main():
             await cm.close(); CURRENT['page'] = page
             ok = (tile == 1 and 'nada sale de la tablet' in status and story['n'] == 5 and story['first'] == 'Hoy voy al dentista.' and story['pic'] >= 2 and screen1 == 'stories'
                   and rout['steps'] == ['Coger el cepillo', 'Poner pasta', 'Cepillar los dientes', 'Enjuagar la boca'] and goal[1].startswith('4 de 5') and 'Pide ayuda' in goal[0]
-                  and t2p == ['textpicto', 'Mañana vamos al museo. Traed el almuerzo.'] and msg == 'Texto de prueba.' and kid == 1)
-            return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}'
+                  and t2p == ['textpicto', 'Mañana vamos al museo. Traed el almuerzo.'] and msg == 'Texto de prueba.' and kid == 1
+                  and board['n'] == 'Excursión al zoo' and len(board['items']) == 4 and board['pics'] >= 2 and screen_b == 'communicate' and before >= 1 and after < before)
+            return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
         await step('Asistente IA del profesorado (IA simulada): historia social, rutina, objetivo, lectura fácil y mensaje', t_ai_mock())
 
         STORE = "import('./js/core/store.js').then(({store})=>{%s})"
