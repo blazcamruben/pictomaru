@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.35.0 (03/12/2026)
+- **🎮 Tres juegos nuevos**:
+  - **🧩 Puzle**: el dibujo de un pictograma, o una foto propia del tablero, partido en piezas (de 2 a 12). Se toca una pieza y luego el hueco donde va; en los primeros niveles se ve el modelo.
+  - **↔️ Contrarios**: grande y pequeño, frío y caliente, día y noche… 15 parejas.
+  - **🔉 ¿Quién hace este sonido?**: la tablet dice «¡Guau, guau!», «¡Chu, chu!», «¡Ring, ring!»… y hay que elegir quién suena así (16 sonidos).
+- **🪜 Rutinas**: temporizador visual (un círculo que se vacía, con los minutos en grande); botón **📷** en cada paso para hacerle una foto con la cámara directamente; y 7 **rutinas de casa** ya hechas (lavarse los dientes, vestirse, ir al baño, ducharse, preparar la mochila, recoger los juguetes, poner la mesa).
+- **🔔 Avisos con la app cerrada** (app de Android): en Casa y cole → ⚙️ Vínculo → «Avisarme de las novedades aunque PICTOMARU esté cerrada». Android revisa cada 15 minutos más o menos (con internet) si las otras tablets han mandado mensajes, tareas, partes del día, fotos, informes o cambios de agenda, los descifra en la propia tablet y enseña un aviso por alumno. En la pantalla de bloqueo solo pone «Novedades de casa y cole». Se puede elegir si el aviso enseña el texto del mensaje. Funciona con el servidor sin cuenta (ntfy).
+- **📈 Evolución** (Seguimiento): ahora con frases con pictogramas por semana, palabras por frase, porcentaje de aciertos en los juegos por semana y aciertos y nivel de cada juego; periodo de 8 semanas, 12 semanas o 6 meses. El informe imprimible incluye todos los juegos.
+
 ## 1.34.0 (03/12/2026)
 - **🎮 Cuatro juegos nuevos**, con 5 niveles que se ajustan solos como los demás:
   - **🔢 ¿Cuántos hay?**: contar dibujos (tocándolos se numeran) y elegir el número, hasta 10.

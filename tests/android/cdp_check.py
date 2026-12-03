@@ -48,6 +48,21 @@ check('Voz natural con IA (Piper) genera audio en el WebView de Android con la v
 check('Ajustes: estado de la voz de Google (instalada y con castellano en el emulador)', "import('./js/core/speech.js').then(m=>m.speech.googleStatus()).then(g=>g.installed+'|'+g.castellano+'|'+g.name+'|'+JSON.stringify(g.all))", lambda v: isinstance(v, str) and v.startswith('true|'))
 check('Complemento de actualización: permiso para instalar', "Capacitor.Plugins.ApkInstaller.canInstall().then(r=>r.allowed)")
 check('Complemento de actualización: rechaza direcciones que no son de PICTOMARU', "Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:'https://example.com/x.apk'}).then(()=>'aceptada',e=>'rechazada')", lambda v: v == 'rechazada')
+check('Avisos del vínculo: el complemento nativo está en la APK', "import('./js/core/linknotify.js').then(m=>m.available())")
+check('Avisos del vínculo: con la app cerrada, Android lee un mensaje cifrado de otra tablet (ntfy.sh real) y enseña el aviso',
+      f"""(async()=>{{const s=await import('./js/core/sync.js'), {{store}}=await import('./js/core/store.js'), ln=await import('./js/core/linknotify.js');
+        const code=s.newCode(); await s.joinLink(store.meta.active, code, {{name:'Tablet de prueba', role:'familia'}});
+        store.meta.linkNotify={{on:true,text:true}}; await store.saveMeta(); const r=await ln.configure(); await {sleep(1500)};
+        const {{channel,key}}=await s.deriveLink(code);
+        const ev={{id:'t'+Date.now(), type:'msg', at:new Date().toISOString(), from:'Tutora', device:'otra-tablet', data:{{text:'Hola desde el cole'}}}};
+        await s.ntfy.post(s.server(), channel, 'otra-tablet', await s.seal(key, ev));
+        const ev2={{id:'u'+Date.now(), type:'read', at:new Date().toISOString(), from:'Tutora', device:'otra-tablet', data:{{}}}};
+        await s.ntfy.post(s.server(), channel, 'otra-tablet', await s.seal(key, ev2));
+        await {sleep(4000)};
+        const c=await ln.checkNow(), again=await ln.checkNow(), st=await ln.status();
+        await ln.setOn(false); const off=await ln.status(); await s.leaveLink(store.meta.active);
+        return {{enabled:r.enabled, texts:c.texts, posted:c.posted, errors:c.errors, repeated:again.found, scheduled:st.scheduled, allowed:st.notificationsAllowed, afterOff:off.scheduled}};}})()""",
+      lambda v: isinstance(v, dict) and v.get('enabled') and v.get('texts') == ['💬 Tutora: Hola desde el cole'] and v.get('posted') and v.get('repeated') == 0 and v.get('scheduled') and v.get('afterOff') is False)
 check('Complemento de actualización: descarga la versión publicada y abre el instalador', "fetch('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest').then(r=>r.json()).then(j=>j.assets.find(a=>/instalable\\.apk$/.test(a.name)).browser_download_url).then(u=>Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:u})).then(r=>r.bytes>1000000)")
 ws.close()
 sys.exit(0 if ok_all else 1)

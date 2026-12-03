@@ -2036,6 +2036,85 @@ async def main():
             return ok, f'biblioteca={n} cuentos; leído «{title}» ({words} palabras); copiado a mis cuentos={any("La tormenta" in m for m in mine)}; biblioteca después={n2}'
         await step('Biblioteca de cuentos: más cuentos para leer y copiar a «Mis cuentos»', t_tale_library())
 
+        async def t_games3():
+            out = {}
+            # Puzle: se resuelve cambiando piezas de dos en dos
+            await go(page, 'games/puzzle'); await page.get_by_role('radio', name='Nivel 2').click()
+            await page.wait_for_selector('.puzzle-piece', timeout=15000); await page.wait_for_timeout(300)
+            n = await page.locator('.puzzle-piece').count()
+            for _ in range(20):
+                labels = await page.locator('.puzzle-piece').evaluate_all("bs=>bs.map(b=>Number(b.getAttribute('aria-label').match(/Pieza (\\d+)/)[1]))")
+                wrong = [i for i, k in enumerate(labels) if k != i + 1]
+                if not wrong: break
+                i = wrong[0]; j = labels.index(i + 1)
+                await page.locator('.puzzle-piece').nth(j).click(); await page.locator('.puzzle-piece').nth(i).click(); await page.wait_for_timeout(100)
+            blank = await page.locator('.puzzle-piece canvas').first.evaluate("c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=0;i<d.length;i+=16)if(d[i]<240||d[i+1]<240||d[i+2]<240)k++;return k}")
+            await shot(page, '105-puzle')
+            out['puzle'] = (n, blank > 50, await page.locator('.feedback').last.inner_text())
+            # Contrarios
+            await go(page, 'games/opposite'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            q = await page.locator('.card.player .step-text').inner_text(); w = q.split('«')[1].split('»')[0]
+            pairs = {'grande': 'pequeño', 'frío': 'caliente', 'arriba': 'abajo', 'día': 'noche', 'contento': 'triste', 'rápido': 'lento', 'abierto': 'cerrado', 'lleno': 'vacío', 'mojado': 'seco', 'encendido': 'apagado', 'despierto': 'dormido', 'limpio': 'sucio', 'ruido': 'silencio', 'nuevo': 'viejo', 'entrar': 'salir'}
+            inv = {**pairs, **{v: k for k, v in pairs.items()}}
+            await page.get_by_role('button', name=inv[w], exact=True).click(); await page.wait_for_timeout(200)
+            out['contrarios'] = (w, inv[w], await page.locator('.feedback').last.inner_text())
+            # Sonidos: lo que dice la voz → quién lo hace
+            before = await page.evaluate('__spoken.length')
+            await go(page, 'games/sound'); await page.get_by_role('radio', name='Nivel 3').click(); await page.wait_for_timeout(900)
+            said = await page.evaluate('__spoken.slice(%d)' % before)
+            snd = {'¡Guau, guau!': 'perro', '¡Miau, miau!': 'gato', '¡Muuu!': 'vaca', '¡Pío, pío!': 'pájaro', '¡Cua, cua!': 'pato', '¡Beee!': 'oveja', '¡Oinc, oinc!': 'cerdo', '¡Quiquiriquí!': 'gallo', '¡Croac, croac!': 'rana', '¡Brrrum, brrrum!': 'coche', '¡Chu, chu!': 'tren', '¡Ring, ring!': 'teléfono', '¡Tic, tac!': 'reloj', '¡Din, don!': 'timbre', '¡Achís!': 'estornudo', '¡Grrr!': 'león'}
+            heard = [x for x in said if x in snd][-1:] 
+            if heard: await page.get_by_role('button', name=snd[heard[0]], exact=True).click(); await page.wait_for_timeout(200)
+            out['sonidos'] = (heard, await page.locator('.feedback').last.inner_text())
+            ok = out['puzle'][0] == 4 and out['puzle'][1] and out['puzle'][2].startswith('¡Puzle terminado!') and out['contrarios'][2].startswith('¡Sí!') and heard and out['sonidos'][1].startswith('¡Sí!')
+            return ok, '; '.join(f'{k}={v}' for k, v in out.items())
+        await step('Juegos: Puzle (piezas de verdad), Contrarios y ¿Quién hace este sonido?', t_games3())
+
+        async def t_routines_plus():
+            await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('familia'))"); await go(page, 'home'); await go(page, 'routines')
+            home = page.locator('details[data-tpl=home]'); await home.locator('summary').click(timeout=8000)
+            ntpl = await home.locator('.list-item').count()
+            await home.get_by_role('button', name='Añadir Lavarme los dientes').click(); await page.wait_for_timeout(300)
+            rid = await page.evaluate(STORE % "return (store.data.routines.find(r=>r.name==='Lavarme los dientes')||{}).id")
+            # Foto con la cámara directamente en un paso (aquí, un archivo de imagen)
+            await go(page, 'routines/edit/' + rid); await page.wait_for_timeout(300)
+            import io as _io
+            from PIL import Image as _Im
+            buf = _io.BytesIO(); _Im.new('RGB', (320, 240), (40, 160, 90)).save(buf, 'JPEG')
+            await page.locator('input[data-step-photo="0"]').set_input_files({'name': 'cepillo.jpg', 'mimeType': 'image/jpeg', 'buffer': buf.getvalue()}); await page.wait_for_timeout(800)
+            img = await page.evaluate(STORE % "return (store.data.routines.find(r=>r.name==='Lavarme los dientes')||{steps:[{}]}).steps[0].img||''")
+            # Temporizador visual: el paso «Cepillar los dientes» (2 min) muestra el círculo y se va vaciando
+            await go(page, 'routines/play/' + rid); await page.wait_for_timeout(400)
+            await page.get_by_role('button', name='✓ Hecho').click(); await page.get_by_role('button', name='✓ Hecho').click(); await page.wait_for_timeout(300)
+            visible = await page.locator('.ring-wrap:not([hidden])').count(); d0 = await page.locator('.ring-digits').inner_text()
+            await page.get_by_role('button', name='⏱️ Empezar tiempo').click(); await page.wait_for_timeout(2300)
+            d1 = await page.locator('.ring-digits').inner_text(); off = await page.locator('.ring-fg').get_attribute('stroke-dashoffset')
+            await shot(page, '106-rutina-temporizador')
+            ok = ntpl == 7 and bool(rid) and len(img) > 4 and visible == 1 and d0 == '2:00' and d1 in ('1:58', '1:57') and float(off) > 0
+            return ok, f'plantillas de casa={ntpl}; foto en el paso={img[:12]!r}; círculo visible={visible}; {d0} → {d1}; vaciado={off}'
+        await step('Rutinas: plantillas de casa, foto con la cámara en cada paso y temporizador visual en círculo', t_routines_plus())
+
+        async def t_evolution():
+            # Datos de 3 semanas: frases y juegos
+            await page.evaluate(STORE % """const d=store.data, day=n=>{const t=new Date(Date.now()-n*864e5); return t.toISOString().slice(0,10)};
+              d.metrics[day(15)]={sentences:4,words:8,taps:10,navs:2,core:3,ms:0,model:0}; d.metrics[day(8)]={sentences:9,words:27,taps:30,navs:4,core:9,ms:0,model:0}; d.metrics[day(1)]={sentences:14,words:49,taps:40,navs:5,core:14,ms:0,model:0};
+              const at=n=>new Date(Date.now()-n*864e5).toISOString();
+              for(const [n,ok] of [[15,false],[15,true],[8,true],[8,true],[1,true],[1,true],[1,false]]) d.activity.push({at:at(n),type:'juego',detail:'Las sombras nivel 2',ok});
+              return store.save()""")
+            await go(page, 'panel'); await unlock_family_no_pin(page); await page.wait_for_timeout(300)
+            await page.get_by_role('tab', name='📈 Evolución').click(); await page.wait_for_timeout(500)
+            titles = await page.locator('main section.card h2').all_inner_texts()
+            frases_tbl = await page.locator('section[aria-label="💬 Frases con pictogramas por semana"] table td').all_text_contents()
+            game_tbl = await page.locator('section[aria-label="🎮 Juegos en el periodo"] table td').all_text_contents()
+            await shot(page, '107-evolucion')
+            # La última semana tiene al menos las 14 frases añadidas; «Las sombras» aparece con su porcentaje y nivel
+            last_week = int(frases_tbl[-2]) if len(frases_tbl) >= 3 and frases_tbl[-2].isdigit() else 0
+            gi = game_tbl.index('Las sombras') if 'Las sombras' in game_tbl else -1
+            ok = (any('Frases con pictogramas por semana' in t for t in titles) and any('Aciertos en los juegos' in t for t in titles) and last_week >= 14
+                  and gi >= 0 and int(game_tbl[gi + 1]) >= 7 and game_tbl[gi + 2].endswith(' %') and game_tbl[gi + 3] == '2')
+            return ok, f'gráficas={titles}; frases={frases_tbl[-6:]}; juegos={game_tbl}'
+        await step('Evolución: frases y palabras por semana, aciertos y nivel de cada juego', t_evolution())
+
         async def t_gametime():
             await page.evaluate(STORE % "return import('./js/core/ui.js').then(u=>{store.settings.gamesLimit=10; store.data.gameTime[u.todayKey()]=600; store.data.gameExtra={}; store.save();})")
             await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await page.wait_for_timeout(200)

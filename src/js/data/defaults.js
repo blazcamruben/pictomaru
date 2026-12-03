@@ -244,6 +244,26 @@ export function defaultRoutines() {
       { text: 'Apagar la luz', emoji: '💡', kw: 'apagar la luz', seconds: 0 }] }
   ];
 }
+// Plantillas de rutinas de casa: la familia las añade con un toque y les pone fotos propias si quiere.
+export function homeRoutines() {
+  const st = (text, emoji, kw, seconds = 0) => ({ text, emoji, kw, seconds });
+  return [
+    { id: 'rh-dientes', name: 'Lavarme los dientes', emoji: '🪥', steps: [st('Coger el cepillo', '🪥', 'cepillo de dientes'), st('Poner la pasta', '🧴', 'pasta de dientes'),
+      st('Cepillar los dientes', '😁', 'lavarse los dientes', 120), st('Escupir', '💦', 'escupir'), st('Enjuagar la boca', '🚰', 'enjuagar'), st('Guardar el cepillo', '✅', 'guardar')] },
+    { id: 'rh-vestir', name: 'Vestirme', emoji: '👕', steps: [st('Ponerme la ropa interior', '🩲', 'calzoncillos'), st('Ponerme la camiseta', '👕', 'camiseta'),
+      st('Ponerme el pantalón', '👖', 'pantalón'), st('Ponerme los calcetines', '🧦', 'calcetines'), st('Ponerme los zapatos', '👟', 'zapatos'), st('Mirarme en el espejo', '🪞', 'espejo')] },
+    { id: 'rh-bano', name: 'Ir al baño', emoji: '🚽', steps: [st('Bajarme el pantalón', '👖', 'bajar'), st('Sentarme en el váter', '🚽', 'váter'), st('Hacer pis o caca', '💧', 'hacer pis'),
+      st('Limpiarme con papel', '🧻', 'papel higiénico'), st('Tirar de la cadena', '🌊', 'tirar de la cadena'), st('Subirme el pantalón', '👖', 'subir'), st('Lavarme las manos', '🧼', 'lavarse las manos')] },
+    { id: 'rh-ducha', name: 'Ducharme', emoji: '🚿', steps: [st('Quitarme la ropa', '👕', 'desvestirse'), st('Entrar en la ducha', '🚿', 'ducharse'), st('Mojarme el cuerpo', '💧', 'agua'),
+      st('Echarme champú y jabón', '🧴', 'champú', 120), st('Aclararme', '🚿', 'aclarar'), st('Secarme con la toalla', '🧺', 'toalla'), st('Ponerme el pijama', '🌙', 'pijama')] },
+    { id: 'rh-mochila', name: 'Preparar la mochila', emoji: '🎒', steps: [st('Coger la mochila', '🎒', 'mochila'), st('Meter la agenda', '📒', 'agenda'),
+      st('Meter el estuche', '✏️', 'estuche'), st('Meter el almuerzo', '🥪', 'almuerzo'), st('Meter la botella de agua', '💧', 'botella'), st('Cerrar la mochila', '✅', 'cerrar')] },
+    { id: 'rh-recoger', name: 'Recoger los juguetes', emoji: '🧸', steps: [st('Mirar dónde hay juguetes', '👀', 'mirar'), st('Coger los juguetes', '🧸', 'juguete', 300),
+      st('Meterlos en la caja', '📦', 'caja'), st('Guardar la caja', '🗄️', 'guardar'), st('¡Todo recogido!', '🌟', 'bien')] },
+    { id: 'rh-mesa', name: 'Poner la mesa', emoji: '🍽️', steps: [st('Poner el mantel', '🟥', 'mantel'), st('Poner los platos', '🍽️', 'plato'), st('Poner los vasos', '🥛', 'vaso'),
+      st('Poner los cubiertos', '🍴', 'cubiertos'), st('Poner las servilletas', '🧻', 'servilleta'), st('Llamar a comer', '📣', 'comer')] }
+  ];
+}
 // Banco de objetivos por áreas (redactados con criterio de logro observable) para no empezar de cero.
 export const GOAL_BANK = {
   'Comunicación': [{ title: 'Pide lo que quiere con un pictograma', criteria: 'Lo hace sin ayuda en 4 de 5 ocasiones' }, { title: 'Pide ayuda cuando la necesita', criteria: 'Usa «ayuda» (pictograma o palabra) en 4 de 5 situaciones' }, { title: 'Responde sí o no a preguntas sencillas', criteria: 'Responde de forma clara en 8 de 10 preguntas' }, { title: 'Construye frases de dos o tres pictogramas', criteria: 'Forma frases de 2-3 elementos en 3 sesiones seguidas' }, { title: 'Saluda y se despide', criteria: 'Lo hace al llegar y al irse 4 de 5 días' }, { title: 'Rechaza o dice «no quiero» de forma adecuada', criteria: 'Usa «no quiero» en lugar de conductas difíciles en 4 de 5 ocasiones' }],

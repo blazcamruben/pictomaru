@@ -93,6 +93,26 @@ export function render(root) {
       h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, las demás le reenvían el cuaderno y la agenda recientes.' }));
   }
 
+  // Avisos con la app cerrada (solo en la app de Android y con ntfy).
+  function notifyBox(srv) {
+    const box = h('div', { class: 'stack notify-box' });
+    import('../core/linknotify.js').then(async ln => {
+      if (!ln.available()) return box.replaceChildren(h('p', { class: 'muted', text: '🔔 Los avisos con la app cerrada solo funcionan en la app de Android.' }));
+      if (srv.kind !== 'ntfy') return box.replaceChildren(h('p', { class: 'muted', text: '🔔 Los avisos con la app cerrada funcionan con el servidor sin cuenta (ntfy).' }));
+      const sw = (label, checked, onchange) => { const c = h('input', { type: 'checkbox', onchange }); c.checked = checked; return h('label', { class: 'switch' }, c, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: label })); };
+      const paint = () => box.replaceChildren(
+        h('h3', { text: '🔔 Avisos' }),
+        sw('Avisarme de las novedades aunque PICTOMARU esté cerrada', ln.isOn(), async e => {
+          const ok = await ln.setOn(e.target.checked);
+          if (!ok) { e.target.checked = false; return toast('Android no deja enseñar avisos. Actívalos en los ajustes de Android → Aplicaciones → PICTOMARU → Notificaciones.', 'warn'); }
+          toast(e.target.checked ? 'Hecho. Android revisará cada 15 minutos más o menos si hay mensajes, tareas o partes del día nuevos.' : 'Avisos apagados.'); paint();
+        }),
+        ln.isOn() ? sw('Enseñar el texto de los mensajes en el aviso', store.meta.linkNotify?.text !== false, async e => { await ln.setOn(true, e.target.checked); }) : '',
+        h('p', { class: 'muted', text: 'Avisa de mensajes, tareas, partes del día, fotos, informes y cambios de agenda de las otras tablets. Se lee y se descifra en esta tablet; en la pantalla de bloqueo solo pone «Novedades de casa y cole». Algunas marcas de Android retrasan los avisos para ahorrar batería.' }));
+      paint();
+    });
+    return box;
+  }
   function statusCard(link, srv) {
     const canManage = !link.me?.ro && !link.me?.until;
     const rotate = async (out, msg) => {
@@ -109,6 +129,7 @@ export function render(root) {
       canManage ? h('button', { type: 'button', class: 'btn small danger', 'aria-label': 'Quitar ' + m.name + ' del vínculo', text: 'Quitar', onclick: () => rotate([m.device], 'El vínculo cambiará de código y ' + m.name + ' dejará de recibir y enviar cosas de ' + p.name + '. Las demás tablets pasan solas al código nuevo. Lo que ' + m.name + ' ya tenía se queda en su tablet.') }) : ''))) : h('p', { text: 'Todavía no se ha unido ninguna otra tablet.' });
     return h('section', { class: 'card stack', 'aria-label': 'Detalles del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
       h('h3', { text: 'Tablets vinculadas' }), list,
+      notifyBox(srv),
       canManage ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔐 Cambiar el código', onclick: () => rotate([], 'Úsalo si el código o un QR ha llegado a quien no debía. Las tablets de la lista pasan solas al código nuevo; nadie más podrá entrar con el código o los QR antiguos.') })) : '',
       h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') + ' · Servidor: ' + serverLabel(srv) }),
       link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',
