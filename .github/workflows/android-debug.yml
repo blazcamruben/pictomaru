@@ -150,6 +150,18 @@ jobs:
             --title "APK de pruebas (depuración) · compilación ${{ github.run_number }}" \
             --notes "APK de DEPURACIÓN para probar en dispositivos. No es la versión de publicación: no está firmada para distribución. Generada automáticamente desde main ($GITHUB_SHA)."
 
+  cuentas-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Postgres y pruebas de aislamiento
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-contrib
+          sudo service postgresql start
+          bash scripts/test-account-sql.sh
+
   emulador:
     # Prueba real de la APK en un emulador Android: instalar, abrir, comprobar la interfaz y que no hay cierres.
     needs: apk
