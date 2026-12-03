@@ -125,6 +125,8 @@ Un rincón para tranquilizarse:
 
 Cuentos cortos con un pictograma encima de cada palabra (vienen tres de ejemplo: «Toby tiene sed», «Vamos a la playa» y «Buenas noches»). **🔊 Leer la página** lo lee entero; **👆 Palabra a palabra** dice cada palabra resaltándola mientras suena (se para con «⏹ Parar» o al cambiar de página). Tocar una palabra la dice. Los adultos crean cuentos propios: título, portada y páginas con texto y un dibujo o foto opcional; el texto se convierte solo en pictogramas. Se pueden repartir al aula y pasar a otra tablet.
 
+**📚 Más cuentos de PICTOMARU**: debajo de «Mis cuentos» hay una biblioteca con 12 cuentos más para situaciones del día a día (el cumpleaños, el médico, la lluvia, el primer día de cole, pedir ayuda, esperar turno, el súper, la tormenta, cortarse el pelo, el parque, el baño…). Se leen directamente; con **📥 Copiar a mis cuentos** (adulto) pasan a «Mis cuentos» para cambiarlos.
+
 ## 📝 Listas
 
 Listas con pictogramas para seguirlas y tachar: vienen «La compra» y «Recoger mi cuarto». Al tocar una cosa se tacha y se oye; al terminar avisa «¡Lista terminada!». **↺ Empezar de nuevo** las desmarca. Un adulto las edita: «Añadir varias cosas a la vez» (separadas por comas; cada una recibe el pictograma de su palabra principal) o una a una con pictograma o foto.
@@ -155,6 +157,10 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **Clasificar**: todos los pictogramas a la vez en 2 a 4 cajas. Se arrastran con el dedo o se toca el pictograma y luego la caja (también con teclado o pulsador).
 - **¿Con qué letra empieza?**: se ve y se oye la palabra de un pictograma y se elige su primera letra (de 2 a 4 letras; en los niveles altos sin la palabra escrita y con letras que se confunden, como b/d/p o m/n).
 - **¿Cuántas sílabas?**: se da una palmada por sílaba con el botón 👏 y se elige el número; al acertar se ve la palabra separada (pe-lo-ta).
+- **¿Cuántos hay?**: aparece el mismo dibujo varias veces; al tocarlos se numeran (1, 2, 3…) y se elige el número. Del 1 al 3 en el nivel 1 hasta el 1 al 10 en el nivel 5.
+- **El intruso**: varios pictogramas de una categoría del tablero y uno de otra; hay que encontrar el que no es del grupo.
+- **Repite la serie**: se iluminan unos pictogramas en orden mientras se dice su nombre y hay que tocarlos igual (de 2 a 5 pasos). Si se falla, se vuelve a enseñar la serie.
+- **Las sombras**: se ve la silueta negra de un pictograma y hay que elegir de quién es; al acertar aparece en color. Las fotos propias no se usan en este juego.
 - **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.
 
 Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa antes de pasar al siguiente ejercicio. El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.

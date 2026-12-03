@@ -1595,7 +1595,7 @@ async def main():
 
         async def t_tales():
             await go(page, 'tales')
-            n = await page.locator('.tiles a.tile').count()
+            n = await page.locator('.tiles').first.locator('a.tile').count()
             await page.locator('.tiles a.tile', has_text='Toby tiene sed').click(); await page.wait_for_timeout(400)
             words = await page.locator('.tale-text .t2p-cell').count(); pictos = await page.locator('.tale-text .t2p-cell:not(.none):not(.glue)').count()
             await page.get_by_role('button', name='🔊 Leer la página').click(); await page.wait_for_timeout(200)
@@ -1972,6 +1972,69 @@ async def main():
             await shot(page, '86-silabas')
             return fb1.startswith('¡Sí!') and f'empieza por {L}' in fb1 and fb2.startswith('¡Sí!') and claps == '👏' * n and ' - ' in split or (n == 1 and fb2.startswith('¡Sí!')), f'letra: "{fb1}"; sílabas: {w2} → {split} ({n}), "{fb2}"'
         await step('Juegos de conciencia fonológica: primera letra y número de sílabas', t_phon())
+
+        async def t_new_games():
+            out = {}
+            # ¿Cuántos hay?: se cuentan tocando y se elige el número
+            await go(page, 'games/count'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(300)
+            items = page.locator('.count-item'); n = await items.count()
+            for i in range(n): await items.nth(i).click()
+            nums = await page.locator('.count-num').all_inner_texts()
+            await page.get_by_role('button', name=f'Número {n}', exact=True).click(); await page.wait_for_timeout(200)
+            out['contar'] = (n, nums[-1] if nums else '', await page.locator('.feedback').last.inner_text())
+            await shot(page, '101-contar')
+            # El intruso: el que no es del grupo
+            await go(page, 'games/odd'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            q = await page.locator('.card.player .step-text').inner_text(); grp = q.split('«')[1].split('»')[0]
+            labels = await page.locator('.choice-grid button.picto').evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))")
+            members = await page.evaluate(STORE % "return store.data.board.filter(b=>b.name.replace(/^[^\\p{L}]+/u,'')===arguments[0]).flatMap(b=>b.items.map(i=>i.label))".replace('arguments[0]', json.dumps(grp)))
+            intr = [l for l in labels if l not in members]
+            if intr: await page.get_by_role('button', name=intr[0], exact=True).click(); await page.wait_for_timeout(200)
+            out['intruso'] = (grp, len(labels), intr, await page.locator('.feedback').last.inner_text())
+            await shot(page, '102-intruso')
+            # Repite la serie: se ve el orden (con la voz) y se repite igual
+            before = await page.evaluate('__spoken.length')
+            await go(page, 'games/simon'); await page.get_by_role('radio', name='Nivel 1').click()
+            for _ in range(80):
+                if await page.locator('.simon-grid button').count() and not await page.locator('.simon-grid button:disabled').count(): break
+                await page.wait_for_timeout(200)
+            said = await page.evaluate('__spoken.slice(%d)' % before)
+            labels = await page.locator('.simon-grid button.picto').evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))")
+            seq = [w for w in said if w in labels][-2:]
+            for w in seq: await page.get_by_role('button', name=w, exact=True).click(); await page.wait_for_timeout(150)
+            out['serie'] = (seq, await page.locator('.feedback').last.inner_text())
+            # Las sombras: la silueta se ve negra y al acertar aparece en color
+            await go(page, 'games/shadow'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(400)
+            filt = await page.locator('.shadow-box img, .shadow-box .pemoji').first.evaluate("e=>getComputedStyle(e).filter")
+            key = await page.evaluate("(()=>{const s=document.querySelector('.shadow-box img'); return s? s.getAttribute('src') : document.querySelector('.shadow-box .pemoji').textContent})()")
+            btns = page.locator('.choice-grid button.picto'); k = await btns.count(); hit = None
+            for i in range(k):
+                v = await btns.nth(i).evaluate("(b)=>{const s=b.querySelector('img'); return s? s.getAttribute('src') : b.querySelector('.pemoji')?.textContent}")
+                if v == key: hit = i; break
+            if hit is not None: await btns.nth(hit).click(); await page.wait_for_timeout(300)
+            await shot(page, '103-sombras')
+            shown = await page.locator('.shadow-box.shown').count()
+            out['sombra'] = (filt, hit, shown, await page.locator('.feedback').last.inner_text())
+            ok = (out['contar'][0] >= 1 and out['contar'][1] == str(out['contar'][0]) and out['contar'][2].startswith('¡Sí! Hay')
+                  and len(out['intruso'][2]) == 1 and out['intruso'][3].startswith('¡Eso es!')
+                  and len(out['serie'][0]) == 2 and out['serie'][1].startswith('¡Muy bien!')
+                  and 'brightness(0)' in out['sombra'][0] and out['sombra'][2] == 1 and out['sombra'][3].startswith('¡Correcto!'))
+            return ok, '; '.join(f'{k}={v}' for k, v in out.items())
+        await step('Juegos nuevos: ¿Cuántos hay?, El intruso, Repite la serie y Las sombras', t_new_games())
+
+        async def t_tale_library():
+            await go(page, 'tales')
+            lib = page.locator('[aria-label="Biblioteca de cuentos"] a.tile'); n = await lib.count()
+            await lib.filter(has_text='La tormenta').click(); await page.wait_for_timeout(400)
+            title = await page.locator('main h1').inner_text(); words = await page.locator('.tale-text .t2p-cell').count()
+            await page.get_by_role('button', name='📥 Copiar a mis cuentos').click(); await unlock_family_no_pin(page); await page.wait_for_timeout(500)
+            url = page.url
+            await go(page, 'tales')
+            mine = await page.locator('.tiles').first.locator('a.tile').all_inner_texts(); n2 = await lib.count()
+            await shot(page, '104-biblioteca-cuentos')
+            ok = n >= 10 and title == 'La tormenta' and words >= 5 and '/tales/read/lib-tormenta' in url and any('La tormenta' in m for m in mine) and n2 == n - 1
+            return ok, f'biblioteca={n} cuentos; leído «{title}» ({words} palabras); copiado a mis cuentos={any("La tormenta" in m for m in mine)}; biblioteca después={n2}'
+        await step('Biblioteca de cuentos: más cuentos para leer y copiar a «Mis cuentos»', t_tale_library())
 
         async def t_gametime():
             await page.evaluate(STORE % "return import('./js/core/ui.js').then(u=>{store.settings.gamesLimit=10; store.data.gameTime[u.todayKey()]=600; store.data.gameExtra={}; store.save();})")

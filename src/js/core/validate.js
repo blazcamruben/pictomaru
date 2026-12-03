@@ -203,8 +203,8 @@ export function normProfileData(p = {}) {
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), letter: lvl(g.letter), syll: lvl(g.syll), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0), letter: num(g.streak?.letter, -5, 5, 0), syll: num(g.streak?.syll, -5, 5, 0) },
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), letter: lvl(g.letter), syll: lvl(g.syll), count: lvl(g.count), odd: lvl(g.odd), simon: lvl(g.simon), shadow: lvl(g.shadow), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0), letter: num(g.streak?.letter, -5, 5, 0), syll: num(g.streak?.syll, -5, 5, 0), count: num(g.streak?.count, -5, 5, 0), odd: num(g.streak?.odd, -5, 5, 0), simon: num(g.streak?.simon, -5, 5, 0), shadow: num(g.streak?.shadow, -5, 5, 0) },
       badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
   };
 }

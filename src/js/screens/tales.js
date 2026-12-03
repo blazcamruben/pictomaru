@@ -8,6 +8,7 @@ import { requestRole } from '../main.js';
 import { auth } from '../core/auth.js';
 import { textToPictos } from '../core/text2picto.js';
 import { wordCell, dictForProfile } from './textpicto.js';
+import { taleLibrary } from '../data/defaults.js';
 
 let stopReading = null;
 const clean = t => t.replace(/[¿?¡!.,;:«»"]/g, '');
@@ -15,6 +16,7 @@ const clean = t => t.replace(/[¿?¡!.,;:«»"]/g, '');
 export function render(root, [mode, id]) {
   const d = store.data, s = store.settings;
   if (mode === 'read') { const t = d.tales.find(x => x.id === id); if (t) return read(root, t); }
+  if (mode === 'lib') { const t = taleLibrary().find(x => x.id === id); if (t) return read(root, t, true); }
   if (mode === 'edit' && auth.can('edit-content')) { const t = d.tales.find(x => x.id === id); if (t) return edit(root, t); }
   root.append(pageHeader('Cuentos', 'Cuentos con pictogramas para leer juntos',
     h('button', { type: 'button', class: 'btn primary', text: '➕ Nuevo cuento', onclick: async () => {
@@ -23,12 +25,17 @@ export function render(root, [mode, id]) {
       const t = { id: uid(), title: 'Mi cuento', emoji: '📖', kw: '', img: '', pages: [{ text: 'Había una vez…', emoji: '📖', kw: '', img: '' }] };
       d.tales.push(t); store.save(); location.hash = '#/tales/edit/' + t.id;
     } })));
-  if (!d.tales.length) { root.append(h('p', { class: 'empty', text: 'No hay cuentos. Crea uno con «Nuevo cuento».' })); return; }
-  root.append(h('div', { class: 'tiles' }, d.tales.map(t => h('a', { class: 'tile', href: '#/tales/read/' + t.id },
-    h('span', { class: 'ti' }, pictoImage(t)), h('span', {}, h('strong', { text: t.title }), h('br'), h('small', { text: t.pages.length + (t.pages.length === 1 ? ' página' : ' páginas') }))))));
+  const tile = (t, href, extra) => h('a', { class: 'tile', href },
+    h('span', { class: 'ti' }, pictoImage(t)), h('span', {}, h('strong', { text: t.title }), h('br'), h('small', { text: (extra ? extra + ' · ' : '') + t.pages.length + (t.pages.length === 1 ? ' página' : ' páginas') })));
+  root.append(h('h2', { text: '📖 Mis cuentos' }));
+  if (!d.tales.length) root.append(h('p', { class: 'empty', text: 'No hay cuentos propios. Crea uno con «Nuevo cuento» o copia uno de la biblioteca.' }));
+  else root.append(h('div', { class: 'tiles' }, d.tales.map(t => tile(t, '#/tales/read/' + t.id))));
+  const mine = new Set(d.tales.map(t => t.id)), lib = taleLibrary().filter(t => !mine.has(t.id));
+  if (lib.length) root.append(h('h2', { text: '📚 Más cuentos de PICTOMARU' }), h('p', { class: 'muted', text: 'Cuentos cortos para situaciones del día a día: ir al médico, esperar turno, la tormenta, cortarse el pelo…' }),
+    h('div', { class: 'tiles', 'aria-label': 'Biblioteca de cuentos' }, lib.map(t => tile(t, '#/tales/lib/' + t.id, t.theme))));
 }
 
-function read(root, t) {
+function read(root, t, fromLib = false) {
   const s = store.settings, dict = dictForProfile();
   let page = 0;
   const art = h('div', { class: 'tale-art' }), words = h('div', { class: 't2p tale-text' }), counter = h('p', { class: 'muted', style: { textAlign: 'center' } });
@@ -55,7 +62,12 @@ function read(root, t) {
     stop();
   }
   function stop() { stopReading?.(); stopReading = null; byWord.textContent = '👆 Palabra a palabra'; words.querySelectorAll('.reading').forEach(c => c.classList.remove('reading')); }
-  root.append(pageHeader(t.title, '', auth.can('edit-content') ? h('a', { class: 'btn', href: '#/tales/edit/' + t.id, text: '✏️ Editar' }) : null, h('a', { class: 'btn', href: '#/tales', text: 'Cuentos' })),
+  const copyBtn = h('button', { type: 'button', class: 'btn', text: '📥 Copiar a mis cuentos', onclick: async () => {
+    if (!(await requestRole('edit-content'))) return;
+    const d = store.data; if (d.tales.length >= 30) return toast('Máximo de 30 cuentos.', 'warn');
+    const { theme, ...copy } = structuredClone(t); d.tales.push(copy); store.save(); toast('Copiado a «Mis cuentos». Ya puedes cambiarlo.'); location.hash = '#/tales/read/' + t.id;
+  } });
+  root.append(pageHeader(t.title, '', fromLib ? copyBtn : auth.can('edit-content') ? h('a', { class: 'btn', href: '#/tales/edit/' + t.id, text: '✏️ Editar' }) : null, h('a', { class: 'btn', href: '#/tales', text: 'Cuentos' })),
     h('div', { class: 'card stack tale' }, art, words,
       h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { type: 'button', class: 'btn big primary', text: '🔊 Leer la página', onclick: () => { stop(); speech.speak(t.pages[page].text, s); } }), byWord),
       h('div', { class: 'row', style: { justifyContent: 'space-between' } }, prev, counter, next)));

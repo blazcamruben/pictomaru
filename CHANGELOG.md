@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.34.0 (03/12/2026)
+- **🎮 Cuatro juegos nuevos**, con 5 niveles que se ajustan solos como los demás:
+  - **🔢 ¿Cuántos hay?**: contar dibujos (tocándolos se numeran) y elegir el número, hasta 10.
+  - **🕵️ El intruso**: cuál no es del grupo (usa las categorías del tablero).
+  - **🎵 Repite la serie**: se iluminan unos pictogramas en orden, con su nombre, y hay que tocarlos igual (memoria y atención).
+  - **🌑 Las sombras**: de quién es la silueta (discriminación visual).
+- **📚 Biblioteca de cuentos**: 12 cuentos nuevos y originales para situaciones del día a día (el cumpleaños, el médico, la lluvia, el primer día de cole, pedir ayuda, esperar turno, el súper, la tormenta, cortarse el pelo, el parque, el baño…). Se leen desde cualquier perfil y se pueden copiar a «Mis cuentos» para cambiarlos.
+
 ## 1.33.0 (03/12/2026)
 - **⚡ Descarga y actualización mucho más rápidas**: la voz natural con IA (63 MB) ya no va dentro de la APK. Se descarga una sola vez desde Ajustes → Voz y tablero → «⬇️ Descargar la voz natural con IA», se guarda en la tablet y funciona sin internet. Quien ya la usaba ve un aviso para descargarla con un toque; mientras tanto se usa la voz de la tablet. También se puede quitar para liberar espacio.
 
