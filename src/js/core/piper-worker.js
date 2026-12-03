@@ -13,7 +13,7 @@ self.addEventListener('message', async e => {
         self.onmessage = null;
         ort.env.wasm.wasmPaths = e.data.ortUrl;
         ort.env.wasm.numThreads = 1;
-        const model = await (await fetch(e.data.modelUrl)).arrayBuffer();
+        const model = e.data.model || await (await fetch(e.data.modelUrl)).arrayBuffer();   // descargada: llega ya leída
         session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
       }
       self.postMessage({ id, ok: true });

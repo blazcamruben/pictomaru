@@ -80,6 +80,8 @@ jobs:
           npx cap add android
           node scripts/patch-android.mjs
           npx cap sync android
+          # La voz natural (63 MB) no va en la APK: la app la descarga una vez si se usa. Así la APK pesa unos 60 MB menos.
+          rm -rf android/app/src/main/assets/public/vendor/piper
       - name: Clave de firma privada (si está configurada)
         env:
           KEYSTORE_B64: ${{ secrets.PICTOMARU_KEYSTORE_BASE64 }}

@@ -294,6 +294,22 @@ async function boot() {
   };
   installAudioUnlock();
   installShortcuts();
+  // Desde la 1.33 la voz natural no va dentro de la APK (para que instalar y actualizar sea rápido). Quien la usaba
+  // puede descargarla con un toque; mientras tanto se usa la voz de la tablet.
+  import('./core/piper.js').then(async m => {
+    if (!String(store.settings.voice || '').startsWith('piper') || store.meta.voiceMovedAsked || (await m.piperAvailable()) || !(await m.piperDownloadable())) return;
+    store.meta.voiceMovedAsked = true; await store.saveMeta();
+    const r = await modal('La voz natural se descarga aparte', h('div', { class: 'stack' },
+      h('p', { text: 'Para que PICTOMARU se descargue y se actualice mucho más rápido, la voz natural con IA ya no va dentro de la app.' }),
+      h('p', { text: 'Se descarga una sola vez (' + m.VOICE_MB + ' MB, mejor con wifi) y después funciona sin internet. Mientras tanto se usa la voz de la tablet.' })),
+      [{ label: 'Más tarde', value: null }, { label: '⬇️ Descargar la voz', value: 'ok', kind: 'primary' }]);
+    if (r !== 'ok') { toast('Puedes descargarla cuando quieras en Ajustes → Voz.'); return; }
+    const bar = h('div', { class: 'toast', role: 'status', style: { position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', zIndex: 9999 }, text: 'Descargando la voz natural…' });
+    document.body.append(bar);
+    try { await m.piperDownload(p => { bar.textContent = 'Descargando la voz natural… ' + p + ' %'; }); toast('Voz natural descargada. Ya funciona sin internet.'); }
+    catch (e) { toast((e.message || 'No se pudo descargar la voz.') + ' Inténtalo en Ajustes → Voz.', 'error'); }
+    finally { bar.remove(); }
+  }).catch(() => {});
   // ¿Se cerró la app la última vez mientras trabajaba la IA? (falta de memoria) → se avisa y se usa menos memoria.
   import('./core/ai.js').then(async m => {
     if (!(await m.checkCrash())) return;

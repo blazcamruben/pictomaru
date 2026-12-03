@@ -7,7 +7,7 @@ import { saveFile, isNative, notifications, plugin, hasPlugin, shareText } from 
 import { bundledCount } from '../core/arasaac.js';
 import { LANGS, translateCore } from '../data/languages.js';
 import { espeakAvailable } from '../core/espeak.js';
-import { piperSpeakers, piperAvailable } from '../core/piper.js';
+import { piperSpeakers, piperAvailable, piperWhere, piperDownloadable, piperDownload, piperRemove, VOICE_MB } from '../core/piper.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 import { checkUpdate, installUpdate, buildInfo } from '../core/updates.js';
 import { startTour } from '../core/guide.js';
@@ -95,14 +95,41 @@ export function render(root, [initialTab]) {
         h('div', { class: 'row' }, useBtn, h('button', { type: 'button', class: 'btn small', text: '🔄 Comprobar de nuevo', onclick: refresh })),
         h('p', { class: 'muted', text: 'En el paso 2 elige «Español (España)». En «Ajustes de voz de Android» pon «Servicios de voz de Google» como motor preferido.' }));
     };
+    // Voz natural con IA: ya no va dentro de la APK (63 MB); se descarga aquí una vez y funciona sin internet.
+    function naturalVoiceRow() {
+      const box = h('div', { class: 'stack nat-voice', 'aria-live': 'polite' });
+      const paint = async () => {
+        const w = await piperWhere();
+        if (w === 'incluida') return box.replaceChildren();
+        if (w === 'descargada') return box.replaceChildren(h('p', { class: 'muted', text: '✅ Voz natural con IA descargada en esta tablet: funciona sin internet. Elígela arriba, en «Voz».' }),
+          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', text: '🗑️ Quitar la voz natural (libera ' + VOICE_MB + ' MB)', onclick: async () => {
+            if (!(await confirmDialog('Quitar la voz natural', 'Se borra de esta tablet. Podrás volver a descargarla cuando quieras.', 'Quitar', true))) return;
+            if (String(s.voice || '').startsWith('piper')) set('voice', '');
+            await piperRemove(); toast('Voz natural quitada.'); voiceSel.querySelectorAll('option[value^=piper]').forEach(o => o.remove()); paint(); } })));
+        if (!(await piperDownloadable())) return box.replaceChildren(h('p', { class: 'muted', text: 'La voz natural con IA no está en la versión ligera. Usa la voz de la tablet o la voz incluida eSpeak.' }));
+        const btn = h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar la voz natural con IA (' + VOICE_MB + ' MB)' });
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            await piperDownload(p => { btn.textContent = 'Descargando la voz… ' + p + ' %'; });
+            for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') }));
+            const first = voiceSel.querySelector('option[value^=piper]'); if (first) { voiceSel.value = first.value; set('voice', first.value); }
+            toast('Voz natural descargada. Ya funciona sin internet.'); paint();
+          } catch (e) { toast(e.message || 'No se pudo descargar la voz.', 'error'); btn.disabled = false; btn.textContent = '⬇️ Volver a intentarlo'; }
+        };
+        box.replaceChildren(h('p', { class: 'muted', text: '🗣️ Voz natural con IA en castellano: suena mucho mejor que la robótica y funciona sin internet. Se descarga una sola vez (' + VOICE_MB + ' MB, mejor con wifi).' }), h('div', { class: 'row' }, btn));
+      };
+      paint();
+      return box;
+    }
     const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
     speech.diagnose(s).then(r => { voiceDiag.textContent = r.included ? r.engine : r.engine + ' · ' + (r.using ? 'usará ' + r.using + (r.voice && !s.voice ? ' · voz predeterminada: ' + r.voice : '') : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
-    speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await piperAvailable()) for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (incluida, sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz robótica incluida (eSpeak)' })); voiceSel.value = s.voice; });
+    speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await piperAvailable()) for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz robótica incluida (eSpeak)' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),
       h('p', { class: 'muted', text: 'Motor de voz: ' + ({ native: 'voz del sistema Android', web: 'voz del navegador', none: 'no disponible' })[speech.engine] }),
       field('Idioma de comunicación', langSel, 'Voz, búsqueda de pictogramas y vocabulario núcleo. La conjugación automática solo funciona en español. Los menús y los mensajes de los juegos siguen en español.'),
-      field('Velocidad', rate), field('Tono', pitch), field('Voz', voiceSel),
+      field('Velocidad', rate), field('Tono', pitch), field('Voz', voiceSel), naturalVoiceRow(),
       toggle('Decir cada pictograma al tocarlo', s.speakOnTap, v => set('speakOnTap', v)),
       toggle('Borrar la frase después de decirla', s.clearAfterSpeak, v => set('clearAfterSpeak', v)),
       toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
