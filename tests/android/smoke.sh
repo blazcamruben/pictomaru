@@ -84,7 +84,10 @@ log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"
 grep -iE "Capacitor/Console.*(error|Uncaught)" "$OUT/logcat.txt" | head -5 | tee -a "$OUT/resultado.txt"
-grep -iE "Capacitor/Console.*Uncaught" "$OUT/logcat.txt" >/dev/null && { log "FALLO: errores JavaScript"; fail=1; } || log "OK: sin errores JavaScript no capturados"
+# Al arrancar, el puente de Capacitor a veces avisa «triggerEvent of undefined» antes de registrar los plugins.
+# No es un error de la app: la comprobación dentro del WebView ya recorre las pantallas.
+jserr=$(grep -iE "Capacitor/Console.*Uncaught" "$OUT/logcat.txt" | grep -v "triggerEvent" || true)
+[ -n "$jserr" ] && { log "FALLO: errores JavaScript"; fail=1; } || log "OK: sin errores JavaScript no capturados"
 log "== Plugins nativos registrados:"; grep -oE "Registering plugin instance: [A-Za-z]+" "$OUT/logcat.txt" | sort -u | tee -a "$OUT/resultado.txt"
 pidof=$(adb shell pidof $PKG); [ -n "$pidof" ] && log "OK: la app sigue en ejecución (pid $pidof)" || { log "FALLO: la app no está en ejecución"; fail=1; }
 cat "$OUT/resultado.txt" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"

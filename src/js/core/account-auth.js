@@ -2,6 +2,7 @@
 // El verificador PKCE se queda en esta tablet hasta el canje y no se manda al servidor de pictogramas.
 import { AUTH_REDIRECT } from './account-config.js';
 import { exchangePkce, sessionFromToken } from './account-api.js';
+import { hasPlugin, isNative, plugin } from './native.js';
 
 const VERIFIER = 'pm-account-pkce';
 const b64u = bytes => {
@@ -56,11 +57,9 @@ export async function completeCallback(rawUrl, { url, key, fetchImpl, sessionSto
 
 // En el navegador de desarrollo no hay enlace profundo: no hace nada.
 export function installAuthCallback() {
-  const cap = globalThis.window?.Capacitor;
-  if (!cap?.isNativePlatform?.()) return;
-  const app = cap.Plugins?.App;
-  if (!app?.addListener) return;
-  app.addListener('appUrlOpen', async ({ url } = {}) => {
+  if (!isNative() || !hasPlugin('App')) return;
+  plugin('App').addListener('appUrlOpen', async (event) => {
+    const url = event?.url || '';
     if (!url || !url.startsWith('es.pictomaru.app://auth/callback')) return;
     const { store } = await import('./store.js');
     const { accountServer } = await import('./account-config.js');

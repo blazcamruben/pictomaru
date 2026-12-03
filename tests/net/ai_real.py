@@ -53,6 +53,8 @@ async def main():
         import tempfile
         ctx = await p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='pm-ia-'), executable_path=args.chrome, args=['--no-sandbox'], viewport={'width': 1100, 'height': 900})
         await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{});")
+        # Esta rama puede ir por detrás de la versión publicada: el aviso no debe rehacer la pantalla a mitad de un clic.
+        await ctx.route('https://api.github.com/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
         page = ctx.pages[0] if ctx.pages else await ctx.new_page(); errs = []
         page.on('crash', lambda: errs.append('pageerror: LA PÁGINA SE HA CERRADO (memoria)'))
         page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
@@ -131,8 +133,17 @@ async def main():
         await page.evaluate("location.hash='#/textpicto'"); await page.wait_for_selector('main textarea')
         await page.locator('main textarea').fill('Quiero un automóvil rojo'); await page.get_by_role('button', name='🧩 Convertir').click(); await page.wait_for_timeout(500)
         before = await page.locator('.t2p-cell.none').count()
-        if before and await page.get_by_role('button', name='🤖 Buscar por significado (IA)').count():
-            t = time.time(); await page.get_by_role('button', name='🤖 Buscar por significado (IA)').click()
+        seek = page.get_by_role('button', name='🤖 Buscar por significado (IA)')
+        if before and await seek.count():
+            t = time.time()
+            # Un guardado puede volver a pintar la pantalla y soltar el botón justo al pulsarlo.
+            for attempt in range(4):
+                try:
+                    await seek.click(timeout=8000)
+                    break
+                except Exception:
+                    if attempt == 3: raise
+                    await page.wait_for_timeout(400)
             for _ in range(240):
                 await page.wait_for_timeout(1000)
                 if await page.get_by_role('button', name='🤖 Pensando…').count() == 0: break
