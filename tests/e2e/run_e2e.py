@@ -1349,40 +1349,58 @@ async def main():
             from PIL import Image
             async def ntfy(route):
                 await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, body='' if '/json' in route.request.url else '{}')
-            # Tablet de casa: crea el vínculo y enseña el QR
+            # Tablet de casa: crea el vínculo y enseña un QR para cada uno
             ca, A = await new_page(browser); await ca.route('https://ntfy.sh/**', ntfy)
             await A.evaluate(ST % "return store.updateProfileMeta(store.meta.active,{name:'Lucas',avatar:'🦁'})"); await A.wait_for_timeout(300)
             await go(A, 'link'); await unlock_family_no_pin(A); await A.wait_for_timeout(300)
             await A.get_by_label('Nombre de esta tablet').fill('Mamá'); await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click()
             await A.wait_for_selector('canvas.qr-big', timeout=8000)
-            qr_png = await A.evaluate("document.querySelector('canvas.qr-big').toDataURL('image/png')")
+            qrs = {}
+            for r in ('profesor', 'alumno'):
+                await A.locator(f'dialog [role=tab][data-role={r}]').click(); await A.wait_for_timeout(200)
+                qrs[r] = (await A.evaluate("document.querySelector('canvas.qr-big').toDataURL('image/png')"), await A.locator('dialog p[aria-live]').inner_text())
+                if r == 'profesor': await shot(A, '96-qr-vinculo')
             code = await A.evaluate(ST % "return store.data.link.code")
-            await shot(A, '96-qr-vinculo')
             await A.locator('dialog').get_by_role('button', name='Cerrar').click(); await ca.close()
-            # Vídeo de «cámara» con el QR (formato y4m que Chrome usa como cámara falsa)
-            img = Image.open(io.BytesIO(base64.b64decode(qr_png.split(',')[1]))).convert('RGB')
-            frame = Image.new('RGB', (640, 480), (200, 200, 200)); q = img.resize((400, 400)); frame.paste(q, (120, 40))
-            y, u, v = frame.convert('YCbCr').split(); u = u.resize((320, 240)); v = v.resize((320, 240))
-            y4m = tempfile.NamedTemporaryFile(suffix='.y4m', delete=False)
-            y4m.write(b'YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n')
-            for _ in range(20): y4m.write(b'FRAME\n' + y.tobytes() + u.tobytes() + v.tobytes())
-            y4m.close()
-            # Tablet del cole: escanea con la cámara y queda unida en la ficha del mismo alumno
-            b2 = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', f'--use-file-for-fake-video-capture={y4m.name}'])
-            cb, B = await new_page(b2); await cb.route('https://ntfy.sh/**', ntfy)
-            await B.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await B.wait_for_timeout(300)
-            profiles_before = await B.evaluate(ST % "return store.meta.profiles.length")
-            await go(B, 'link'); await B.wait_for_timeout(400)
-            await B.get_by_label('Nombre de esta tablet').fill('Tutora')
-            await B.get_by_role('button', name='📷 Escanear el QR de otra tablet').click()
-            await B.wait_for_selector('dialog h2:has-text("Unirse a")', timeout=20000)
-            title = await B.locator('dialog h2').inner_text()
-            await B.locator('dialog').get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_timeout(1500)
-            res = await B.evaluate(ST % "return {n:store.meta.profiles.length, name:store.profile.name, avatar:store.profile.avatar, code:store.data.link&&store.data.link.code, dev:store.meta.sync&&store.meta.sync.names}")
-            await cb.close(); await b2.close(); os.unlink(y4m.name)
-            ok = title == 'Unirse a 🦁 Lucas' and res['n'] == profiles_before + 1 and res['name'] == 'Lucas' and res['avatar'] == '🦁' and res['code'] == code
-            return ok, f'QR leído con la cámara → «{title}»; ficha creada={res["name"]} {res["avatar"]} (perfiles {profiles_before}→{res["n"]}); mismo código={res["code"] == code}; nombre={res["dev"]}'
-        await step('Unirse con QR: el cole escanea el QR de casa con la cámara y queda unido en la ficha del mismo alumno', t_qr_link())
+            def cam(png):   # vídeo de «cámara» con el QR (formato y4m que Chrome usa como cámara falsa)
+                img = Image.open(io.BytesIO(base64.b64decode(png.split(',')[1]))).convert('RGB')
+                frame = Image.new('RGB', (640, 480), (200, 200, 200)); frame.paste(img.resize((400, 400)), (120, 40))
+                y, u, v = frame.convert('YCbCr').split(); u = u.resize((320, 240)); v = v.resize((320, 240))
+                f = tempfile.NamedTemporaryFile(suffix='.y4m', delete=False)
+                f.write(b'YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n')
+                for _ in range(20): f.write(b'FRAME\n' + y.tobytes() + u.tobytes() + v.tobytes())
+                f.close(); return f.name
+            STATE = ST % "return import('./js/core/auth.js').then(({auth})=>({role:auth.role, n:store.meta.profiles.length, name:store.profile.name, avatar:store.profile.avatar, code:store.data.link&&store.data.link.code, names:(store.meta.sync&&store.meta.sync.names)||{}, start:store.meta.startSpace||'', screen:document.querySelector('main').dataset.screen}))"
+            async def scanner(role):
+                y4m = cam(qrs[role][0])
+                b2 = await p.chromium.launch(executable_path=args.chrome, args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', f'--use-file-for-fake-video-capture={y4m}'])
+                cb, B = await new_page(b2); await cb.route('https://ntfy.sh/**', ntfy)
+                await B.reload(); await B.wait_for_selector('.spaces', timeout=8000)
+                before = await B.evaluate(ST % "return store.meta.profiles.length")
+                await B.locator('[data-qr-join]').click()   # desde «¿Quién va a usar PICTOMARU?»
+                await B.wait_for_selector('dialog h2:has-text("Unirse a")', timeout=20000)
+                title = await B.locator('dialog h2').inner_text(); note = await B.locator('dialog .space-as').inner_text()
+                if role == 'profesor': await B.get_by_label('Nombre de esta tablet').fill('Tutora')
+                await B.locator('dialog').get_by_role('button', name='🔗 Unirme').click()
+                if role == 'profesor':   # entra en Profesorado: crea su PIN
+                    await B.wait_for_selector('dialog input[name=p1]', timeout=8000)
+                    await B.locator('dialog input[name=p1]').fill('3333'); await B.locator('dialog input[name=p2]').fill('3333')
+                    await B.locator('dialog').get_by_role('button', name='Crear PIN y entrar').click()
+                await B.wait_for_timeout(1500)
+                res = await B.evaluate(STATE); res['before'] = before; res['title'] = title; res['note'] = note
+                if role == 'alumno':   # al volver a abrir la app, arranca en el espacio del alumno
+                    await B.goto(B.url.split('#')[0]); await B.wait_for_selector('#main[data-screen]'); await B.wait_for_timeout(600)
+                    res['reopen'] = await B.evaluate("document.querySelector('main').dataset.screen")
+                    await shot(B, '97-qr-tablet-alumno')
+                await cb.close(); await b2.close(); os.unlink(y4m)
+                return res
+            T = await scanner('profesor'); K = await scanner('alumno')
+            common = lambda r: r['title'] == 'Unirse a 🦁 Lucas' and r['n'] == r['before'] + 1 and r['name'] == 'Lucas' and r['avatar'] == '🦁' and r['code'] == code
+            ok = (common(T) and T['role'] in ('profesor', 'profesional') and T['names'].get('profesor') == 'Tutora' and T['screen'] == 'home' and 'Profesorado' in qrs['profesor'][1]
+                  and common(K) and K['role'] == 'usuario' and K['start'] == 'alumno' and K['names'].get('alumno') == 'Tablet de Lucas' and K['reopen'] == 'home' and 'sin PIN' in qrs['alumno'][1])
+            return ok, (f'QR profesorado → «{T["title"]}», rol={T["role"]}, nombre={T["names"]}, pantalla={T["screen"]}, ficha {T["name"]} {T["avatar"]} ({T["before"]}→{T["n"]}), mismo código={T["code"] == code}; '
+                        f'QR alumno → rol={K["role"]}, arranque={K["start"]}, nombre={K["names"]}, al reabrir={K["reopen"]}, mismo código={K["code"] == code}')
+        await step('QR por rol: un QR para la tablet del alumno, otro para la familia y otro para el profesorado; se escanea desde «¿Quién va a usar PICTOMARU?» y cada tablet entra en su espacio de la misma ficha', t_qr_link())
 
         STORE = "import('./js/core/store.js').then(({store})=>{%s})"
         async def t_countdown():

@@ -155,37 +155,16 @@ export function render(root) {
           if (!(await confirmDialog('Desvincular', 'Esta tablet dejará de recibir y enviar cosas de ' + p.name + '. Lo ya recibido se queda. Las demás tablets siguen vinculadas.', 'Desvincular', true))) return;
           await leaveLink(store.meta.active); toast('Desvinculada.'); draw(); } })));
   }
-  // QR con el código y la ficha básica del alumno, para que otra tablet se una escaneándolo.
+  // QR con el código y la ficha básica del alumno: uno para la tablet del alumno, otro para la familia y otro para el profesorado.
   async function offerQR() {
-    const { linkPayload, showLinkQR } = await import('../core/qrscan.js');
+    const { showLinkQR } = await import('../core/qrscan.js');
     const prof = store.profile;
-    await showLinkQR(linkPayload({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup }), prof.name);
+    await showLinkQR({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup }, prof.name);
   }
-  // Escanear el QR de otra tablet: se une la ficha del mismo alumno (la crea en esta tablet si no la tiene).
+  // Escanear el QR de otra tablet: se une la ficha del mismo alumno, en el espacio que indique el QR.
   async function joinByQR(nameInput) {
-    const { scanQR, parsePayload } = await import('../core/qrscan.js');
-    const text = await scanQR('Escanea el QR de la otra tablet');
-    if (!text) return;
-    const info = parsePayload(text);
-    if (!info) return toast('Ese QR no es de un vínculo de PICTOMARU.', 'error');
-    const who = info.name || 'el alumno';
-    const same = store.meta.profiles.find(x => info.name && x.name.trim().toLowerCase() === info.name.trim().toLowerCase());
-    const opts = [['new', '➕ Crear la ficha de ' + who + ' en esta tablet'], ...store.meta.profiles.map(x => [x.id, 'Usar el perfil «' + x.name + '» de esta tablet'])];
-    const pick = select(opts, same ? same.id : (info.name ? 'new' : store.meta.active), { 'aria-label': 'Ficha del alumno' });
-    const dev = h('input', { class: 'text', maxlength: 40, 'aria-label': 'Nombre de esta tablet', placeholder: 'Ej.: Mamá, Tutora de 2.º B' }); dev.value = nameInput?.value.trim() || deviceName() || '';
-    const ok = await modal('Unirse a ' + (info.avatar ? info.avatar + ' ' : '') + who, h('div', { class: 'stack' },
-      h('p', { text: 'Esta tablet quedará unida con la que enseña el QR: mensajes, tareas, parte del día, objetivos y cuaderno de ' + who + ' llegarán a las dos.' }),
-      field('¿En qué ficha de esta tablet?', pick), field('Nombre de esta tablet (lo verán las demás)', dev)),
-      [{ label: 'Cancelar', value: null }, { label: '🔗 Unirme', submit: true, kind: 'primary', collect: () => 'ok' }]);
-    if (!ok) return;
-    if (!dev.value.trim()) return toast('Escribe cómo se llama esta tablet (por ejemplo «Mamá» o «Tutora»).', 'warn');
-    try {
-      let id = pick.value;
-      if (id === 'new') { const m = await store.createProfile({ name: info.name || 'Alumno', avatar: info.avatar || '🙂', ageGroup: info.ageGroup || undefined }); id = m.id; }
-      if (id !== store.meta.active) await store.switchProfile(id);
-      await joinLink(id, info.code, { name: dev.value.trim(), role: auth.role });
-      toast('Unida a ' + who + '. Ya se sincronizan.'); await syncAll(); draw();
-    } catch (e) { toast(e?.message || 'No se pudo unir.', 'error'); }
+    const { joinFromQR } = await import('../core/qrscan.js');
+    if (await joinFromQR({ defaultName: nameInput?.value.trim() })) draw();
   }
   const requireAdult = async () => auth.role !== 'usuario' || (await import('../main.js')).requestRole('view-panel');
 

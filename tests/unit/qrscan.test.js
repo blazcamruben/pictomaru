@@ -9,7 +9,9 @@ test('QR del vínculo: código y ficha del alumno (con tildes y emoji) ida y vue
   const code = 'PM-ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ2';
   const p = linkPayload({ code, name: 'Lucía Muñoz', avatar: '🦁', ageGroup: 'infantil' });
   assert.ok(p.startsWith('PICTOMARU:'));
-  assert.deepEqual(parsePayload(p), { code, name: 'Lucía Muñoz', avatar: '🦁', ageGroup: 'infantil' });
+  assert.deepEqual(parsePayload(p), { code, name: 'Lucía Muñoz', avatar: '🦁', ageGroup: 'infantil', role: '' });
+  for (const role of ['alumno', 'familia', 'profesor']) assert.equal(parsePayload(linkPayload({ code, name: 'L', role })).role, role);   // el QR dice para quién es
+  assert.equal(parsePayload(linkPayload({ code, name: 'L', role: 'admin' })).role, '');   // un rol desconocido no se acepta
   assert.ok(qrMatrix(p).length <= 57, 'cabe en un QR de versión 10 como mucho');
   assert.equal(parsePayload('código: ' + code.toLowerCase()).code, code);   // también un código escrito tal cual
   assert.equal(parsePayload('https://otra-cosa.example'), null);
