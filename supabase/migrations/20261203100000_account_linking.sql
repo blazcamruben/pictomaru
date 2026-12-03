@@ -270,6 +270,9 @@ begin
     while bits >= 5 loop
       bits := bits - 5;
       out := out || substr(alphabet, (((value >> bits) & 31) + 1)::int, 1);
+      -- Solo quedan los bits aún no escritos: si no, bigint se da la vuelta a los 64 bits
+      -- y el código no coincidiría con el que calcula la tablet.
+      if bits > 0 then value := value & ((1 << bits) - 1); else value := 0; end if;
     end loop;
   end loop;
   if bits > 0 then
@@ -305,6 +308,7 @@ begin
       bits := bits - 8;
       hex := hex || lpad(to_hex(((value >> bits) & 255)::int), 2, '0');
       produced := produced + 1;
+      if bits > 0 then value := value & ((1 << bits) - 1); else value := 0; end if;
     end if;
   end loop;
   if bits > 0 and ((value & ((1 << bits) - 1)) <> 0) then

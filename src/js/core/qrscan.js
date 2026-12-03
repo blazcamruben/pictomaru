@@ -75,7 +75,10 @@ export async function scanQR(title = 'Escanea el código QR') {
       status.textContent = 'Apunta al QR que enseña la otra tablet.';
       const cv = document.createElement('canvas');
       while (!done) {
-        if (video.readyState >= 2) { const t = await decode(video, cv).catch(() => ''); if (t && parsePayload(t)) { finish(t); break; } }
+        if (video.readyState >= 2) {
+          const t = await decode(video, cv).catch(() => '');
+          if (t && (parsePayload(t) || String(t).trim().startsWith('PICTOMARU2:'))) { finish(t); break; }
+        }
         await new Promise(r => setTimeout(r, 250));
       }
     } catch (e) { status.textContent = e?.name === 'NotAllowedError' ? 'Sin permiso para la cámara. Puedes usar una foto del QR.' : 'No se pudo abrir la cámara. Puedes usar una foto del QR.'; }
@@ -116,6 +119,10 @@ export async function joinFromQR({ defaultName = '' } = {}) {
   const sync = await import('./sync.js');
   const text = await scanQR('Escanea el QR de la otra tablet');
   if (!text) return false;
+  if (String(text).trim().startsWith('PICTOMARU2:')) {
+    const { openAccountFromQr } = await import('../screens/account.js');
+    return openAccountFromQr(text);
+  }
   const info = parsePayload(text);
   if (!info) { toast('Ese QR no es de un vínculo de PICTOMARU.', 'error'); return false; }
   const who = info.name || 'el alumno', role = info.role;

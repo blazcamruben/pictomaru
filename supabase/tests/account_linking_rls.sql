@@ -35,6 +35,10 @@ begin
   if char_length(pm.base32_encode(raw)) <> 52 then
     raise exception 'el código dictado debe tener 52 caracteres';
   end if;
+  if pm.base32_encode(decode('000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f', 'hex'))
+     <> '000G40R40M30E209185GR38E1W8124GK2GAHC5RR34D1P70X3RFG' then
+    raise exception 'base32 no coincide con el código que calcula la tablet';
+  end if;
 end $$;
 
 -- anon no lee ni escribe tablas, ni llama a los RPC de cuentas.

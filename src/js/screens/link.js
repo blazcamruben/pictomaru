@@ -75,7 +75,8 @@ export function render(root) {
       h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
       h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
-      h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, las demás le reenvían el cuaderno y la agenda recientes.' }));
+      h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, las demás le reenvían el cuaderno y la agenda recientes.' }),
+      h('a', { class: 'btn', href: '#/account', text: '👤 Cuenta vinculada (opcional)' }));
   }
 
   function statusCard(link, srv) {

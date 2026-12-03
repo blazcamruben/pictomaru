@@ -1,21 +1,11 @@
-# PICTOMARU Amigos · Backend (fase 2)
+# SQL de PICTOMARU
 
-Esta carpeta contiene un **borrador de esquema**, no un chat operativo.
+Hay tres piezas distintas. No son intercambiables.
 
-## Principios
-- Proyecto Supabase **dedicado** a PICTOMARU, separado de Copacabana y otros servicios.
-- Identidad mediante Supabase Auth, sin exponer service_role al navegador.
-- Contactos por invitación, aceptación expresa y bloqueo.
-- Mensajes privados con Row Level Security; sin directorio público.
-- Datos personales mínimos. No guardar información sanitaria o diagnósticos.
+| Archivo | Para qué es |
+| --- | --- |
+| `migrations/20261203100000_account_linking.sql` | Cuentas vinculadas. Esquema privado `pm`, permisos y funciones. Es la que hay que aplicar en el proyecto nuevo. |
+| `vinculo.sql` | Transporte del vínculo antiguo `PM-…` (canal cifrado, sin cuentas). Sigue valiendo para quien no migre. |
+| `schema.sql` | Borrador antiguo, no operativo. No es el esquema de las cuentas vinculadas y no debe ejecutarse como si lo fuera. |
 
-## Pendientes antes de activar
-1. Revisar y probar SQL en un proyecto de pruebas aislado; añadir migraciones reversibles.
-2. Crear un flujo de invitación mediante códigos de un solo uso y expiración; no exponer UUID en enlaces públicos.
-3. Diseñar consentimiento, tutores y apoyos para menores y personas que los necesiten, sin eliminar su autonomía.
-4. Añadir políticas de abuso, reporte, límites de mensajes, bloqueo, borrado y retención.
-5. Verificar RLS con usuarios A, B, C y bloqueos, incluida la imposibilidad de alterar remitentes.
-6. Crear cliente autenticado y pruebas de extremo a extremo.
-7. Completar información de privacidad, seguridad y protección de datos antes del despliegue.
-
-**No ejecutar en producción sin revisión de seguridad.**
+La app no trae la dirección ni las claves del proyecto. Cómo crear el proyecto nuevo, en la UE y sin exponer el esquema `pm`, está en `docs/SUPABASE_CUENTAS.md`. Las pruebas de aislamiento se lanzan con `npm run test:sql` y no necesitan un proyecto alojado.

@@ -352,10 +352,11 @@ export function render(root, [initialTab]) {
       h('div', { class: 'card stack' }, h('h2', { text: 'Pictogramas ARASAAC' }),
         h('p', { text: 'Los símbolos pictográficos utilizados son propiedad del Gobierno de Aragón y han sido creados por Sergio Palao para ARASAAC (https://arasaac.org), que los distribuye bajo Licencia Creative Commons BY-NC-SA 4.0.' })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Privacidad' }),
-        h('ul', {}, h('li', { text: 'Todos los datos se guardan solo en este dispositivo. La app no tiene cuentas ni servidores propios y no envía datos personales.' }),
-          h('li', { text: 'Solo se conecta a Internet para buscar y descargar pictogramas de ARASAAC cuando tú lo pides.' }),
+        h('ul', {}, h('li', { text: 'Sin cuenta, los datos se quedan en este dispositivo. La cuenta vinculada es opcional: el cuaderno y las fotos salen cifrados y el servidor no puede leerlos.' }),
+          h('li', { text: 'Casa y cole puede usar ntfy.sh (sin cuenta) para mensajes ya cifrados. La cámara solo se abre al escanear un QR y el micrófono al dictar o grabar.' }),
           h('li', { text: store.meta.vault ? 'Los datos de este dispositivo están cifrados con contraseña (AES-256-GCM).' : 'Los datos de este dispositivo no están cifrados (se puede activar en Copias → Proteger los datos). El PIN impide entrar desde la app en la configuración y el seguimiento, pero no protege frente a alguien con acceso técnico al dispositivo.' }),
-          h('li', { text: 'Las copias e informes exportados quedan fuera de la app: custódialos de forma confidencial.' }))),
+          h('li', { text: 'Las copias e informes exportados quedan fuera de la app: custódialos de forma confidencial.' })),
+        h('a', { class: 'btn', href: '#/account', text: 'Cuenta vinculada (opcional)' })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Aviso' }), h('p', { text: 'PICTOMARU es una herramienta de apoyo. No es un producto sanitario ni sustituye la valoración profesional. La pantalla de ayuda no avisa automáticamente a nadie: en una emergencia, llama al 112.' })));
   }
   draw();

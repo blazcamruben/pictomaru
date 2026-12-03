@@ -19,6 +19,17 @@ for (const p of perms) if (!manifest.includes(`"${p}"`)) manifest = manifest.rep
 // La cámara (para escanear el QR del vínculo) es opcional: la app se instala también en tablets sin cámara.
 if (!manifest.includes('android.hardware.camera')) manifest = manifest.replace('</manifest>', '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
 if (!manifest.includes('android.intent.action.TTS_SERVICE')) manifest = manifest.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>');
+// Vuelta de Google y del correo: es.pictomaru.app://auth/callback
+if (!manifest.includes('android:host="auth"')) {
+  manifest = manifest.replace(/(<activity[^>]*android:name="[\w.]*MainActivity"[\s\S]*?)(\s*<\/activity>)/, `$1
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="es.pictomaru.app" android:host="auth" android:pathPrefix="/callback" />
+            </intent-filter>$2`);
+  if (!manifest.includes('android:host="auth"')) { console.error('patch-android: no se pudo declarar el enlace de la cuenta'); process.exit(1); }
+}
 // Accesos directos (res/xml/shortcuts.xml) en la actividad principal.
 if (!manifest.includes('android.app.shortcuts')) {
   manifest = manifest.replace(/(<activity[^>]*android:name="[\w.]*MainActivity"[\s\S]*?)(\s*<\/activity>)/, '$1\n            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />$2');
