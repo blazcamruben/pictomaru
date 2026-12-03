@@ -237,7 +237,15 @@ export function stateOf(d, now = Date.now()) {
   return { diary, work: workStateOf(d, now), agenda: (d.agenda || []).map(a => ({ ...a, img: String(a.img || '').startsWith('arasaac:') ? a.img : '' })) };
 }
 
-let busy = false, timer = null;
+let busy = false, timer = null, notifyAt = 0, notifyCode = '';
+// Avisos con la app cerrada: se le pasa a Android lo ya visto y los vínculos actuales (como mucho cada 5 minutos o si cambian).
+function notifyRefresh() {
+  if (!store.meta?.linkNotify?.on) return;
+  const codes = store.data?.link?.code || '';
+  if (Date.now() - notifyAt < 300000 && codes === notifyCode) return;
+  notifyAt = Date.now(); notifyCode = codes;
+  import('./linknotify.js').then(m => m.configure()).catch(() => {});
+}
 const listeners = new Set();
 export const onSync = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 function flushSoon() { clearTimeout(timer); timer = setTimeout(() => syncAll().catch(() => {}), 400); }
@@ -296,7 +304,7 @@ export async function syncAll() {
       } catch (e) { errors++; await store.updateProfileData(p.id, d => { d.link.error = String(e?.message || e).slice(0, 120); }); continue; }
       await store.updateProfileData(p.id, d => { d.link.error = ''; });
     }
-  } finally { busy = false; }
+  } finally { busy = false; notifyRefresh(); }
   for (const fn of listeners) try { fn(notes); } catch { /* aviso */ }
   return { ok: !errors, notes };
 }

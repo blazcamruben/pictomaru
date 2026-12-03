@@ -294,6 +294,7 @@ async function boot() {
   };
   installAudioUnlock();
   installShortcuts();
+  import('./core/linknotify.js').then(m => m.init()).catch(() => {});
   // Desde la 1.33 la voz natural no va dentro de la APK (para que instalar y actualizar sea rápido). Quien la usaba
   // puede descargarla con un toque; mientras tanto se usa la voz de la tablet.
   import('./core/piper.js').then(async m => {

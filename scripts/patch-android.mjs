@@ -32,6 +32,8 @@ await writeFile(manifestPath, manifest);
 // de que el FileProvider de Capacitor comparte la caché (donde se descarga la APK).
 const javaDir = join(app, 'src', 'main', 'java', 'es', 'pictomaru', 'app');
 await cp(join(root, 'resources', 'android', 'java', 'ApkInstallerPlugin.java'), join(javaDir, 'ApkInstallerPlugin.java'));
+// Avisos del vínculo con la app cerrada (WorkManager)
+for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
 const mainPath = join(javaDir, 'MainActivity.java');
 let mainAct = await readFile(mainPath, 'utf8');
 if (!mainAct.includes('ApkInstallerPlugin')) {
@@ -39,6 +41,7 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(ApkInstallerPlugin.class);
+        registerPlugin(LinkNotifyPlugin.class);
         super.onCreate(savedInstanceState);
         // Si Android cierra el visor web por falta de memoria (p. ej. con el modelo de IA cargado), la app no se
         // cierra: se vuelve a abrir la actividad y la página avisa (la marca «pm-ai-loading» queda en localStorage).
@@ -53,7 +56,7 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
         });
     }
 }`);
-  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
+  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('LinkNotifyPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
   await writeFile(mainPath, mainAct);
 }
 const fpPath = join(app, 'src', 'main', 'res', 'xml', 'file_paths.xml');
@@ -104,5 +107,8 @@ if (!gradle.includes('signingConfigs')) {
     buildTypes {`);
   gradle = gradle.replace(/release \{\n(\s*)minifyEnabled false/, `release {\n$1if (System.getenv("PICTOMARU_KEYSTORE_FILE")) { signingConfig signingConfigs.release }\n$1minifyEnabled false`);
 }
+// WorkManager para revisar el vínculo en segundo plano (avisos con la app cerrada)
+if (!gradle.includes('androidx.work:work-runtime')) gradle = gradle.replace(/dependencies \{/, 'dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"');
+if (!gradle.includes('androidx.work:work-runtime')) { console.error('patch-android: no se pudo añadir WorkManager'); process.exit(1); }
 await writeFile(gradlePath, gradle);
 console.log(`patch-android: recursos copiados, permisos [${perms.join(', ')}], versión ${pkg.version} (${versionCode}).`);

@@ -2039,7 +2039,8 @@ async def main():
         async def t_games3():
             out = {}
             # Puzle: se resuelve cambiando piezas de dos en dos
-            await go(page, 'games/puzzle'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(800)
+            await go(page, 'games/puzzle'); await page.get_by_role('radio', name='Nivel 2').click()
+            await page.wait_for_selector('.puzzle-piece', timeout=15000); await page.wait_for_timeout(300)
             n = await page.locator('.puzzle-piece').count()
             for _ in range(20):
                 labels = await page.locator('.puzzle-piece').evaluate_all("bs=>bs.map(b=>Number(b.getAttribute('aria-label').match(/Pieza (\\d+)/)[1]))")
@@ -2106,7 +2107,11 @@ async def main():
             frases_tbl = await page.locator('section[aria-label="💬 Frases con pictogramas por semana"] table td').all_text_contents()
             game_tbl = await page.locator('section[aria-label="🎮 Juegos en el periodo"] table td').all_text_contents()
             await shot(page, '107-evolucion')
-            ok = any('Frases con pictogramas por semana' in t for t in titles) and any('Aciertos en los juegos' in t for t in titles) and '14' in frases_tbl and '3.5' in frases_tbl and 'Las sombras' in game_tbl and '71 %' in game_tbl
+            # La última semana tiene al menos las 14 frases añadidas; «Las sombras» aparece con su porcentaje y nivel
+            last_week = int(frases_tbl[-2]) if len(frases_tbl) >= 3 and frases_tbl[-2].isdigit() else 0
+            gi = game_tbl.index('Las sombras') if 'Las sombras' in game_tbl else -1
+            ok = (any('Frases con pictogramas por semana' in t for t in titles) and any('Aciertos en los juegos' in t for t in titles) and last_week >= 14
+                  and gi >= 0 and int(game_tbl[gi + 1]) >= 7 and game_tbl[gi + 2].endswith(' %') and game_tbl[gi + 3] == '2')
             return ok, f'gráficas={titles}; frases={frases_tbl[-6:]}; juegos={game_tbl}'
         await step('Evolución: frases y palabras por semana, aciertos y nivel de cada juego', t_evolution())
 

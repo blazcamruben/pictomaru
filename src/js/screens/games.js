@@ -35,10 +35,10 @@ const OPPOSITES = [['grande', '🐘', 'pequeño', '🐭'], ['frío', '🥶', 'ca
   ['mojado', '💦', 'seco', '🏜️'], ['encendido', '💡', 'apagado', '🌑'], ['despierto', '😳', 'dormido', '😴'], ['limpio', '🧼', 'sucio', '🦠'],
   ['ruido', '📢', 'silencio', '🤫'], ['nuevo', '✨', 'viejo', '👴'], ['entrar', '🚪', 'salir', '🏃']];
 // Sonidos: lo que se dice (onomatopeya) y quién suena así.
-const SOUNDS = [['¡Guau, guau!', 'perro', '🐶'], ['¡Miau, miau!', 'gato', '🐱'], ['¡Muuu!', 'vaca', '🐮'], ['¡Pío, pío!', 'pájaro', '🐦'],
-  ['¡Cua, cua!', 'pato', '🦆'], ['¡Beee!', 'oveja', '🐑'], ['¡Oinc, oinc!', 'cerdo', '🐷'], ['¡Quiquiriquí!', 'gallo', '🐓'],
-  ['¡Croac, croac!', 'rana', '🐸'], ['¡Brrrum, brrrum!', 'coche', '🚗'], ['¡Chu, chu!', 'tren', '🚂'], ['¡Ring, ring!', 'teléfono', '☎️'],
-  ['¡Tic, tac!', 'reloj', '⏰'], ['¡Din, don!', 'timbre', '🔔'], ['¡Achís!', 'estornudo', '🤧'], ['¡Grrr!', 'león', '🦁']];
+const SOUNDS = [['¡Guau, guau!', 'perro', '🐶', 'el'], ['¡Miau, miau!', 'gato', '🐱', 'el'], ['¡Muuu!', 'vaca', '🐮', 'la'], ['¡Pío, pío!', 'pájaro', '🐦', 'el'],
+  ['¡Cua, cua!', 'pato', '🦆', 'el'], ['¡Beee!', 'oveja', '🐑', 'la'], ['¡Oinc, oinc!', 'cerdo', '🐷', 'el'], ['¡Quiquiriquí!', 'gallo', '🐓', 'el'],
+  ['¡Croac, croac!', 'rana', '🐸', 'la'], ['¡Brrrum, brrrum!', 'coche', '🚗', 'el'], ['¡Chu, chu!', 'tren', '🚂', 'el'], ['¡Ring, ring!', 'teléfono', '☎️', 'el'],
+  ['¡Tic, tac!', 'reloj', '⏰', 'el'], ['¡Din, don!', 'timbre', '🔔', 'el'], ['¡Achís!', 'estornudo', '🤧', 'un'], ['¡Grrr!', 'león', '🦁', 'el']];
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -620,17 +620,19 @@ function play(root, game) {
   async function drawable(item) {
     const holder = h('div', { style: { position: 'absolute', left: '-9999px', width: '200px', height: '200px' } }, pictoImage(item, { alt: '' }));
     document.body.append(holder);
+    let src = '';
     try {
-      for (let t = 0; t < 40; t++) {
-        const img = holder.querySelector('img');
-        if (img?.complete && img.naturalWidth) {
-          const w = img.naturalWidth, hh = img.naturalHeight, sc = Math.min(1, w / hh) , sw = w > hh ? hh : w, sx = (w - sw) / 2, sy = (hh - sw) / 2;
-          void sc; return (x, S) => x.drawImage(img, sx, sy, sw, sw, 0, 0, S, S);
-        }
-        if (!img && t > 3) break;
-        await wait(100);
+      for (let t = 0; t < 25 && !src; t++) { const img = holder.querySelector('img'); src = img?.currentSrc || img?.getAttribute('src') || ''; if (!img && t > 3) break; if (!src) await wait(80); }
+    } finally { holder.remove(); }
+    if (src) {
+      // Se carga aparte (la copia escondida puede ser «lazy» y no cargarse nunca).
+      const im = new Image(); im.decoding = 'async'; im.src = src;
+      const ok = await Promise.race([im.decode().then(() => true, () => false), wait(5000).then(() => false)]);
+      if (ok && im.naturalWidth) {
+        const w = im.naturalWidth, hh = im.naturalHeight, side = Math.min(w, hh), sx = (w - side) / 2, sy = (hh - side) / 2;
+        return (x, S) => x.drawImage(im, sx, sy, side, side, 0, 0, S, S);
       }
-    } finally { setTimeout(() => holder.remove(), 50); }
+    }
     const e = item.emoji || '🙂';
     return (x, S) => { x.font = Math.round(S * 0.8) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, S / 2, S * 0.54); };
   }
@@ -667,7 +669,7 @@ function play(root, game) {
       lvl < 3 ? h('p', { class: 'sound-text', text: target[0] }) : null),
       grid = h('div', { class: 'choice-grid' }, opts.map(([, who, e]) => h('button', { type: 'button', class: 'picto', 'aria-label': who, 'data-key': 's-' + who, onclick: ev => {
         if (done) return; tries++;
-        if (who === target[1]) { done = true; ev.currentTarget.classList.add('right'); const m = '¡Sí! ' + target[0] + ' Es el ' + who; fb.textContent = m + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('sound', tries === 1); after(start); }
+        if (who === target[1]) { done = true; ev.currentTarget.classList.add('right'); const m = '¡Sí! ' + target[0] + ' Es ' + target[3] + ' ' + who; fb.textContent = m + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('sound', tries === 1); after(start); }
         else miss(ev.currentTarget, fb, tgt, grid, 'Escucha otra vez.');
       } }, h('span', { class: 'opp-emoji', 'aria-hidden': 'true', text: e }), lvl < 5 ? h('span', { class: 'plabel', text: who }) : null))), fb);
     setTimeout(play, 400);
