@@ -32,6 +32,12 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://localhost:{srv.server_address[1]}/index.html'
 STORE = "import('./js/core/store.js').then(({store})=>{%s})"
 
+async def sin_aviso_de_version(ctx):
+    """Esta rama puede ir por detrás de la publicada. El aviso rehace la pantalla y se lleva el foco."""
+    async def bloquear(route):
+        await route.abort()
+    await ctx.route('https://api.github.com/**', bloquear)
+
 ROUTES = ['spaces', 'home', 'assistant', 'communicate', 'agenda', 'routines', 'routines/play/r-manos', 'link', 'account', 'textpicto', 'calm', 'tales', 'lists/', 'passport', 'countdown', 'timer',
           'games', 'games/memory', 'games/match', 'games/sequence', 'games/categories', 'games/emotions', 'games/reading', 'games/name', 'games/syll',
           'emotions', 'stories', 'stories/read/st-medico', 'practice', 'practice/pan', 'help', 'choices', 'motivation', 'panel', 'diary',
@@ -105,6 +111,7 @@ async def keyboard_checks(browser):
     """Uso con teclado, mando o pulsador (que en Android se comportan como el tabulador) y avisos para TalkBack."""
     out = {}
     ctx = await browser.new_context(viewport={'width': 1280, 'height': 800}, locale='es-ES')
+    await sin_aviso_de_version(ctx)
     await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{}); window.__pictomaruNoIncludedVoice=true; window.__spoken=[]; document.addEventListener('pictomaru:spoken',e=>__spoken.push(e.detail&&e.detail.text));")
     page = await ctx.new_page(); await page.goto(BASE); await page.wait_for_selector('#main[data-screen]')
     if await page.get_by_role('button', name='Saltar asistente').count(): await page.get_by_role('button', name='Saltar asistente').click(); await page.wait_for_timeout(300)
@@ -151,6 +158,7 @@ async def keyboard_checks(browser):
 async def big_profile(browser):
     """Rendimiento con un perfil grande: 40 categorías × 100 pictogramas y 60 fotos."""
     ctx = await browser.new_context(viewport={'width': 1280, 'height': 800}, locale='es-ES')
+    await sin_aviso_de_version(ctx)
     await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{}); window.__pictomaruNoIncludedVoice=true;")
     pg = await ctx.new_page(); await pg.goto(BASE); await pg.wait_for_selector('#main[data-screen]')
     if await pg.get_by_role('button', name='Saltar asistente').count(): await pg.get_by_role('button', name='Saltar asistente').first.click(); await pg.wait_for_timeout(300)
@@ -194,7 +202,7 @@ async def main():
             if args.only and args.only not in cname: continue
             ctx = await browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, locale='es-ES')
             await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{}); window.__pictomaruNoIncludedVoice=true;")
-            await ctx.route('https://api.github.com/**', lambda r: r.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
+            await sin_aviso_de_version(ctx)
             if 'letra-ancha' in cname: await ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='body *{letter-spacing:.08em!important}';document.head.append(s)})")
             page = await ctx.new_page(); errs = []
             page.on('pageerror', lambda e: errs.append(str(e)))

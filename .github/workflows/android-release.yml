@@ -73,8 +73,14 @@ jobs:
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
-          else ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace; fi
+          if [ "$SIGNED" = "si" ]; then tarea="assembleRelease bundleRelease"; else tarea="assembleDebug bundleRelease"; fi
+          ok=0
+          for i in 1 2 3; do
+            if ./gradlew $tarea --no-daemon --stacktrace; then ok=1; break; fi
+            echo "La compilación falló (intento $i de 3). Si Maven ha respondido 429, se espera y se reintenta."
+            sleep $((i * 30))
+          done
+          [ "$ok" = 1 ]
       - name: Reunir archivos
         env:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}

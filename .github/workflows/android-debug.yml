@@ -101,7 +101,15 @@ jobs:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
           PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          chmod +x gradlew
+          ok=0
+          for i in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then ok=1; break; fi
+            echo "La compilación falló (intento $i de 3). Si Maven ha respondido 429, se espera y se reintenta."
+            sleep $((i * 30))
+          done
+          [ "$ok" = 1 ]
       - name: Nombrar APK
         env:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
