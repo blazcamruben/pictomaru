@@ -89,6 +89,28 @@ export function normPhoto(x) {
   if (!x || typeof x !== 'object' || !idOk(x.id) || !(isImageDataURL(x.img) && x.img.length <= 600e3)) return null;
   return { id: x.id, date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : iso(x.at).slice(0, 10), at: iso(x.at), who: str(x.who, 40), caption: str(x.caption, 140), img: x.img };
 }
+// Estado local de la cuenta vinculada (v2). No guarda claves, códigos de recuperación ni el secreto PM-…
+// El vínculo v1 sigue en `link` y no cambia de forma.
+export function normAccountLink(a) {
+  if (!a || typeof a !== 'object') return null;
+  const uuid = v => (typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v.toLowerCase() : '');
+  if (!uuid(a.studentId)) return null;
+  const roles = ['familia', 'profesor', 'profesional', 'dispositivo_alumno'];
+  const statuses = ['local', 'pending', 'active', 'revoked'];
+  const ev = e => e && typeof e === 'object' && uuid(e.id) && typeof e.payload === 'string' && e.payload.length <= 2_000_000 && !/^\s*[{"]/.test(e.payload) && !/^data:/i.test(e.payload);
+  return {
+    studentId: uuid(a.studentId),
+    publicCode: str(a.publicCode, 64),
+    status: statuses.includes(a.status) ? a.status : 'local',
+    role: roles.includes(a.role) ? a.role : 'familia',
+    dekVersion: Math.round(num(a.dekVersion, 1, 1000, 1)),
+    legacyRetired: bool(a.legacyRetired),
+    deviceId: uuid(a.deviceId),
+    cursor: Math.round(num(a.cursor, 0, 1e15, 0)),
+    overflow: bool(a.overflow),
+    outbox: arr(a.outbox, 2000).filter(ev)
+  };
+}
 function normLink(l) {
   if (!l || typeof l !== 'object' || !/^PM-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$/.test(l.code)) return null;
   const okEv = e => e && typeof e === 'object' && typeof e.type === 'string' && typeof e.id === 'string';
@@ -175,6 +197,7 @@ export function normProfileData(p = {}) {
     passport: Object.fromEntries(['comunica', 'si_no', 'gestos', 'gusta', 'agobia', 'calma', 'ayuda', 'importante'].map(k => [k, str(p.passport?.[k], 500)])),
     habits: normHabits(p.habits),
     link: normLink(p.link),
+    accountLink: normAccountLink(p.accountLink),
     gameTime: Object.fromEntries(Object.entries(p.gameTime && typeof p.gameTime === 'object' ? p.gameTime : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v)).slice(-14).map(([k, v]) => [k, Math.round(num(v, 0, 86400, 0))])),
     gameExtra: Object.fromEntries(Object.entries(p.gameExtra && typeof p.gameExtra === 'object' ? p.gameExtra : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(v)).slice(-3).map(([k, v]) => [k, Math.round(num(v, 0, 240, 0))])),
     calm: Array.isArray(p.calm) ? arr(p.calm, 16).filter(i => i && typeof i === 'object').map(i => ({ id: id(i.id, gen), label: str(i.label, 40) || 'Calma', text: str(i.text, 200), emoji: emoji(i.emoji) || '🧸', kw: str(i.kw, 60), img: ref(i.img) })) : defaultCalm(),

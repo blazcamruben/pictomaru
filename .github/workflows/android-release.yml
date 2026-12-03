@@ -73,8 +73,14 @@ jobs:
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
-          else ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace; fi
+          if [ "$SIGNED" = "si" ]; then tarea="assembleRelease bundleRelease"; else tarea="assembleDebug bundleRelease"; fi
+          ok=0
+          for i in 1 2 3; do
+            if ./gradlew $tarea --no-daemon --stacktrace; then ok=1; break; fi
+            echo "La compilación falló (intento $i de 3). Si Maven ha respondido 429, se espera y se reintenta."
+            sleep $((i * 30))
+          done
+          [ "$ok" = 1 ]
       - name: Reunir archivos
         env:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
@@ -147,14 +153,10 @@ jobs:
           path: dist
           key: dist-${{ github.run_id }}-${{ github.run_attempt }}
           fail-on-cache-miss: true
-      - name: Descargar la última versión publicada
+      - name: Descargar la versión publicada anterior
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p old
-          T=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
-          gh release download "$T" -p '*instalable.apk' -D old
-          echo "Prueba de actualización: $T → $(ls dist/*instalable.apk | xargs -n1 basename)" | tee -a $GITHUB_STEP_SUMMARY
+        run: bash scripts/download-previous-release.sh old
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

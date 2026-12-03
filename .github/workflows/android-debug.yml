@@ -33,6 +33,10 @@ jobs:
       - uses: ./.github/actions/transformers
       - name: Preparar www (con pictogramas ARASAAC)
         run: npm run android:prepare
+      - name: Pantalla de cuenta sin servidor
+        run: |
+          pip install --quiet playwright
+          python3 tests/e2e/account_ui.py --chrome "$(which google-chrome || which chromium)"
       - name: Pruebas de extremo a extremo (Chrome)
         run: |
           pip install --quiet playwright opencv-python-headless pillow
@@ -97,7 +101,15 @@ jobs:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
           PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          chmod +x gradlew
+          ok=0
+          for i in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then ok=1; break; fi
+            echo "La compilación falló (intento $i de 3). Si Maven ha respondido 429, se espera y se reintenta."
+            sleep $((i * 30))
+          done
+          [ "$ok" = 1 ]
       - name: Nombrar APK
         env:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
@@ -150,6 +162,18 @@ jobs:
             --title "APK de pruebas (depuración) · compilación ${{ github.run_number }}" \
             --notes "APK de DEPURACIÓN para probar en dispositivos. No es la versión de publicación: no está firmada para distribución. Generada automáticamente desde main ($GITHUB_SHA)."
 
+  cuentas-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Postgres y pruebas de aislamiento
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-contrib
+          sudo service postgresql start
+          bash scripts/test-account-sql.sh
+
   emulador:
     # Prueba real de la APK en un emulador Android: instalar, abrir, comprobar la interfaz y que no hay cierres.
     needs: apk
@@ -161,13 +185,10 @@ jobs:
         with: { name: PICTOMARU-apk-debug, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: PICTOMARU-apk-rotacion, path: rot }
-      - name: Descargar la última versión publicada
+      - name: Descargar la versión publicada anterior
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p old
-          T=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
-          gh release download "$T" -p '*instalable.apk' -D old && echo "Versión publicada para la prueba de actualización: $T" >> $GITHUB_STEP_SUMMARY
+        run: bash scripts/download-previous-release.sh old
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

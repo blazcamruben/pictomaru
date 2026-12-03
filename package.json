@@ -8,6 +8,7 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "test": "node --test tests/unit/*.test.js",
+    "test:sql": "bash scripts/test-account-sql.sh",
     "test:e2e": "python3 tests/e2e/run_e2e.py",
     "test:audit": "python3 tests/e2e/audit.py --url http://localhost:8080/index.html",
     "serve": "python3 -m http.server 8080 --directory src",

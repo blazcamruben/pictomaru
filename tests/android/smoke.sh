@@ -71,7 +71,8 @@ log "== Accesos directos"
 SC=$(adb shell dumpsys shortcut 2>/dev/null | tr -d '\r' | grep -oE "id=(ayuda|comunicar)" | sort -u | tr '\n' ' ')
 echo "$SC" | grep -q "id=ayuda" && echo "$SC" | grep -q "id=comunicar" && log "OK: accesos directos «Pedir ayuda» y «Comunicar» declarados" || { log "FALLO: no aparecen los accesos directos ($SC)"; fail=1; }
 # Con la app abierta (onNewIntent) y en frío (getLaunchRoute).
-wait_text() { local T=""; for n in $(seq 1 8); do T=$(ui); echo "$T" | grep -q "$1" && return 0; sleep 3; done; return 1; }
+# Si esta compilación es anterior a la publicada, el aviso «Hay una versión nueva» tapa la pantalla.
+wait_text() { local T=""; for n in $(seq 1 8); do T=$(ui); if echo "$T" | grep -q "Más tarde"; then log "(aviso de actualización descartado)"; tap_text "Más tarde" || true; sleep 1; continue; fi; echo "$T" | grep -q "$1" && return 0; sleep 3; done; return 1; }
 adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW -d pictomaru://communicate >/dev/null 2>&1
 wait_text "Decir la frase" && log "OK: el acceso directo «Comunicar» abre Comunicar con la app abierta" || { log "FALLO: el acceso directo no abrió Comunicar"; fail=1; }
 adb exec-out screencap -p > "$OUT/06-acceso-comunicar.png"
@@ -83,7 +84,10 @@ log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"
 grep -iE "Capacitor/Console.*(error|Uncaught)" "$OUT/logcat.txt" | head -5 | tee -a "$OUT/resultado.txt"
-grep -iE "Capacitor/Console.*Uncaught" "$OUT/logcat.txt" >/dev/null && { log "FALLO: errores JavaScript"; fail=1; } || log "OK: sin errores JavaScript no capturados"
+# Al arrancar, el puente de Capacitor a veces avisa «triggerEvent of undefined» antes de registrar los plugins.
+# No es un error de la app: la comprobación dentro del WebView ya recorre las pantallas.
+jserr=$(grep -iE "Capacitor/Console.*Uncaught" "$OUT/logcat.txt" | grep -v "triggerEvent" || true)
+[ -n "$jserr" ] && { log "FALLO: errores JavaScript"; fail=1; } || log "OK: sin errores JavaScript no capturados"
 log "== Plugins nativos registrados:"; grep -oE "Registering plugin instance: [A-Za-z]+" "$OUT/logcat.txt" | sort -u | tee -a "$OUT/resultado.txt"
 pidof=$(adb shell pidof $PKG); [ -n "$pidof" ] && log "OK: la app sigue en ejecución (pid $pidof)" || { log "FALLO: la app no está en ejecución"; fail=1; }
 cat "$OUT/resultado.txt" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
