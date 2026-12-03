@@ -20,7 +20,11 @@ const GAMES = {
   sort: { title: 'Clasificar', emoji: '📦', desc: 'Lleva cada pictograma a su caja' },
   missing: { title: '¿Qué falta?', emoji: '🔍', desc: 'Mira, recuerda y encuentra el que falta' },
   letter: { title: '¿Con qué letra empieza?', emoji: '🔤', desc: 'Escucha la palabra y elige su primera letra' },
-  syll: { title: '¿Cuántas sílabas?', emoji: '👏', desc: 'Da palmadas y cuenta las sílabas' }
+  syll: { title: '¿Cuántas sílabas?', emoji: '👏', desc: 'Da palmadas y cuenta las sílabas' },
+  count: { title: '¿Cuántos hay?', emoji: '🔢', desc: 'Cuenta los dibujos y elige el número' },
+  odd: { title: 'El intruso', emoji: '🕵️', desc: '¿Cuál no es del grupo?' },
+  simon: { title: 'Repite la serie', emoji: '🎵', desc: 'Mira el orden y tócalos igual' },
+  shadow: { title: 'Las sombras', emoji: '🌑', desc: '¿De quién es esta sombra?' }
 };
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -135,7 +139,7 @@ function play(root, game) {
     const items = pool();
     if (game === 'name') return writeName(g[game]);
     if (items.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas en el tablero para jugar.' })); return; }
-    ({ memory, match, sequence, categories, emotions, reading, sort, missing, letter, syll })[game](items, g[game]);
+    ({ memory, match, sequence, categories, emotions, reading, sort, missing, letter, syll, count, odd, simon, shadow })[game](items, g[game]);
   }
   function memory(items, lvl) {
     const pairs = [3, 4, 6, 8, 10][lvl - 1];
@@ -471,6 +475,99 @@ function play(root, game) {
     } })));
     area.append(slots, pieces, fb);
     return fb;
+  }
+  // ¿Cuántos hay?: el mismo dibujo varias veces. Al tocarlos se numeran (ayuda a contar de uno en uno).
+  function count(items, lvl) {
+    const max = [3, 5, 6, 8, 10][lvl - 1], nOpts = [2, 3, 3, 4, 4][lvl - 1];
+    const target = shuffle(items)[0], N = 1 + Math.floor(Math.random() * max);
+    const nums = shuffle([N, ...shuffle([...Array(max).keys()].map(i => i + 1).filter(x => x !== N)).slice(0, nOpts - 1)]).sort((a, b) => a - b);
+    const tgt = { id: 'c-' + N, label: String(N) };
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid, counted = 0;
+    const heap = h('div', { class: 'count-heap', role: 'group', 'aria-label': 'Dibujos para contar' }, [...Array(N)].map((_, i) => h('button', { type: 'button', class: 'count-item', 'aria-label': target.label + ' ' + (i + 1), onclick: e => {
+      const b = e.currentTarget; if (b.dataset.n) return; b.dataset.n = String(++counted); b.classList.add('counted'); b.append(h('span', { class: 'count-num', text: String(counted) })); say(String(counted));
+    } }, pictoImage(target, { alt: '' }))));
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: '¿Cuántos hay?' }), heap,
+      h('p', { class: 'muted', style: { textAlign: 'center' }, text: 'Toca cada dibujo para contarlo.' })),
+      grid = h('div', { class: 'choice-grid letter-grid' }, nums.map(x => h('button', { type: 'button', class: 'picto letter-opt', 'aria-label': 'Número ' + x, 'data-key': 'c-' + x, onclick: e => {
+        if (done) return; tries++;
+        if (x === N) { done = true; e.currentTarget.classList.add('right'); fb.textContent = '¡Sí! Hay ' + N + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say('¡Muy bien! Hay ' + N); vibrate(); result('count', tries === 1); after(start); }
+        else miss(e.currentTarget, fb, tgt, grid, 'Cuenta otra vez, tocando cada dibujo.');
+      } }, h('span', { class: 'letter-big', text: String(x) })))), fb);
+    setTimeout(() => say('¿Cuántos hay? Cuenta.'), 300);
+  }
+  // El intruso: varios del mismo grupo del tablero y uno de otro grupo.
+  function odd(_, lvl) {
+    const k = [2, 3, 3, 4, 5][lvl - 1];
+    const boards = concreteBoards(store.data.board).map(b => ({ b, items: uniqueVisual(b.items.filter(i => !i.hidden)) })).filter(x => x.items.length >= k);
+    if (boards.length < 2) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos dos categorías del tablero con varios pictogramas.' })); return; }
+    const [grp, other] = shuffle(boards);
+    const same = shuffle(grp.items).slice(0, k);
+    const intruder = shuffle(other.items).find(i => !same.some(x => x.label === i.label || visualKey(x) === visualKey(i)));
+    if (!intruder) return start();
+    const opts = shuffle([...same, intruder]);
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid;
+    const name = grp.b.name.replace(/^[^\p{L}]+/u, '');
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: '¿Cuál no es de «' + name + '»?' })),
+      grid = h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, onclick: e => {
+        if (done) return; tries++;
+        if (o === intruder) { done = true; e.currentTarget.classList.add('right'); const m = '¡Eso es! ' + o.label + ' no es de ' + name; fb.textContent = m + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('odd', tries === 1); after(start); }
+        else miss(e.currentTarget, fb, intruder, grid, o.label + ' sí es de ' + name + '. Busca otro.');
+      } }, pictoImage(o), lvl < 4 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
+    setTimeout(() => say('Uno no es de ' + name + '. ¿Cuál es?'), 300);
+  }
+  // Repite la serie: se iluminan unos pictogramas en orden (con su nombre) y hay que tocarlos igual.
+  function simon(items, lvl) {
+    const size = [3, 4, 4, 6, 6][lvl - 1], len = [2, 3, 4, 4, 5][lvl - 1];
+    const cells = shuffle(items).slice(0, size);
+    if (cells.length < 3) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 3 pictogramas.' })); return; }
+    const seq = [...Array(len)].map((_, i) => cells[(Math.floor(Math.random() * cells.length) + i) % cells.length]);
+    for (let i = 1; i < seq.length; i++) if (seq[i] === seq[i - 1]) seq[i] = cells[(cells.indexOf(seq[i]) + 1) % cells.length];
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let pos = 0, busy = true, errs = 0;
+    const my = nextToken;
+    const replay = h('button', { type: 'button', class: 'btn big', text: '👀 Ver otra vez', disabled: true, onclick: () => show() });
+    const grid = h('div', { class: 'choice-grid simon-grid' }, cells.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, disabled: true, onclick: e => {
+      if (busy) return;
+      const b = e.currentTarget;
+      if (o === seq[pos]) {
+        b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 350); say(o.label); pos++;
+        fb.textContent = pos + ' de ' + seq.length; fb.className = 'feedback';
+        if (pos === seq.length) { busy = true; const m = '¡Muy bien! Lo has hecho en el mismo orden'; fb.textContent = m + (errs === 0 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('simon', errs === 0); after(start); }
+      } else { errs++; fb.textContent = 'Casi. Mira otra vez el orden.'; fb.className = 'feedback no'; say('Casi. Mira otra vez.'); show(); }
+    } }, pictoImage(o), lvl < 4 ? h('span', { class: 'plabel', text: o.label }) : null)));
+    async function show() {
+      busy = true; pos = 0; replay.disabled = true; grid.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      await wait(700);
+      for (const o of seq) {
+        if (my !== nextToken) return;
+        const b = grid.querySelector('[data-key="' + CSS.escape(o.id) + '"]');
+        b.classList.add('flash'); say(o.label); await wait(1100); b.classList.remove('flash'); await wait(250);
+      }
+      if (my !== nextToken) return;
+      busy = false; replay.disabled = false; grid.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      fb.textContent = 'Ahora tú: tócalos en el mismo orden.'; fb.className = 'feedback'; say('Ahora tú');
+    }
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: 'Mira el orden y repítelo' }), h('div', { class: 'row', style: { justifyContent: 'center' } }, replay)), grid, fb);
+    show();
+  }
+  // Las sombras: la silueta de un pictograma y hay que encontrar cuál es. Las fotos propias no sirven (serían un rectángulo negro).
+  function shadow(items, lvl) {
+    const n = [2, 3, 4, 4, 6][lvl - 1];
+    const usable = items.filter(i => !i.img);
+    if (usable.length < n) { area.append(h('p', { class: 'empty', text: 'Hacen falta más pictogramas (las fotos propias no sirven para las sombras).' })); return; }
+    const opts = shuffle(usable).slice(0, n), target = opts[Math.floor(Math.random() * n)];
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid;
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: '¿De quién es esta sombra?' }),
+      h('div', { class: 'shadow-box', role: 'img', 'aria-label': 'Sombra de un dibujo' }, pictoImage(target, { alt: '' }))),
+      grid = h('div', { class: 'choice-grid' }, opts.map(o => h('button', { type: 'button', class: 'picto', 'aria-label': o.label, 'data-key': o.id, onclick: e => {
+        if (done) return; tries++;
+        if (o === target) { done = true; e.currentTarget.classList.add('right'); area.querySelector('.shadow-box')?.classList.add('shown'); const m = (tries === 1 ? '¡Correcto! ' : '¡Eso es! ') + 'Es ' + o.label; fb.textContent = m + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('shadow', tries === 1); after(start); }
+        else miss(e.currentTarget, fb, target, grid);
+      } }, pictoImage(o), lvl < 4 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
+    setTimeout(() => say('¿De quién es esta sombra?'), 300);
   }
   // Respuesta no correcta: se apaga esa opción (no se puede volver a pulsar) y, tras dos intentos,
   // se resalta la correcta para que la persona termine con éxito (aprendizaje sin error).
