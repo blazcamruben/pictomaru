@@ -18,12 +18,18 @@ async def main(chrome):
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=chrome, args=['--no-sandbox'])
         page = await browser.new_page(viewport={'width': 1280, 'height': 800}, locale='es-ES')
+        # Esta rama puede ir por detrás de la versión publicada: el aviso no debe tapar la pantalla.
+        await page.route('https://api.github.com/**', lambda route: route.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         await page.goto(base)
         await page.wait_for_selector('#main[data-screen]')
-        if await page.get_by_role('button', name='Saltar asistente').count():
-            await page.get_by_role('button', name='Saltar asistente').click()
+        skip = page.get_by_role('button', name='Saltar asistente')
+        try:
+            await skip.wait_for(state='visible', timeout=4000)
+            await skip.click()
+        except Exception:
+            pass
         await page.evaluate("""async () => {
           const { auth } = await import('./js/core/auth.js');
           auth.enterWithoutPin();

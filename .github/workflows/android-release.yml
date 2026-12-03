@@ -147,14 +147,10 @@ jobs:
           path: dist
           key: dist-${{ github.run_id }}-${{ github.run_attempt }}
           fail-on-cache-miss: true
-      - name: Descargar la última versión publicada
+      - name: Descargar la versión publicada anterior
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p old
-          T=$(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
-          gh release download "$T" -p '*instalable.apk' -D old
-          echo "Prueba de actualización: $T → $(ls dist/*instalable.apk | xargs -n1 basename)" | tee -a $GITHUB_STEP_SUMMARY
+        run: bash scripts/download-previous-release.sh old
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
