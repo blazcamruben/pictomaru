@@ -17,6 +17,7 @@ export function render(root) {
       card('alumno', p.name, 'Comunicar, agenda, rutinas, juegos y cuentos', '🙂 Entra sin PIN', () => enter('alumno')),
       card('familia', 'Familia', 'Casa y cole, cuaderno, agenda y seguimiento en casa', pinText(['familia']), () => enter('familia')),
       card('profesor', 'Profesorado', 'Aula, objetivos, informes, materiales y casa y cole', pinText(['profesor', 'profesional']), () => enter('profesor'))),
+    h('p', { class: 'center' }, h('button', { type: 'button', class: 'btn big', 'data-qr-join': '1', text: '📷 Unirme con un código QR', onclick: async () => { (await import('../core/qrscan.js')).joinFromQR(); } })),
     h('p', { class: 'center' }, h('button', { type: 'button', class: 'btn ghost', text: '🩺 Soy profesional (logopeda, terapeuta…)', onclick: () => enter('profesor', 'profesional') }))));
 }
 

@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.31.0 (03/12/2026)
+- **🧒🏡🧑‍🏫 Un QR para cada uno**: «Mostrar QR» enseña tres códigos: para la **tablet del alumno**, para la **familia** y para el **profesorado**. La tablet que lo escanea queda unida en la ficha del mismo alumno y entra directamente en su espacio: la del alumno se queda fija en el espacio del alumno, sin PIN; la de la familia o la del profesorado crea (o pide) su PIN.
+- **📷 Unirme con un código QR** también en la primera pantalla, «¿Quién va a usar PICTOMARU?»: una tablet nueva se configura escaneando un solo código.
+
 ## 1.30.0 (02/12/2026)
 - **📱 Unirse con código QR**: al crear el vínculo (o en ⚙️ Vínculo → «Mostrar QR») la tablet enseña un QR. El profesorado, la otra casa o la logopeda lo escanean con la cámara (o con una foto) desde Casa y cole → Vincular → «Escanear el QR de otra tablet», y quedan unidos en la ficha del mismo alumno. Si esa tablet no tiene la ficha, se crea sola con su nombre y avatar.
 - Lector de QR: el del sistema si lo hay y, si no, jsQR (Apache 2.0), incluido en la app. La cámara es opcional: la app se sigue instalando en tablets sin cámara.

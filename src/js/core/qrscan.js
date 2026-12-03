@@ -7,18 +7,20 @@ const PREFIX = 'PICTOMARU:';
 const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 
-export function linkPayload({ code, name, avatar, ageGroup }) {
-  return PREFIX + b64u(JSON.stringify({ v: 1, c: code, n: String(name || '').slice(0, 40), a: String(avatar || '').slice(0, 8), g: ageGroup || '' }));
+// r: para quién es el QR: 'alumno' (la tablet del propio alumno), 'familia' o 'profesor'. Vacío: cada uno elige.
+export const QR_ROLES = { alumno: '🧒 Tablet del alumno', familia: '🏡 Familia', profesor: '🧑‍🏫 Profesorado' };
+export function linkPayload({ code, name, avatar, ageGroup, role = '' }) {
+  return PREFIX + b64u(JSON.stringify({ v: 1, c: code, n: String(name || '').slice(0, 40), a: String(avatar || '').slice(0, 8), g: ageGroup || '', r: QR_ROLES[role] ? role : '' }));
 }
 // Acepta el QR de PICTOMARU o un código del vínculo escrito tal cual.
 export function parsePayload(text) {
   text = String(text || '').trim();
   if (text.startsWith(PREFIX)) {
-    try { const o = JSON.parse(unb64u(text.slice(PREFIX.length))); if (o?.v === 1 && typeof o.c === 'string') return { code: o.c, name: String(o.n || '').slice(0, 40), avatar: String(o.a || '').slice(0, 8), ageGroup: String(o.g || '') }; } catch { /* nada */ }
+    try { const o = JSON.parse(unb64u(text.slice(PREFIX.length))); if (o?.v === 1 && typeof o.c === 'string') return { code: o.c, name: String(o.n || '').slice(0, 40), avatar: String(o.a || '').slice(0, 8), ageGroup: String(o.g || ''), role: QR_ROLES[o.r] ? o.r : '' }; } catch { /* nada */ }
     return null;
   }
   const m = text.toUpperCase().match(/PM-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}/);
-  return m ? { code: m[0], name: '', avatar: '', ageGroup: '' } : null;
+  return m ? { code: m[0], name: '', avatar: '', ageGroup: '', role: '' } : null;
 }
 
 let jsqr = null;
@@ -84,13 +86,65 @@ export async function scanQR(title = 'Escanea el código QR') {
   return closed;
 }
 
-// Muestra el QR del vínculo en grande.
-export async function showLinkQR(payload, name) {
+// Muestra el QR del vínculo en grande, con un QR para cada uno: la tablet del alumno, la familia y el profesorado.
+export async function showLinkQR(base, name) {
   const { drawQr } = await import('./qr.js');
-  const cv = drawQr(h('canvas', { class: 'qr-big', role: 'img', 'aria-label': 'Código QR del vínculo de ' + name }), payload, 10);
-  await modal('Unir otra tablet a ' + name, h('div', { class: 'stack center' }, cv,
-    h('p', { text: 'En la otra tablet (profesor, la otra casa, la logopeda…): Casa y cole → Vincular → 📷 Escanear QR.' }),
-    h('p', { class: 'muted', text: '🔒 Este QR da acceso a todo lo del vínculo: enséñalo solo a quien trabaja con ' + name + '.' })),
+  const cv = h('canvas', { class: 'qr-big', role: 'img' });
+  const help = h('p', { 'aria-live': 'polite' });
+  const HELP = {
+    alumno: 'Escanéalo con la tablet que va a usar ' + name + ': quedará como su tablet, en su espacio y sin PIN.',
+    familia: 'Escanéalo con la tablet o el móvil de la familia: entrará en el espacio Familia de ' + name + ' (se crea su PIN).',
+    profesor: 'Escanéalo con la tablet del profesor o la profesora: entrará en el espacio Profesorado de ' + name + ' (se crea su PIN).'
+  };
+  const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': '¿Para quién es el QR?' });
+  const show = r => {
+    drawQr(cv, linkPayload({ ...base, role: r }), 10); cv.setAttribute('aria-label', 'Código QR para ' + QR_ROLES[r] + ' de ' + name);
+    help.textContent = HELP[r];
+    tabs.replaceChildren(...Object.entries(QR_ROLES).map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === r), 'data-role': k, text: l, onclick: () => show(k) })));
+  };
+  show('familia');
+  await modal('Asignar a ' + name, h('div', { class: 'stack center' }, tabs, cv, help,
+    h('p', { class: 'muted', text: 'En la otra tablet: en la primera pantalla «¿Quién va a usar PICTOMARU?» → 📷 Unirme con un código QR (o Casa y cole → Vincular → Escanear). 🔒 Este QR da acceso a todo lo del vínculo: enséñalo solo a quien trabaja con ' + name + '.' })),
     [{ label: 'Cerrar', value: null, kind: 'primary' }]);
+}
+
+// Escanea un QR de vínculo y une esta tablet a la ficha del alumno, en el espacio que indique el QR.
+export async function joinFromQR({ defaultName = '' } = {}) {
+  const { store } = await import('./store.js');
+  const { auth } = await import('./auth.js');
+  const { field, select } = await import('./ui.js');
+  const sync = await import('./sync.js');
+  const text = await scanQR('Escanea el QR de la otra tablet');
+  if (!text) return false;
+  const info = parsePayload(text);
+  if (!info) { toast('Ese QR no es de un vínculo de PICTOMARU.', 'error'); return false; }
+  const who = info.name || 'el alumno', role = info.role;
+  const same = store.meta.profiles.find(x => info.name && x.name.trim().toLowerCase() === info.name.trim().toLowerCase());
+  const opts = [['new', '➕ Crear la ficha de ' + who + ' en esta tablet'], ...store.meta.profiles.map(x => [x.id, 'Usar el perfil «' + x.name + '» de esta tablet'])];
+  const pick = select(opts, same ? same.id : (info.name ? 'new' : store.meta.active), { 'aria-label': 'Ficha del alumno' });
+  const dev = h('input', { class: 'text', maxlength: 40, 'aria-label': 'Nombre de esta tablet', placeholder: role === 'profesor' ? 'Ej.: Tutora de 2.º B' : 'Ej.: Mamá, Papá, Abuela' });
+  dev.value = role === 'alumno' ? 'Tablet de ' + who : (defaultName || sync.deviceName() || '');
+  const as = { alumno: 'Esta será la tablet de ' + who + ': se abrirá siempre en su espacio, sin PIN.', familia: 'Entrarás en el espacio Familia de ' + who + '. Si no tiene PIN, lo crearás ahora.', profesor: 'Entrarás en el espacio Profesorado de ' + who + '. Si no tiene PIN, lo crearás ahora.' }[role] || '';
+  const ok = await modal('Unirse a ' + (info.avatar ? info.avatar + ' ' : '') + who, h('div', { class: 'stack' },
+    as ? h('p', { class: 'space-as', text: (QR_ROLES[role] || '') + ' · ' + as }) : '',
+    h('p', { text: 'Esta tablet quedará unida con la que enseña el QR: mensajes, tareas, parte del día, objetivos, agenda y cuaderno de ' + who + ' llegarán a las dos.' }),
+    field('¿En qué ficha de esta tablet?', pick), role === 'alumno' ? '' : field('Nombre de esta tablet (lo verán las demás)', dev)),
+    [{ label: 'Cancelar', value: null }, { label: '🔗 Unirme', submit: true, kind: 'primary', collect: () => 'ok' }]);
+  if (!ok) return false;
+  if (!dev.value.trim()) { toast('Escribe cómo se llama esta tablet (por ejemplo «Mamá» o «Tutora»).', 'warn'); return false; }
+  try {
+    let id = pick.value;
+    if (id === 'new') { const m = await store.createProfile({ name: info.name || 'Alumno', avatar: info.avatar || '🙂', ageGroup: info.ageGroup || undefined }); id = m.id; }
+    if (id !== store.meta.active) await store.switchProfile(id);
+    // El espacio antes de unirse: así el nombre de la tablet queda guardado en el espacio correcto.
+    const spaces = await import('../screens/spaces.js');
+    if (role === 'alumno') { if (auth.role !== 'usuario') auth.lock(); const { setStartSpace } = await import('./spaces.js'); await setStartSpace('alumno'); }
+    else if (role === 'familia' || role === 'profesor') { if (!(await spaces.enter(role))) { toast('Sin entrar en el espacio no se puede terminar. Vuelve a escanear cuando quieras.', 'warn'); return false; } }
+    await sync.joinLink(id, info.code, { name: dev.value.trim(), role: auth.role });
+    toast('Unida a ' + who + (QR_ROLES[role] ? ' · ' + QR_ROLES[role] : '') + '. Ya se sincronizan.');
+    sync.syncAll().catch(() => {});
+    (await import('../main.js')).go(role ? 'home' : 'link');
+    return true;
+  } catch (e) { toast(e?.message || 'No se pudo unir.', 'error'); return false; }
 }
 export { toast };
