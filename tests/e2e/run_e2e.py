@@ -2061,6 +2061,84 @@ async def main():
             return ok, f'servidor="ntfy.sh (sin cuenta)" visible={"ntfy.sh (sin cuenta)" in status}; mensaje={got_msg}; materiales grandes como adjunto={len(puts)}; cuaderno en el cole="{note_b}"; tablet nueva tras borrarse todo="{note_c}"; texto legible en ntfy={plain}; temas={topics}'
         await step('Vínculo casa-cole sin cuenta (ntfy.sh): mensajes, materiales como adjunto, cuaderno y puesta al día tras 12 h', t_link_ntfy())
 
+        async def t_link_secure():
+            import urllib.parse as up
+            msgs, files, clock = [], {}, [1764700000]
+            async def ntfy(route):
+                req = route.request; u = up.urlparse(req.url); q = up.parse_qs(u.query); cors = {'Access-Control-Allow-Origin': '*'}
+                if u.path.startswith('/file/'): return await route.fulfill(status=200 if u.path in files else 404, headers=cors, body=files.get(u.path, ''))
+                topic = u.path.strip('/').split('/')[0]
+                if req.method in ('POST', 'PUT'):
+                    body = req.post_data or ''; clock[0] += 1; mid = 's%d' % clock[0]
+                    m = {'id': mid, 'time': clock[0], 'event': 'message', 'topic': topic, 'message': q['message'][0] if 'filename' in q else body}
+                    if 'filename' in q: files['/file/' + mid + '.txt'] = body; m['attachment'] = {'name': 'pm.txt', 'url': 'https://ntfy.sh/file/' + mid + '.txt'}
+                    msgs.append(m); return await route.fulfill(status=200, headers=cors, body=json.dumps(m))
+                since = q.get('since', ['all'])[0]
+                out = [m for m in msgs if m['topic'] == topic and (since == 'all' or m['time'] >= int(since))]
+                return await route.fulfill(status=200, headers=cors, body=''.join(json.dumps(m) + '\n' for m in [{'event': 'open'}] + out))
+            ST = "import('./js/core/store.js').then(({store})=>{%s})"
+            ctxs = []
+            async def tablet(name, code=None, limits=None):
+                c, P = await new_page(browser); ctxs.append(c); await c.route('https://ntfy.sh/**', ntfy)
+                await go(P, 'link'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
+                if limits:   # se une con el contenido real del QR temporal de «solo ver»
+                    await P.evaluate("([t,n])=>Promise.all([import('./js/core/qrscan.js'),import('./js/core/sync.js'),import('./js/core/store.js')]).then(([q,s,{store}])=>{const i=q.parsePayload(t);return s.joinLink(store.meta.active,i.code,{name:n,role:'profesor',limits:i})})", [limits, name])
+                    await go(P, 'home'); await go(P, 'link')
+                else:
+                    await P.get_by_label('Nombre de esta tablet').fill(name)
+                    if code: await P.get_by_label('Código del vínculo').fill(code); await P.get_by_role('button', name='🔗 Unirme').click()
+                    else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(P)
+                await P.wait_for_selector('.link-mini'); return P
+            async def sync(P):
+                await P.evaluate("import('./js/core/sync.js').then(s=>s.syncAll())"); await P.wait_for_timeout(500)
+                await P.evaluate("import('./js/core/sync.js').then(s=>s.syncAll())"); await P.wait_for_timeout(300)
+            link = lambda P: P.evaluate(ST % "return store.data.link")
+            A = await tablet('Mamá'); code0 = (await link(A))['code']
+            # QR de profesorado, temporal (1 semana) y de solo ver: se lee el QR dibujado de verdad
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.get_by_role('button', name='📱 Mostrar QR').click()
+            await A.locator('dialog [role=tab][data-role=profesor]').click()
+            await A.get_by_label('Qué puede hacer').select_option('ro'); await A.get_by_label('Hasta cuándo').select_option('7'); await A.wait_for_timeout(200)
+            qr_help = await A.locator('dialog p[aria-live]').inner_text()
+            await shot(A, '98-qr-temporal')
+            qr_text = await A.evaluate("import('./js/core/qrscan.js').then(q=>q.decode(document.querySelector('canvas.qr-big')))")
+            await A.locator('dialog').get_by_role('button', name='Cerrar').click()
+            B = await tablet('Tutora', code0); S = await tablet('Sustituta', limits=qr_text); X = await tablet('Abuela', code0)
+            for P in (A, B, S, X, A): await sync(P)
+            la = await link(A)
+            members0 = {m['name']: (m['ro'], m['until'], bool(m['pub'])) for m in la['members']}
+            # Solo ver: sin caja para escribir y lo que intente mandar no sale
+            await S.get_by_role('tab', name='💬 Mensajes').click(); s_box = await S.get_by_label('Escribe un mensaje').count()
+            s_emit = await S.evaluate(ST % "return import('./js/core/sync.js').then(s=>s.emit(store.meta.active,'msg',{text:'no debería salir'}))")
+            s_note = await S.locator('.qr-limits').first.inner_text()
+            # 1) Quitar a la Abuela a mano
+            await go(A, 'home'); await go(A, 'link'); await A.get_by_role('tab', name='⚙️ Vínculo').click()
+            await A.get_by_role('button', name='Quitar Abuela del vínculo').click(); await A.locator('dialog').get_by_role('button', name='Quitar').click(); await A.wait_for_timeout(1500)
+            await shot(A, '99-vinculo-tablets')
+            code1 = (await link(A))['code']
+            for P in (B, S, X): await sync(P)
+            lb, ls, lx = await link(B), await link(S), await link(X)
+            await go(X, 'home'); await go(X, 'link'); x_card = await X.locator('main').inner_text()
+            # la Tutora escribe con el código nuevo: llega a casa; la Abuela ya no lo recibe
+            await B.evaluate(ST % "return import('./js/core/sync.js').then(s=>s.emit(store.meta.active,'msg',{text:'Mensaje tras quitar a la Abuela',role:'profesor'}))"); await sync(B); await sync(A); await sync(X)
+            a_msgs = [m['text'] for m in (await link(A))['msgs']]; x_msgs = [m['text'] for m in (await link(X))['msgs']]
+            # 2) Caduca el acceso de la Sustituta (se adelanta la fecha en casa): casa cambia el código sola y la deja fuera
+            await A.evaluate(ST % "store.data.link.members.forEach(m=>{if(m.name==='Sustituta')m.until='2020-01-01'}); return store.save()")
+            await sync(A); code2 = (await link(A))['code']
+            for P in (B, S): await sync(P)
+            lb2, ls2 = await link(B), await link(S)
+            plain = any(c.replace('-', '') in json.dumps(msgs).replace('-', '') for c in (code1, code2)) or any(w in json.dumps(msgs) for w in ('Abuela', 'Sustituta', 'Tutora'))
+            for c in ctxs: await c.close()
+            ok = (members0.get('Sustituta') == (True, members0['Sustituta'][1], True) and members0['Sustituta'][1] != '' and members0.get('Tutora') == (False, '', True)
+                  and 'Solo podrá ver' in qr_help and s_box == 0 and s_emit is False and 'solo puede ver' in s_note
+                  and code1 != code0 and lb['code'] == code1 and ls['code'] == code1 and lx['revoked'] == 'out' and lx['code'] == code0 and 'ya no está vinculada' in x_card
+                  and 'Mensaje tras quitar a la Abuela' in a_msgs and 'Mensaje tras quitar a la Abuela' not in x_msgs and 'no debería salir' not in a_msgs
+                  and code2 not in (code0, code1) and lb2['code'] == code2 and ls2['revoked'] == 'out' and not plain
+                  and sorted(m['name'] for m in lb2['members']) == ['Mamá'])
+            return ok, (f'miembros={members0}; QR temporal="{qr_help[-90:]}"; solo ver: caja={s_box}, envío={s_emit}; '
+                        f'quitar Abuela → Tutora y Sustituta al código nuevo={lb["code"] == code1 and ls["code"] == code1}, Abuela={lx["revoked"]}; mensaje llega a casa={"Mensaje tras quitar a la Abuela" in a_msgs}, a la Abuela={"Mensaje tras quitar a la Abuela" in x_msgs}; '
+                        f'caduca Sustituta → código nuevo en la Tutora={lb2["code"] == code2}, Sustituta={ls2["revoked"]}, miembros de la Tutora={[m["name"] for m in lb2["members"]]}; códigos o nombres legibles en el servidor={plain}')
+        await step('Vínculo seguro: quitar una tablet cambia el código solo para las que se quedan; QR temporal de solo ver que caduca solo', t_link_secure())
+
         async def t_link_work():
             import urllib.parse as up, base64
             msgs, files, clock = [], {}, [1764600000]

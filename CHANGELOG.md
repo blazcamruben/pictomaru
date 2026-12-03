@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.32.0 (03/12/2026)
+- **🔐 Quitar una tablet del vínculo**: en ⚙️ Vínculo se ven todas las tablets, cada una con su botón «Quitar». El vínculo cambia de código y las tablets que se quedan pasan solas al nuevo; la que se quita deja de recibir y enviar. Cada tablet tiene ahora su propia clave (ECDH P-256, del sistema), y el código nuevo viaja cifrado solo para las que se quedan: la que sale lo recibe, pero no puede abrirlo.
+- **🔐 Cambiar el código**: si un QR o el código han llegado a quien no debía, se cambia y los antiguos dejan de servir.
+- **⏳👀 QR temporal o de solo ver** (para una sustituta, una logopeda unas semanas, una cuidadora…): al enseñar el QR de familia o profesorado se elige «Qué puede hacer» (ver y escribir, o solo ver) y «Hasta cuándo» (sin fin, 1 semana, 1 mes, 3 meses). Al caducar, la tablet que dio el acceso cambia el código sola y deja fuera a la temporal. Una tablet de solo ver no puede escribir, ni enseñar el QR, ni compartir el código, y las demás ignoran lo que mande.
+- Las tablets con versiones anteriores presentan su clave solas al actualizar. Si una no se actualiza antes de un cambio de código, tendrá que escanear el QR nuevo.
+
 ## 1.31.0 (03/12/2026)
 - **🧒🏡🧑‍🏫 Un QR para cada uno**: «Mostrar QR» enseña tres códigos: para la **tablet del alumno**, para la **familia** y para el **profesorado**. La tablet que lo escanea queda unida en la ficha del mismo alumno y entra directamente en su espacio: la del alumno se queda fija en el espacio del alumno, sin PIN; la de la familia o la del profesorado crea (o pide) su PIN.
 - **📷 Unirme con un código QR** también en la primera pantalla, «¿Quién va a usar PICTOMARU?»: una tablet nueva se configura escaneando un solo código.
