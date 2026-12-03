@@ -551,4 +551,7 @@ textarea { width: 100%; }
 .mic-btn.rec { background: var(--red-strong); border-color: var(--red-strong); color: #fff; box-shadow: 0 0 0 calc(var(--lv, 0) * 10px) color-mix(in srgb, var(--red) 35%, transparent); }
 /* QR del vínculo */
 .qr-video { width: 100%; max-height: 50vh; background: #000; border-radius: 14px; object-fit: cover; }
+.qr-opts { justify-content: center; gap: 12px; width: 100%; }
+.qr-opts label { flex: 1 1 140px; text-align: left; font-weight: 600; }
+.qr-limits { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; font-weight: 600; }
 .qr-big { width: min(80vw, 360px); height: auto; image-rendering: pixelated; margin: 0 auto; display: block; border-radius: 10px; }

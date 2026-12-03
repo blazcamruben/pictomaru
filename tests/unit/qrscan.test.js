@@ -9,7 +9,11 @@ test('QR del vínculo: código y ficha del alumno (con tildes y emoji) ida y vue
   const code = 'PM-ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ2';
   const p = linkPayload({ code, name: 'Lucía Muñoz', avatar: '🦁', ageGroup: 'infantil' });
   assert.ok(p.startsWith('PICTOMARU:'));
-  assert.deepEqual(parsePayload(p), { code, name: 'Lucía Muñoz', avatar: '🦁', ageGroup: 'infantil', role: '' });
+  assert.deepEqual(parsePayload(p), { code, name: 'Lucía Muñoz', avatar: '🦁', ageGroup: 'infantil', role: '', ro: false, until: '', by: '' });
+  const t = parsePayload(linkPayload({ code, name: 'L', role: 'profesor', ro: true, until: '2026-12-31', by: 'dABC' }));   // QR temporal de solo ver
+  assert.deepEqual([t.ro, t.until, t.by], [true, '2026-12-31', 'dABC']);
+  const k = parsePayload(linkPayload({ code, name: 'L', role: 'alumno', ro: true, until: '2026-12-31', by: 'dABC' }));   // la tablet del alumno no lleva límites
+  assert.deepEqual([k.ro, k.until, k.by], [false, '', '']);
   for (const role of ['alumno', 'familia', 'profesor']) assert.equal(parsePayload(linkPayload({ code, name: 'L', role })).role, role);   // el QR dice para quién es
   assert.equal(parsePayload(linkPayload({ code, name: 'L', role: 'admin' })).role, '');   // un rol desconocido no se acepta
   assert.ok(qrMatrix(p).length <= 57, 'cabe en un QR de versión 10 como mucho');

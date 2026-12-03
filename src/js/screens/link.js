@@ -6,7 +6,7 @@ import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { shareText } from '../core/native.js';
 import { goalsTab, tasksTab, reportTab, photosTab, summaryTab } from './linkwork.js';
-import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName } from '../core/sync.js';
+import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName, deviceId, rotateLink, okPub } from '../core/sync.js';
 
 let tab = '';
 const QUICK = {
@@ -32,6 +32,7 @@ export function render(root) {
     tabs.replaceChildren(...list.map(([k, l]) => h('button', { type: 'button', role: 'tab', id: 'linktab-' + k, 'aria-selected': String(tab === k), text: l, onclick: () => { tab = k; draw(); } })));
     area.replaceChildren();
     area.setAttribute('role', 'tabpanel'); area.setAttribute('aria-labelledby', 'linktab-' + tab);
+    if (link?.revoked) return area.replaceChildren(revokedCard(link));
     if (link && tab !== 'ajustes') area.append(miniStatus(link));
     const redraw = () => draw();
     ({
@@ -43,8 +44,22 @@ export function render(root) {
     })[tab]();
     if (!link && tab !== 'vincular') area.prepend(h('p', { class: 'muted', text: 'ℹ️ Esto se guarda en esta tablet. Al vincular las tablets de ' + p.name + ' (pestaña «Vincular»), también llegará a las demás.' }));
   }
+  // Esta tablet ya no está en el vínculo (la han quitado, ha cambiado el código o ha terminado su acceso temporal).
+  function revokedCard(link) {
+    const why = { out: 'Otra tablet ha quitado esta del vínculo de ' + p.name + '.', qr: 'El vínculo de ' + p.name + ' ha cambiado de código y esta tablet no ha podido recibirlo.', expired: 'Ha terminado el acceso temporal de esta tablet al vínculo de ' + p.name + '.' }[link.revoked];
+    return h('section', { class: 'card stack', 'aria-label': 'Vínculo cerrado' }, h('h2', { text: '🔒 Esta tablet ya no está vinculada' }),
+      h('p', { text: why + ' Ya no recibe ni envía nada. Lo que ya tenía se queda en esta tablet.' }),
+      h('p', { class: 'muted', text: 'Si tiene que seguir, pide a la familia o al profesorado que te enseñen el QR nuevo.' }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '📷 Escanear el QR nuevo', onclick: () => joinByQR(null) }),
+        h('button', { type: 'button', class: 'btn', text: 'Cerrar el vínculo en esta tablet', onclick: async () => { await leaveLink(store.meta.active); draw(); } })));
+  }
+  const badges = m => [m.ro ? '👀 solo ver' : '', m.until ? '⏳ hasta el ' + m.until.split('-').reverse().join('/') : '', okPub(m.pub) ? '' : '⚠️ versión antigua'].filter(Boolean).join(' · ');
   function miniStatus(link) {
     const n = link.members.length;
+    if (link.me?.ro || link.me?.until) return h('div', { class: 'stack' }, h('p', { class: 'qr-limits', text: (link.me.ro ? '👀 Esta tablet solo puede ver lo del vínculo: lo que escribas aquí no se envía. ' : '') + (link.me.until ? '⏳ Acceso hasta el ' + link.me.until.split('-').reverse().join('/') + '.' : '') }), miniStatusRow(link, n));
+    return miniStatusRow(link, n);
+  }
+  function miniStatusRow(link, n) {
     return h('div', { class: 'row link-mini', 'aria-label': 'Estado del vínculo' }, h('span', { class: 'muted grow', text: (link.error ? '⚠️ Sin sincronizar (' + link.error + ')' : '✅ Vinculado con ' + n + (n === 1 ? ' tablet' : ' tablets')) + (link.syncedAt ? ' · ' + fmtDate(link.syncedAt) : '') + (link.outbox.length ? ' · ' + link.outbox.length + ' por enviar' : '') }),
       h('button', { type: 'button', class: 'btn small', text: '🔄 Sincronizar ahora', onclick: async e => {
         e.currentTarget.disabled = true; const r = await syncAll(); toast(r.ok ? 'Sincronizado.' + (r.notes?.length ? ' ' + r.notes.length + ' novedades.' : '') : 'No se pudo sincronizar ahora.', r.ok ? 'ok' : 'warn'); draw(); } }));
@@ -79,9 +94,22 @@ export function render(root) {
   }
 
   function statusCard(link, srv) {
-    const members = link.members.length ? link.members.map(m => (ROLE_LABEL[m.role] || '📱') + ' ' + m.name).join(' · ') : 'Todavía no se ha unido ninguna otra tablet.';
+    const canManage = !link.me?.ro && !link.me?.until;
+    const rotate = async (out, msg) => {
+      if (!(await requireAdult())) return;
+      if (!(await confirmDialog(out.length ? 'Quitar del vínculo' : 'Cambiar el código', msg, out.length ? 'Quitar' : 'Cambiar el código', true))) return;
+      try {
+        const r = await rotateLink(store.meta.active, out);
+        toast('Hecho. ' + r.moved + (r.moved === 1 ? ' tablet sigue' : ' tablets siguen') + ' unidas con el código nuevo.' + (r.noKey.length ? ' ' + r.noKey.join(', ') + ' tiene una versión antigua: tendrá que escanear el QR nuevo.' : ''), r.noKey.length ? 'warn' : 'ok');
+        draw();
+      } catch (e) { toast(e.message, 'error'); }
+    };
+    const list = link.members.length ? h('div', { class: 'stack', role: 'list', 'aria-label': 'Tablets vinculadas' }, ...link.members.map(m => h('div', { class: 'list-item', role: 'listitem' },
+      h('span', { class: 'grow' }, h('strong', { text: (ROLE_LABEL[m.role] || '📱') + ' ' + m.name }), badges(m) ? h('span', { class: 'muted', text: ' · ' + badges(m) }) : ''),
+      canManage ? h('button', { type: 'button', class: 'btn small danger', 'aria-label': 'Quitar ' + m.name + ' del vínculo', text: 'Quitar', onclick: () => rotate([m.device], 'El vínculo cambiará de código y ' + m.name + ' dejará de recibir y enviar cosas de ' + p.name + '. Las demás tablets pasan solas al código nuevo. Lo que ' + m.name + ' ya tenía se queda en su tablet.') }) : ''))) : h('p', { text: 'Todavía no se ha unido ninguna otra tablet.' });
     return h('section', { class: 'card stack', 'aria-label': 'Detalles del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
-      h('p', {}, h('strong', { text: 'Tablets vinculadas: ' }), members),
+      h('h3', { text: 'Tablets vinculadas' }), list,
+      canManage ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔐 Cambiar el código', onclick: () => rotate([], 'Úsalo si el código o un QR ha llegado a quien no debía. Las tablets de la lista pasan solas al código nuevo; nadie más podrá entrar con el código o los QR antiguos.') })) : '',
       h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') + ' · Servidor: ' + serverLabel(srv) }),
       link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',
       h('p', { class: 'muted', text: 'Se sincronizan solas: las notas del cuaderno casa-cole, la agenda (las actividades nuevas o cambiadas) y los mensajes. Las fotos propias de la agenda no viajan; para eso usa «Enviar materiales».' }),
@@ -106,6 +134,7 @@ export function render(root) {
       } catch (e) { toast(e.message, 'error'); }
     };
     setTimeout(() => { list.scrollTop = list.scrollHeight; }, 0);
+    if (link.me?.ro) return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, h('p', { class: 'muted', text: '👀 Esta tablet solo puede ver: no puede enviar mensajes.' }));
     return h('section', { class: 'card stack', 'aria-label': 'Mensajes entre casa y el cole' }, h('h2', { text: '💬 Mensajes' }), list, quick, withMic(ta),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: 'Enviar', onclick: send })),
       h('p', { class: 'muted', text: 'Para avisos del día a día. En una urgencia, llama por teléfono.' }));
@@ -140,6 +169,11 @@ export function render(root) {
   }
 
   function codeCard(link) {
+    if (link.me?.ro || link.me?.until) return h('section', { class: 'card stack', 'aria-label': 'Código del vínculo' }, h('h2', { text: '🔑 Acceso limitado' }),
+      h('p', { class: 'muted', text: 'Esta tablet entró con un QR ' + (link.me.ro ? 'de solo ver' : 'temporal') + ': no puede enseñar el QR ni compartir el código. Para unir otra tablet, pídelo a la familia o al profesorado.' }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn danger', text: 'Desvincular esta tablet', onclick: async () => {
+        if (!(await confirmDialog('Desvincular', 'Esta tablet dejará de recibir cosas de ' + p.name + '. Lo ya recibido se queda.', 'Desvincular', true))) return;
+        await leaveLink(store.meta.active); toast('Desvinculada.'); draw(); } })));
     const shown = h('code', { class: 'link-code', text: '•••••-•••••-•••••-•••••-•••••' });
     return h('section', { class: 'card stack', 'aria-label': 'Código del vínculo' }, h('h2', { text: '🔑 Código del vínculo' }),
       h('p', { class: 'muted', text: 'Para unir otra tablet (otro profesor, la otra casa…). Quien lo tenga puede leer todo lo del vínculo.' }), shown,
@@ -159,7 +193,9 @@ export function render(root) {
   async function offerQR() {
     const { showLinkQR } = await import('../core/qrscan.js');
     const prof = store.profile;
-    await showLinkQR({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup }, prof.name);
+    const me = store.data.link.me || {};
+    if (me.ro || me.until) return toast('Esta tablet tiene un acceso limitado: pide el QR a la familia o al profesorado.', 'warn');
+    await showLinkQR({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup, by: deviceId() }, prof.name);
   }
   // Escanear el QR de otra tablet: se une la ficha del mismo alumno, en el espacio que indique el QR.
   async function joinByQR(nameInput) {

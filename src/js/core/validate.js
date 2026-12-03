@@ -94,7 +94,10 @@ function normLink(l) {
   const okEv = e => e && typeof e === 'object' && typeof e.type === 'string' && typeof e.id === 'string';
   return { code: l.code, joinedAt: iso(l.joinedAt), last: Math.max(0, Math.round(Number(l.last) || 0)), syncedAt: typeof l.syncedAt === 'string' ? l.syncedAt.slice(0, 40) : '', error: str(l.error, 120),
     unread: Math.round(num(l.unread, 0, 999, 0)),
-    members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at) })),
+    members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at),
+      pub: m.pub && typeof m.pub.x === 'string' && typeof m.pub.y === 'string' ? { x: str(m.pub.x, 60), y: str(m.pub.y, 60) } : null, ro: bool(m.ro), until: DAYKEY.test(m.until) ? m.until : '', by: str(m.by, 40) })),
+    me: { role: str(l.me?.role, 20), ro: bool(l.me?.ro), until: DAYKEY.test(l.me?.until) ? l.me.until : '', by: str(l.me?.by, 40), pubSent: bool(l.me?.pubSent) },
+    revoked: ['out', 'qr', 'expired'].includes(l.revoked) ? l.revoked : '',
     msgs: arr(l.msgs, 300).filter(m => m && typeof m === 'object' && typeof m.text === 'string').map(m => ({ id: str(m.id, 60), at: iso(m.at), from: str(m.from, 40), role: str(m.role, 20), text: str(m.text, 1000), mine: bool(m.mine) })),
     seen: arr(l.seen, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
     stateAt: typeof l.stateAt === 'string' ? l.stateAt.slice(0, 40) : '',

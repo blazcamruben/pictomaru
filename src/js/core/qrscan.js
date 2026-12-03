@@ -9,18 +9,22 @@ const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g
 
 // r: para quién es el QR: 'alumno' (la tablet del propio alumno), 'familia' o 'profesor'. Vacío: cada uno elige.
 export const QR_ROLES = { alumno: '🧒 Tablet del alumno', familia: '🏡 Familia', profesor: '🧑‍🏫 Profesorado' };
-export function linkPayload({ code, name, avatar, ageGroup, role = '' }) {
-  return PREFIX + b64u(JSON.stringify({ v: 1, c: code, n: String(name || '').slice(0, 40), a: String(avatar || '').slice(0, 8), g: ageGroup || '', r: QR_ROLES[role] ? role : '' }));
+// ro: solo ver; until: 'AAAA-MM-DD' (acceso temporal); by: tablet que da el acceso (es la que lo retira al caducar).
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export function linkPayload({ code, name, avatar, ageGroup, role = '', ro = false, until = '', by = '' }) {
+  const o = { v: 1, c: code, n: String(name || '').slice(0, 40), a: String(avatar || '').slice(0, 8), g: ageGroup || '', r: QR_ROLES[role] ? role : '' };
+  if (role !== 'alumno') { if (ro) o.o = 1; if (DAY.test(until)) o.x = until; if ((ro || o.x) && by) o.b = String(by).slice(0, 40); }
+  return PREFIX + b64u(JSON.stringify(o));
 }
 // Acepta el QR de PICTOMARU o un código del vínculo escrito tal cual.
 export function parsePayload(text) {
   text = String(text || '').trim();
   if (text.startsWith(PREFIX)) {
-    try { const o = JSON.parse(unb64u(text.slice(PREFIX.length))); if (o?.v === 1 && typeof o.c === 'string') return { code: o.c, name: String(o.n || '').slice(0, 40), avatar: String(o.a || '').slice(0, 8), ageGroup: String(o.g || ''), role: QR_ROLES[o.r] ? o.r : '' }; } catch { /* nada */ }
+    try { const o = JSON.parse(unb64u(text.slice(PREFIX.length))); if (o?.v === 1 && typeof o.c === 'string') return { code: o.c, name: String(o.n || '').slice(0, 40), avatar: String(o.a || '').slice(0, 8), ageGroup: String(o.g || ''), role: QR_ROLES[o.r] ? o.r : '', ro: o.o === 1, until: DAY.test(o.x) ? o.x : '', by: typeof o.b === 'string' ? o.b.slice(0, 40) : '' }; } catch { /* nada */ }
     return null;
   }
   const m = text.toUpperCase().match(/PM-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}/);
-  return m ? { code: m[0], name: '', avatar: '', ageGroup: '', role: '' } : null;
+  return m ? { code: m[0], name: '', avatar: '', ageGroup: '', role: '', ro: false, until: '', by: '' } : null;
 }
 
 let jsqr = null;
@@ -97,13 +101,21 @@ export async function showLinkQR(base, name) {
     profesor: 'Escanéalo con la tablet del profesor o la profesora: entrará en el espacio Profesorado de ' + name + ' (se crea su PIN).'
   };
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': '¿Para quién es el QR?' });
+  const access = h('select', { class: 'text', 'aria-label': 'Qué puede hacer' }, h('option', { value: 'full', text: 'Ver y escribir' }), h('option', { value: 'ro', text: '👀 Solo ver' }));
+  const days = h('select', { class: 'text', 'aria-label': 'Hasta cuándo' }, ...[['0', 'Sin fecha de fin'], ['7', '⏳ 1 semana'], ['30', '⏳ 1 mes'], ['90', '⏳ 3 meses']].map(([v, t]) => h('option', { value: v, text: t })));
+  const opts = h('div', { class: 'row qr-opts' }, h('label', { class: 'stack' }, h('span', { text: 'Qué puede hacer' }), access), h('label', { class: 'stack' }, h('span', { text: 'Hasta cuándo' }), days));
+  let cur = 'familia';
+  access.onchange = days.onchange = () => show(cur);
+  const untilOf = () => { const n = Number(days.value); if (!n) return ''; const t = new Date(Date.now() + n * 864e5); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const show = r => {
-    drawQr(cv, linkPayload({ ...base, role: r }), 10); cv.setAttribute('aria-label', 'Código QR para ' + QR_ROLES[r] + ' de ' + name);
-    help.textContent = HELP[r];
+    cur = r; opts.hidden = r === 'alumno';
+    const ro = r !== 'alumno' && access.value === 'ro', until = r === 'alumno' ? '' : untilOf();
+    drawQr(cv, linkPayload({ ...base, role: r, ro, until }), 10); cv.setAttribute('aria-label', 'Código QR para ' + QR_ROLES[r] + ' de ' + name);
+    help.textContent = HELP[r] + (ro ? ' Solo podrá ver: no podrá escribir ni cambiar nada.' : '') + (until ? ' El acceso termina el ' + until.split('-').reverse().join('/') + ': esta tablet cambiará el código y la dejará fuera.' : '');
     tabs.replaceChildren(...Object.entries(QR_ROLES).map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === r), 'data-role': k, text: l, onclick: () => show(k) })));
   };
   show('familia');
-  await modal('Asignar a ' + name, h('div', { class: 'stack center' }, tabs, cv, help,
+  await modal('Asignar a ' + name, h('div', { class: 'stack center' }, tabs, opts, cv, help,
     h('p', { class: 'muted', text: 'En la otra tablet: en la primera pantalla «¿Quién va a usar PICTOMARU?» → 📷 Unirme con un código QR (o Casa y cole → Vincular → Escanear). 🔒 Este QR da acceso a todo lo del vínculo: enséñalo solo a quien trabaja con ' + name + '.' })),
     [{ label: 'Cerrar', value: null, kind: 'primary' }]);
 }
@@ -118,6 +130,9 @@ export async function joinFromQR({ defaultName = '' } = {}) {
   if (!text) return false;
   const info = parsePayload(text);
   if (!info) { toast('Ese QR no es de un vínculo de PICTOMARU.', 'error'); return false; }
+  const t = new Date(), todayKey = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  if (info.until && info.until < todayKey) { toast('Este QR era temporal y ya ha caducado. Pide uno nuevo.', 'error'); return false; }
+  const limitsNote = (info.ro ? '👀 Solo podrás ver lo del vínculo, sin escribir. ' : '') + (info.until ? '⏳ Acceso hasta el ' + info.until.split('-').reverse().join('/') + '.' : '');
   const who = info.name || 'el alumno', role = info.role;
   const same = store.meta.profiles.find(x => info.name && x.name.trim().toLowerCase() === info.name.trim().toLowerCase());
   const opts = [['new', '➕ Crear la ficha de ' + who + ' en esta tablet'], ...store.meta.profiles.map(x => [x.id, 'Usar el perfil «' + x.name + '» de esta tablet'])];
@@ -127,6 +142,7 @@ export async function joinFromQR({ defaultName = '' } = {}) {
   const as = { alumno: 'Esta será la tablet de ' + who + ': se abrirá siempre en su espacio, sin PIN.', familia: 'Entrarás en el espacio Familia de ' + who + '. Si no tiene PIN, lo crearás ahora.', profesor: 'Entrarás en el espacio Profesorado de ' + who + '. Si no tiene PIN, lo crearás ahora.' }[role] || '';
   const ok = await modal('Unirse a ' + (info.avatar ? info.avatar + ' ' : '') + who, h('div', { class: 'stack' },
     as ? h('p', { class: 'space-as', text: (QR_ROLES[role] || '') + ' · ' + as }) : '',
+    limitsNote ? h('p', { class: 'qr-limits', text: limitsNote.trim() }) : '',
     h('p', { text: 'Esta tablet quedará unida con la que enseña el QR: mensajes, tareas, parte del día, objetivos, agenda y cuaderno de ' + who + ' llegarán a las dos.' }),
     field('¿En qué ficha de esta tablet?', pick), role === 'alumno' ? '' : field('Nombre de esta tablet (lo verán las demás)', dev)),
     [{ label: 'Cancelar', value: null }, { label: '🔗 Unirme', submit: true, kind: 'primary', collect: () => 'ok' }]);
@@ -140,7 +156,7 @@ export async function joinFromQR({ defaultName = '' } = {}) {
     const spaces = await import('../screens/spaces.js');
     if (role === 'alumno') { if (auth.role !== 'usuario') auth.lock(); const { setStartSpace } = await import('./spaces.js'); await setStartSpace('alumno'); }
     else if (role === 'familia' || role === 'profesor') { if (!(await spaces.enter(role))) { toast('Sin entrar en el espacio no se puede terminar. Vuelve a escanear cuando quieras.', 'warn'); return false; } }
-    await sync.joinLink(id, info.code, { name: dev.value.trim(), role: auth.role });
+    await sync.joinLink(id, info.code, { name: dev.value.trim(), role: auth.role, limits: { ro: info.ro, until: info.until, by: info.by } });
     toast('Unida a ' + who + (QR_ROLES[role] ? ' · ' + QR_ROLES[role] : '') + '. Ya se sincronizan.');
     sync.syncAll().catch(() => {});
     (await import('../main.js')).go(role ? 'home' : 'link');

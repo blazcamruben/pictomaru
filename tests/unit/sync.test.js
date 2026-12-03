@@ -96,3 +96,28 @@ test('vínculo: transporte ntfy (mensaje corto en línea, largo como adjunto, so
   assert.equal((await ntfy.pull(srv, channel, rows[1].time + 200)).length, 0);
   assert.ok(!JSON.stringify(msgs).includes('hola'));
 });
+test('vínculo seguro: lo de una tablet de «solo ver» no se aplica; el cambio de código deja fuera a quien sale', () => {
+  const d = blank();
+  applyEvent(d, { type: 'hello', device: 'dA', at: '2026-12-03T08:00:00.000Z', data: { name: 'Mamá', role: 'familia', pub: { x: 'a'.repeat(43), y: 'b'.repeat(43) } } });
+  applyEvent(d, { type: 'hello', device: 'dS', at: '2026-12-03T08:00:00.000Z', data: { name: 'Sustituta', role: 'profesor', ro: true, until: '2026-12-31', by: 'dA' } });
+  assert.deepEqual(d.link.members.map(m => [m.device, m.ro, m.until, !!m.pub]), [['dA', false, '', true], ['dS', true, '2026-12-31', false]]);
+  assert.equal(applyEvent(d, { type: 'msg', id: 'm1', device: 'dS', at: '2026-12-03T09:00:00.000Z', data: { text: 'hola' } }), '');   // solo ver: ignorado
+  assert.equal(d.link.msgs.length, 0);
+  assert.match(applyEvent(d, { type: 'msg', id: 'm2', device: 'dA', at: '2026-12-03T09:00:00.000Z', data: { text: 'hola' } }), /Mamá|hola/);
+  // Código nuevo recibido (la caja era para esta tablet): se cambia y la que sale desaparece de la lista
+  const d2 = structuredClone(d);
+  assert.match(applyEvent(d2, { type: 'rekey', device: 'dA', me: 'dB', _code: 'PM-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE', data: { out: ['dS'], outNames: ['Sustituta'] } }), /código nuevo.*Sustituta/);
+  assert.equal(d2.link.code, 'PM-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE'); assert.deepEqual(d2.link.members.map(m => m.device), ['dA']); assert.equal(d2.link.revoked, undefined);
+  // La tablet que sale: no tiene caja → queda fuera
+  const d3 = structuredClone(d);
+  assert.match(applyEvent(d3, { type: 'rekey', device: 'dA', me: 'dS', _code: '', data: { out: ['dS'] } }), /ya no está/);
+  assert.equal(d3.link.revoked, 'out'); assert.equal(d3.link.code, undefined);
+  // Una tablet de versión antigua (sin clave) que no sale: tendrá que escanear el QR nuevo
+  const d4 = structuredClone(d);
+  applyEvent(d4, { type: 'rekey', device: 'dA', me: 'dV', _code: '', data: { out: [] } });
+  assert.equal(d4.link.revoked, 'qr');
+  // Una tablet de «solo ver» no puede cambiar el código de las demás
+  const d5 = structuredClone(d);
+  assert.equal(applyEvent(d5, { type: 'rekey', device: 'dS', me: 'dB', _code: 'PM-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE', data: { out: ['dA'] } }), '');
+  assert.equal(d5.link.code, undefined); assert.equal(d5.link.members.length, 2);
+});

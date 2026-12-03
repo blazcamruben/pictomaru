@@ -109,13 +109,39 @@ export function deviceId() {
   if (!store.meta.deviceId) { store.meta.deviceId = 'd' + toB64(crypto.getRandomValues(new Uint8Array(9))).replace(/[^A-Za-z0-9]/g, ''); store.saveMeta(); }
   return store.meta.deviceId;
 }
+// Clave propia de la tablet (ECDH P-256, nunca sale de ella salvo la parte pública). Sirve para pasar un código
+// nuevo del vínculo solo a las tablets que se quedan: la que se quita lo recibe, pero no puede abrirlo.
+let myKeys = null;
+const EC = { name: 'ECDH', namedCurve: 'P-256' };
+export async function deviceKeys() {
+  if (myKeys) return myKeys;
+  let k = store.meta.deviceKey;
+  if (!k?.priv?.d || !k?.pub?.x) {
+    const pair = await crypto.subtle.generateKey(EC, true, ['deriveKey']);
+    k = { priv: await crypto.subtle.exportKey('jwk', pair.privateKey), pub: await crypto.subtle.exportKey('jwk', pair.publicKey) };
+    store.meta.deviceKey = k; await store.saveMeta();
+  }
+  const { d, x, y } = k.priv;
+  myKeys = { pub: { x: k.pub.x, y: k.pub.y }, priv: await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d, x, y }, EC, false, ['deriveKey']) };
+  return myKeys;
+}
+export const okPub = j => !!j && typeof j.x === 'string' && typeof j.y === 'string' && /^[A-Za-z0-9_-]{40,50}$/.test(j.x) && /^[A-Za-z0-9_-]{40,50}$/.test(j.y);
+async function pairKey(pub) {
+  const { priv } = await deviceKeys();
+  const other = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: pub.x, y: pub.y }, EC, false, []);
+  return crypto.subtle.deriveKey({ name: 'ECDH', public: other }, priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const today = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+const READONLY_OK = ['hello', 'read'];
+
 // Nombre con el que firma esta tablet. Cada espacio (familia, profesorado) tiene el suyo, por si se comparte la tablet.
 export const deviceName = () => String(store.meta?.sync?.names?.[spaceOf()] || store.meta?.sync?.name || '').slice(0, 40);
 
 // Envía un evento del perfil (si está vinculado). Si no hay conexión, queda en la cola y se reintenta.
 export async function emit(profileId, type, data, quiet = false) {
   const pd = await store.loadProfileData(profileId);
-  if (!pd.link?.code) return false;
+  if (!pd.link?.code || pd.link.revoked) return false;
+  if (pd.link.me?.ro && !READONLY_OK.includes(type)) return false;   // tablet de «solo ver»: no envía
   const ev = { id: crypto.randomUUID?.() || String(Date.now()) + Math.random(), type, at: new Date().toISOString(), from: deviceName(), role: data?.role, data };
   const size = JSON.stringify(ev).length, max = server().kind === 'ntfy' ? NTFY_MAX : MAX_PAYLOAD;
   if (size > max) throw new Error('Demasiado grande para enviarlo (máx. ' + (max / 1e6).toLocaleString('es') + ' MB). Quita fotos o vídeos.');
@@ -129,10 +155,23 @@ export async function emit(profileId, type, data, quiet = false) {
 // Aplica un evento recibido a los datos del perfil. Devuelve un texto para avisar o ''.
 export function applyEvent(d, ev) {
   const x = ev.data || {};
+  const sender = d.link.members.find(m => m.device === ev.device);
+  if (sender?.ro && !READONLY_OK.includes(ev.type)) return '';   // lo que mande una tablet de «solo ver» no se aplica
   switch (ev.type) {
+    case 'rekey': {   // el vínculo cambia de código (se ha quitado una tablet o ha caducado un acceso)
+      const out = Array.isArray(x.out) ? x.out.map(String) : [], names = Array.isArray(x.outNames) ? x.outNames.map(n => String(n).slice(0, 40)) : [];
+      if (ev._code) {
+        d.link.code = ev._code; d.link.rekeyed = true;
+        d.link.members = d.link.members.filter(m => !out.includes(m.device));
+        return '🔐 El vínculo tiene un código nuevo' + (names.length ? ': ya no está ' + names.join(', ') : '') + '. Esta tablet sigue unida.';
+      }
+      d.link.revoked = out.includes(ev.me) ? 'out' : 'qr';
+      return d.link.revoked === 'out' ? '🔒 Esta tablet ya no está en el vínculo.' : '🔐 El vínculo ha cambiado de código: hay que escanear el QR nuevo.';
+    }
     case 'hello': {
       const i = d.link.members.findIndex(m => m.device === ev.device);
-      const m = { device: ev.device, name: String(x.name || 'Tablet').slice(0, 40), role: String(x.role || '').slice(0, 20), at: ev.at };
+      const m = { device: ev.device, name: String(x.name || 'Tablet').slice(0, 40), role: String(x.role || '').slice(0, 20), at: ev.at,
+        pub: okPub(x.pub) ? { x: x.pub.x, y: x.pub.y } : (i >= 0 ? d.link.members[i].pub || null : null), ro: !!x.ro, until: /^\d{4}-\d{2}-\d{2}$/.test(x.until) ? x.until : '', by: String(x.by || '').slice(0, 40) };
       if (i >= 0) d.link.members[i] = m; else d.link.members.push(m);
       return i >= 0 ? '' : '🔗 Se ha unido ' + m.name;
     }
@@ -214,7 +253,9 @@ export async function syncAll() {
     const me = deviceId();
     for (const p of store.meta.profiles) {
       const pd = await store.loadProfileData(p.id);
-      if (!pd.link?.code) continue;
+      if (!pd.link?.code || pd.link.revoked) continue;
+      if (pd.link.me?.until && pd.link.me.until < today()) { await store.updateProfileData(p.id, d => { d.link.revoked = 'expired'; }); notes.push({ profile: p.name, text: '⏳ Ha terminado el acceso temporal de esta tablet al vínculo.' }); continue; }
+      if (!pd.link.me?.pubSent) await sayHello(p.id).catch(() => {});   // vínculos de versiones anteriores: presentar la clave de esta tablet
       try {
         const { channel, key } = await deriveLink(pd.link.code);
         const ntfy = srv.kind === 'ntfy';
@@ -231,7 +272,12 @@ export async function syncAll() {
         // 2) recibir
         const events = [], hellos = [];
         let after = pd.link.last || 0, seen = new Set(pd.link.seen || []), rows;
-        const take = async (r, payload) => { if (r.sender === me || !payload) return; try { const ev = await open(key, payload); events.push(ev); if (ev.type === 'hello') hellos.push(ev); } catch { /* no se puede descifrar: se ignora */ } };
+        const take = async (r, payload) => { if (r.sender === me || !payload) return; try {
+          const ev = await open(key, payload);
+          if (ev.type === 'rekey') { ev.me = me; ev._code = await openRekey(pd.link, ev, me).catch(() => ''); }
+          else delete ev._code;
+          events.push(ev); if (ev.type === 'hello') hellos.push(ev);
+        } catch { /* no se puede descifrar: se ignora */ } };
         if (ntfy) {
           rows = await ntfyPull(srv, channel, after);
           for (const r of rows) { after = Math.max(after, Number(r.time) || 0); if (seen.has(r.id)) continue; seen.add(r.id); await take(r, r.payload ?? (r.sender !== me ? await ntfyAttachment(r.url).catch(() => '') : '')); }
@@ -240,7 +286,11 @@ export async function syncAll() {
           rows = await supaPull(srv, channel, after); events.length = 0;
           for (const r of rows) { after = Math.max(after, Number(r.id) || 0); await take(r, r.payload); }
           await apply(p, events, after, null, notes);
-        } while (rows.length === 200);
+        } while (rows.length === 200 && (await store.loadProfileData(p.id)).link?.code === pd.link.code);
+        if ((await store.loadProfileData(p.id)).link?.code !== pd.link.code) { flushSoon(); continue; }   // código nuevo: se lee el canal nuevo en la siguiente vuelta
+        // 2b) accesos temporales caducados que dio esta tablet: cambiar el código sin ellos
+        const gone = (await store.loadProfileData(p.id)).link.members.filter(m => m.until && m.until < today() && m.by === me);
+        if (gone.length) { await rotateInner(p.id, gone.map(m => m.device)); notes.push({ profile: p.name, text: '⏳ Ha caducado el acceso de ' + gone.map(m => m.name).join(', ') + '. El vínculo tiene un código nuevo.' }); continue; }
         // 3) alguien nuevo (o que vuelve) se ha presentado: con ntfy, mandarle el estado para que se ponga al día
         if (hellos.length) { await sendState(p.id); await flush(); }
       } catch (e) { errors++; await store.updateProfileData(p.id, d => { d.link.error = String(e?.message || e).slice(0, 120); }); continue; }
@@ -254,7 +304,9 @@ export async function syncAll() {
 async function apply(p, events, after, seen, notes) {
   await store.updateProfileData(p.id, d => {
     for (const ev of events) { const t = applyEvent(d, ev); if (t) notes.push({ profile: p.name, text: t }); }
-    d.link.last = after; if (seen) d.link.seen = seen; d.link.syncedAt = new Date().toISOString();
+    if (d.link.rekeyed) { delete d.link.rekeyed; d.link.last = 0; d.link.seen = []; }
+    else if (!d.link.revoked) { d.link.last = after; if (seen) d.link.seen = seen; }
+    d.link.syncedAt = new Date().toISOString();
   });
 }
 async function sendState(profileId) {
@@ -271,13 +323,55 @@ export async function setDeviceName(name) {
 }
 
 // Crea o se une a un vínculo para el perfil y se presenta a las demás tablets.
-export async function joinLink(profileId, code, { name, role }) {
+// limits: { ro: solo ver, until: 'AAAA-MM-DD' (acceso temporal), by: tablet que dio el acceso }.
+export async function joinLink(profileId, code, { name, role, limits = {} }) {
   const c = normCode(code);
   if (!c) throw new Error('El código no es válido. Debe tener la forma PM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.');
-  await store.updateProfileData(profileId, d => { d.link = { code: c, joinedAt: new Date().toISOString(), last: 0, seen: [], removed: [], stateAt: '', members: [], msgs: [], outbox: [], pending: [], unread: 0, syncedAt: '', error: '' }; });
+  const until = /^\d{4}-\d{2}-\d{2}$/.test(limits.until) ? limits.until : '';
+  if (until && until < today()) throw new Error('Este acceso temporal ya ha caducado. Pide un QR nuevo.');
+  const me = { role: String(role || '').slice(0, 20), ro: !!limits.ro, until, by: String(limits.by || '').slice(0, 40), pubSent: false };
+  await store.updateProfileData(profileId, d => { d.link = { code: c, joinedAt: new Date().toISOString(), last: 0, seen: [], removed: [], stateAt: '', members: [], msgs: [], outbox: [], pending: [], unread: 0, syncedAt: '', error: '', me, revoked: '' }; });
   await setDeviceName(name);
-  await emit(profileId, 'hello', { name, role });
+  await sayHello(profileId);
   return c;
+}
+// Se presenta a las demás tablets: nombre, espacio, clave pública y, si los tiene, sus límites.
+async function sayHello(profileId) {
+  const pd = await store.loadProfileData(profileId), me = pd.link?.me || {};
+  const { pub } = await deviceKeys();
+  const ev = await emit(profileId, 'hello', { name: deviceName() || 'Tablet', role: me.role || '', pub, ro: !!me.ro, until: me.until || '', by: me.by || '' }, true);
+  if (ev) await store.updateProfileData(profileId, d => { d.link.me = { ...(d.link.me || {}), pubSent: true }; });
+  flushSoon();
+}
+// Abre la parte del «rekey» que va cifrada para esta tablet. Devuelve el código nuevo o ''.
+async function openRekey(link, ev, me) {
+  const x = ev.data || {}, box = x.boxes?.[me];
+  const known = link.members.find(m => m.device === ev.device);
+  if (!box || !okPub(x.pub) || known?.ro || (known?.pub && known.pub.x !== x.pub.x)) return '';
+  return normCode((await open(await pairKey(x.pub), box))?.code);
+}
+
+// Cambia el código del vínculo y se lo pasa, cifrado con la clave de cada una, a las tablets que se quedan.
+// out: tablets que salen. Las que no tienen clave (versiones anteriores a la 1.32) tendrán que escanear el QR nuevo.
+export async function rotateLink(profileId, out = []) {
+  while (busy) await new Promise(r => setTimeout(r, 150));
+  busy = true;
+  try { return await rotateInner(profileId, out); } finally { busy = false; }
+}
+async function rotateInner(profileId, out) {
+  const srv = server(), pd = await store.loadProfileData(profileId), link = pd.link;
+  if (!link?.code || link.revoked || link.me?.ro || link.me?.until) throw new Error('Esta tablet no puede cambiar el código del vínculo.');
+  if (navigator.onLine === false) throw new Error('Hace falta internet para avisar a las demás tablets.');
+  const code = newCode(), me = deviceId(), { pub } = await deviceKeys();
+  const keep = link.members.filter(m => !out.includes(m.device)), boxes = {}, noKey = [];
+  for (const m of keep) { if (okPub(m.pub)) boxes[m.device] = await seal(await pairKey(m.pub), { code }); else noKey.push(m.name); }
+  const ev = { id: crypto.randomUUID?.() || String(Date.now()) + Math.random(), type: 'rekey', at: new Date().toISOString(), from: deviceName(), device: me,
+    data: { pub, boxes, out, outNames: link.members.filter(m => out.includes(m.device)).map(m => m.name) } };
+  const { channel, key } = await deriveLink(link.code);
+  await (srv.kind === 'ntfy' ? ntfyPost : supaPost)(srv, channel, me, await seal(key, ev));   // por el canal viejo, para que lo reciban todas
+  await store.updateProfileData(profileId, d => { d.link.code = code; d.link.last = 0; d.link.seen = []; d.link.members = keep; d.link.error = ''; });
+  await sayHello(profileId);
+  return { moved: Object.keys(boxes).length, noKey };
 }
 export async function leaveLink(profileId) { await store.updateProfileData(profileId, d => { d.link = null; }); }
 
