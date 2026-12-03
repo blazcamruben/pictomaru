@@ -18,8 +18,11 @@ async def main(chrome):
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=chrome, args=['--no-sandbox'])
         page = await browser.new_page(viewport={'width': 1280, 'height': 800}, locale='es-ES')
-        # Esta rama puede ir por detrás de la versión publicada: el aviso no debe tapar la pantalla.
-        await page.route('https://api.github.com/**', lambda route: route.fulfill(status=404, headers={'Access-Control-Allow-Origin': '*'}, body='{}'))
+        # Esta rama puede ir por detrás de la publicada. Un 404 cuenta como «repositorio privado»
+        # y guarda ajustes, lo que vuelve a pintar la pantalla de antes. Abortar deja la comprobación en «sin conexión».
+        async def sin_github(route):
+            await route.abort()
+        await page.route('https://api.github.com/**', sin_github)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         await page.goto(base)
@@ -35,9 +38,9 @@ async def main(chrome):
           auth.enterWithoutPin();
         }""")
         await page.evaluate("location.hash='#/account'")
-        await page.wait_for_selector('h1')
-        assert await page.locator('h1').count() == 1
-        assert 'Cuenta' in await page.locator('h1').inner_text()
+        await page.wait_for_function("() => document.querySelector('#main')?.dataset.screen === 'account'")
+        titulo = (await page.locator('#main h1').inner_text()).strip()
+        assert titulo == 'Cuenta', titulo
         await page.get_by_role('button', name='Guardar servidor').click()
         alert = page.locator('[role=alert]')
         await alert.filter(has_text='clave anónima').wait_for()
