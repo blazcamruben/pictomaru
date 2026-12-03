@@ -24,8 +24,21 @@ const GAMES = {
   count: { title: '¿Cuántos hay?', emoji: '🔢', desc: 'Cuenta los dibujos y elige el número' },
   odd: { title: 'El intruso', emoji: '🕵️', desc: '¿Cuál no es del grupo?' },
   simon: { title: 'Repite la serie', emoji: '🎵', desc: 'Mira el orden y tócalos igual' },
-  shadow: { title: 'Las sombras', emoji: '🌑', desc: '¿De quién es esta sombra?' }
+  shadow: { title: 'Las sombras', emoji: '🌑', desc: '¿De quién es esta sombra?' },
+  puzzle: { title: 'Puzle', emoji: '🧩', desc: 'Coloca las piezas del dibujo o de una foto' },
+  opposite: { title: 'Contrarios', emoji: '↔️', desc: 'Grande y pequeño, frío y caliente…' },
+  sound: { title: '¿Quién hace este sonido?', emoji: '🔉', desc: 'Escucha y elige quién suena así' }
 };
+// Contrarios: [palabra, emoji, contrario, emoji]. Emojis claros y distintos entre sí.
+const OPPOSITES = [['grande', '🐘', 'pequeño', '🐭'], ['frío', '🥶', 'caliente', '🥵'], ['arriba', '⬆️', 'abajo', '⬇️'], ['día', '☀️', 'noche', '🌙'],
+  ['contento', '😄', 'triste', '😢'], ['rápido', '🐇', 'lento', '🐢'], ['abierto', '🔓', 'cerrado', '🔒'], ['lleno', '🍺', 'vacío', '🥛'],
+  ['mojado', '💦', 'seco', '🏜️'], ['encendido', '💡', 'apagado', '🌑'], ['despierto', '😳', 'dormido', '😴'], ['limpio', '🧼', 'sucio', '🦠'],
+  ['ruido', '📢', 'silencio', '🤫'], ['nuevo', '✨', 'viejo', '👴'], ['entrar', '🚪', 'salir', '🏃']];
+// Sonidos: lo que se dice (onomatopeya) y quién suena así.
+const SOUNDS = [['¡Guau, guau!', 'perro', '🐶'], ['¡Miau, miau!', 'gato', '🐱'], ['¡Muuu!', 'vaca', '🐮'], ['¡Pío, pío!', 'pájaro', '🐦'],
+  ['¡Cua, cua!', 'pato', '🦆'], ['¡Beee!', 'oveja', '🐑'], ['¡Oinc, oinc!', 'cerdo', '🐷'], ['¡Quiquiriquí!', 'gallo', '🐓'],
+  ['¡Croac, croac!', 'rana', '🐸'], ['¡Brrrum, brrrum!', 'coche', '🚗'], ['¡Chu, chu!', 'tren', '🚂'], ['¡Ring, ring!', 'teléfono', '☎️'],
+  ['¡Tic, tac!', 'reloj', '⏰'], ['¡Din, don!', 'timbre', '🔔'], ['¡Achís!', 'estornudo', '🤧'], ['¡Grrr!', 'león', '🦁']];
 const BADGES = [[1, '🥉 Primera estrella'], [10, '🥈 10 estrellas'], [25, '🥇 25 estrellas'], [50, '🏆 50 estrellas'], [100, '🌟 100 estrellas']];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -139,7 +152,7 @@ function play(root, game) {
     const items = pool();
     if (game === 'name') return writeName(g[game]);
     if (items.length < 4) { area.append(h('p', { class: 'empty', text: 'Hacen falta al menos 4 pictogramas en el tablero para jugar.' })); return; }
-    ({ memory, match, sequence, categories, emotions, reading, sort, missing, letter, syll, count, odd, simon, shadow })[game](items, g[game]);
+    ({ memory, match, sequence, categories, emotions, reading, sort, missing, letter, syll, count, odd, simon, shadow, puzzle, opposite, sound })[game](items, g[game]);
   }
   function memory(items, lvl) {
     const pairs = [3, 4, 6, 8, 10][lvl - 1];
@@ -568,6 +581,96 @@ function play(root, game) {
         else miss(e.currentTarget, fb, target, grid);
       } }, pictoImage(o), lvl < 4 ? h('span', { class: 'plabel', text: o.label }) : null))), fb);
     setTimeout(() => say('¿De quién es esta sombra?'), 300);
+  }
+  // Puzle: el dibujo (o una foto propia) se parte en piezas. Se toca una pieza y luego otra para cambiarlas de sitio.
+  async function puzzle(items, lvl) {
+    const [cols, rows] = [[2, 1], [2, 2], [3, 2], [3, 3], [4, 3]][lvl - 1];
+    const photos = items.filter(i => i.img), pick = (photos.length && Math.random() < 0.5 ? shuffle(photos) : shuffle(items))[0];
+    const my = nextToken, SIZE = 300;
+    const src = await drawable(pick);
+    if (my !== nextToken) return;
+    const pw = SIZE / cols, ph = SIZE / rows, n = cols * rows;
+    let order = shuffle([...Array(n).keys()]);
+    while (n > 1 && order.every((v, i) => v === i)) order = shuffle(order);
+    let sel = -1, moves = 0, done = false;
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    const board = h('div', { class: 'puzzle-board', role: 'grid', 'aria-label': 'Puzle de ' + pick.label + ', ' + n + ' piezas', style: { gridTemplateColumns: 'repeat(' + cols + ', 1fr)', aspectRatio: '1 / 1' } });
+    const piece = k => { const c = h('canvas', { width: Math.round(pw * 2), height: Math.round(ph * 2) }); const x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, pw, ph);
+      x.translate(-(k % cols) * pw, -Math.floor(k / cols) * ph); src(x, SIZE); return c; };
+    const pieces = [...Array(n).keys()].map(piece);
+    const paint = () => board.replaceChildren(...order.map((k, pos) => h('button', { type: 'button', class: 'puzzle-piece' + (pos === sel ? ' sel' : '') + (done ? ' done' : ''), 'aria-label': 'Pieza ' + (k + 1) + ' en el hueco ' + (pos + 1) + (k === pos ? ', en su sitio' : ''), 'aria-pressed': String(pos === sel), onclick: () => tap(pos) }, pieces[k])));
+    function tap(pos) {
+      if (done) return;
+      if (sel < 0) { sel = pos; return paint(); }
+      if (sel !== pos) { [order[sel], order[pos]] = [order[pos], order[sel]]; moves++; }
+      sel = -1; paint();
+      if (order.every((v, i) => v === i)) {
+        done = true; paint(); const ok = moves <= n;
+        fb.textContent = '¡Puzle terminado! Es ' + pick.label + (ok ? ' ⭐' : ''); fb.className = 'feedback ok'; say('¡Muy bien! Es ' + pick.label); vibrate(); result('puzzle', ok); after(start, 1800);
+      } else { const right = order.filter((v, i) => v === i).length; fb.textContent = right + ' de ' + n + ' piezas en su sitio'; fb.className = 'feedback'; }
+    }
+    const model = h('div', { class: 'puzzle-model', 'aria-hidden': 'true' }, (() => { const c = h('canvas', { width: 240, height: 240 }); const x = c.getContext('2d'); x.scale(0.8, 0.8); x.fillStyle = '#fff'; x.fillRect(0, 0, SIZE, SIZE); src(x, SIZE); return c; })());
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: 'Arma el puzle' }),
+      h('p', { class: 'muted', style: { textAlign: 'center' }, text: 'Toca una pieza y después el hueco donde va.' }),
+      h('div', { class: 'puzzle-wrap' }, lvl <= 3 ? model : null, board)), fb);
+    paint();
+    setTimeout(() => say('Arma el puzle'), 300);
+  }
+  // Devuelve una función que dibuja el pictograma (imagen o emoji) en un lienzo de SIZE × SIZE.
+  async function drawable(item) {
+    const holder = h('div', { style: { position: 'absolute', left: '-9999px', width: '200px', height: '200px' } }, pictoImage(item, { alt: '' }));
+    document.body.append(holder);
+    try {
+      for (let t = 0; t < 40; t++) {
+        const img = holder.querySelector('img');
+        if (img?.complete && img.naturalWidth) {
+          const w = img.naturalWidth, hh = img.naturalHeight, sc = Math.min(1, w / hh) , sw = w > hh ? hh : w, sx = (w - sw) / 2, sy = (hh - sw) / 2;
+          void sc; return (x, S) => x.drawImage(img, sx, sy, sw, sw, 0, 0, S, S);
+        }
+        if (!img && t > 3) break;
+        await wait(100);
+      }
+    } finally { setTimeout(() => holder.remove(), 50); }
+    const e = item.emoji || '🙂';
+    return (x, S) => { x.font = Math.round(S * 0.8) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, S / 2, S * 0.54); };
+  }
+  // Contrarios: se ve una palabra y hay que elegir su contraria.
+  function opposite(_, lvl) {
+    const n = [2, 3, 3, 4, 4][lvl - 1];
+    const [a, ae, b, be] = shuffle(OPPOSITES)[0], flip = Math.random() < 0.5;
+    const [w, we, ans, anse] = flip ? [b, be, a, ae] : [a, ae, b, be];
+    const others = shuffle(OPPOSITES.filter(o => o[0] !== a).flatMap(o => [[o[0], o[1]], [o[2], o[3]]])).slice(0, n - 1);
+    const opts = shuffle([[ans, anse], ...others]);
+    const tgt = { id: 'o-' + ans, label: ans };
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid;
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: '¿Qué es lo contrario de «' + w + '»?' }),
+      h('div', { class: 'opp-word' }, h('span', { class: 'opp-emoji', 'aria-hidden': 'true', text: we }), h('strong', { text: w }))),
+      grid = h('div', { class: 'choice-grid' }, opts.map(([t, e]) => h('button', { type: 'button', class: 'picto', 'aria-label': t, 'data-key': 'o-' + t, onclick: ev => {
+        if (done) return; tries++;
+        if (t === ans) { done = true; ev.currentTarget.classList.add('right'); const m = '¡Sí! Lo contrario de ' + w + ' es ' + ans; fb.textContent = m + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('opposite', tries === 1); after(start); }
+        else miss(ev.currentTarget, fb, tgt, grid);
+      } }, h('span', { class: 'opp-emoji', 'aria-hidden': 'true', text: e }), lvl < 5 ? h('span', { class: 'plabel', text: t }) : null))), fb);
+    void anse;
+    setTimeout(() => say('¿Qué es lo contrario de ' + w + '?'), 300);
+  }
+  // ¿Quién hace este sonido?: la tablet dice la onomatopeya y hay que elegir quién suena así.
+  function sound(_, lvl) {
+    const n = [2, 3, 4, 4, 6][lvl - 1];
+    const opts = shuffle(SOUNDS).slice(0, n), target = opts[Math.floor(Math.random() * n)];
+    const tgt = { id: 's-' + target[1], label: target[1] };
+    const fb = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    let tries = 0, done = false, grid;
+    const play = () => say(target[0]);
+    area.append(h('div', { class: 'card player' }, h('p', { class: 'step-text', text: '¿Quién hace este sonido?' }),
+      h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { type: 'button', class: 'btn big primary', text: '🔉 Escuchar otra vez', onclick: play })),
+      lvl < 3 ? h('p', { class: 'sound-text', text: target[0] }) : null),
+      grid = h('div', { class: 'choice-grid' }, opts.map(([, who, e]) => h('button', { type: 'button', class: 'picto', 'aria-label': who, 'data-key': 's-' + who, onclick: ev => {
+        if (done) return; tries++;
+        if (who === target[1]) { done = true; ev.currentTarget.classList.add('right'); const m = '¡Sí! ' + target[0] + ' Es el ' + who; fb.textContent = m + (tries === 1 ? ' ⭐' : ''); fb.className = 'feedback ok'; say(m); vibrate(); result('sound', tries === 1); after(start); }
+        else miss(ev.currentTarget, fb, tgt, grid, 'Escucha otra vez.');
+      } }, h('span', { class: 'opp-emoji', 'aria-hidden': 'true', text: e }), lvl < 5 ? h('span', { class: 'plabel', text: who }) : null))), fb);
+    setTimeout(play, 400);
   }
   // Respuesta no correcta: se apaga esa opción (no se puede volver a pulsar) y, tras dos intentos,
   // se resalta la correcta para que la persona termine con éxito (aprendizaje sin error).

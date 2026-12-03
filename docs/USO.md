@@ -161,6 +161,9 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **El intruso**: varios pictogramas de una categoría del tablero y uno de otra; hay que encontrar el que no es del grupo.
 - **Repite la serie**: se iluminan unos pictogramas en orden mientras se dice su nombre y hay que tocarlos igual (de 2 a 5 pasos). Si se falla, se vuelve a enseñar la serie.
 - **Las sombras**: se ve la silueta negra de un pictograma y hay que elegir de quién es; al acertar aparece en color. Las fotos propias no se usan en este juego.
+- **Puzle**: el dibujo de un pictograma (o una foto propia del tablero) partido en piezas, de 2 a 12. Se toca una pieza y después el hueco donde va. En los niveles 1 a 3 se ve el modelo al lado.
+- **Contrarios**: se ve una palabra con su dibujo (grande, frío, día…) y hay que elegir la contraria.
+- **¿Quién hace este sonido?**: la tablet dice un sonido («¡Guau, guau!», «¡Ring, ring!») y hay que elegir quién lo hace. En los niveles 1 y 2 se ve también escrito.
 - **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.
 
 Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa antes de pasar al siguiente ejercicio. El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.

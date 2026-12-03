@@ -6,7 +6,8 @@ import { pictoEditor } from '../core/editor.js';
 import { keepAwake, vibrate } from '../core/native.js';
 import { requestRole, go } from '../main.js';
 import { auth } from '../core/auth.js';
-import { classRoutines } from '../data/defaults.js';
+import { classRoutines, homeRoutines } from '../data/defaults.js';
+import { resizeImage } from '../core/ui.js';
 import { normRoutine } from '../core/validate.js';
 import { pickVideo, videoPlayer, releaseVideos } from '../core/video.js';
 
@@ -32,23 +33,23 @@ export function render(root, [mode, id]) {
         h('button', { type: 'button', class: 'btn', text: '✏️ Editar', onclick: async () => { if (await requestRole('edit-content')) go('routines/edit/' + r.id); } }))));
   }
   root.append(grid);
-  if (auth.role !== 'usuario') root.append(templates(d));
+  if (auth.role !== 'usuario') root.append(templates(d, homeRoutines(), '🏡 Rutinas de casa', 'Rutinas del día a día con pictogramas: lavarse los dientes, vestirse, ir al baño… Añádelas y ponles tus fotos con «📷» en cada paso.', 'home'), templates(d));
 }
 // Plantillas de clase: solo las ven los adultos; añadirlas no cambia nada de lo que ya hay.
-let tplOpen = false;
-function templates(d) {
-  const list = classRoutines(), has = t => d.routines.some(r => r.id === t.id || r.shared === t.id);
-  const box = h('details', { class: 'card', style: { marginTop: '18px' }, ontoggle: e => { tplOpen = e.target.open; } });
-  box.open = tplOpen;
+const tplOpen = {};
+function templates(d, list = classRoutines(), title = '🏫 Plantillas de rutinas de clase', help = 'Rutinas del colegio con pictogramas y tiempos. Añádelas y cámbialas como quieras.', key = 'class') {
+  const has = t => d.routines.some(r => r.id === t.id || r.shared === t.id);
+  const box = h('details', { class: 'card', 'data-tpl': key, style: { marginTop: '18px' }, ontoggle: e => { tplOpen[key] = e.target.open; } });
+  box.open = !!tplOpen[key];
   const add = async ts => {
     if (!(await requestRole('edit-content'))) return 0;
     let n = 0;
     for (const t of ts) { if (has(t)) continue; if (d.routines.length >= 60) { toast('Máximo de 60 rutinas.', 'warn'); break; } d.routines.push(normRoutine(t)); n++; }
-    store.save(); if (n) store.emit(); toast(n ? (n === 1 ? 'Rutina añadida.' : n + ' rutinas añadidas.') + ' Puedes repartirlas al aula desde el Panel de clase.' : 'Ya estaban añadidas.');
+    store.save(); if (n) store.emit(); toast(n ? (n === 1 ? 'Rutina añadida.' : n + ' rutinas añadidas.') + (key === 'class' ? ' Puedes repartirlas al aula desde el Panel de clase.' : '') : 'Ya estaban añadidas.');
     return n;
   };
-  box.append(h('summary', { style: { fontWeight: 700, cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }, text: '🏫 Plantillas de rutinas de clase (' + list.length + ')' }),
-    h('p', { class: 'muted', text: 'Rutinas del colegio con pictogramas y tiempos. Añádelas y cámbialas como quieras.' }),
+  box.append(h('summary', { style: { fontWeight: 700, cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }, text: title + ' (' + list.length + ')' }),
+    h('p', { class: 'muted', text: help }),
     h('div', { class: 'row', style: { marginBottom: '10px' } }, h('button', { type: 'button', class: 'btn primary', text: '➕ Añadir todas', onclick: () => add(list) })),
     h('div', { class: 'stack' }, list.map(t => h('div', { class: 'list-item' },
       h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: t.emoji }),
@@ -76,8 +77,20 @@ function play(root, r) {
     }
     const step = r.steps[i];
     remaining = step.seconds;
-    const clock = h('div', { class: 'agenda-time', style: { fontSize: '2rem' }, 'aria-live': 'off' });
-    const showClock = () => { clock.textContent = remaining > 0 ? '⏳ ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : ''; };
+    // Temporizador visual: un círculo que se vacía y los minutos en grande.
+    const NS = 'http://www.w3.org/2000/svg', R = 54, C = 2 * Math.PI * R;
+    const ring = document.createElementNS(NS, 'svg'); ring.setAttribute('viewBox', '0 0 128 128'); ring.setAttribute('class', 'ring-timer'); ring.setAttribute('aria-hidden', 'true');
+    const bg = document.createElementNS(NS, 'circle'), fg = document.createElementNS(NS, 'circle');
+    for (const [c, cls] of [[bg, 'ring-bg'], [fg, 'ring-fg']]) { c.setAttribute('cx', 64); c.setAttribute('cy', 64); c.setAttribute('r', R); c.setAttribute('class', cls); ring.append(c); }
+    fg.setAttribute('stroke-dasharray', String(C)); fg.setAttribute('transform', 'rotate(-90 64 64)');
+    const digits = h('span', { class: 'ring-digits' });
+    const clock = h('div', { class: 'ring-wrap', role: 'timer', 'aria-live': 'off', hidden: !step.seconds }, ring, digits);
+    const showClock = () => {
+      const t = Math.max(0, remaining); digits.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+      fg.setAttribute('stroke-dashoffset', String(C * (1 - (step.seconds ? t / step.seconds : 0))));
+      clock.setAttribute('aria-label', t > 0 ? 'Quedan ' + (t >= 60 ? Math.ceil(t / 60) + ' minutos' : t + ' segundos') : 'Tiempo terminado');
+      clock.classList.toggle('ring-end', t <= 0 && !!step.seconds);
+    };
     stage.append(
       h('div', { class: 'steps-strip', 'aria-hidden': 'true' }, r.steps.map((_, j) => h('span', { class: 'dot' + (j < i ? ' done' : j === i ? ' cur' : '') }))),
       h('p', { class: 'muted', text: 'Paso ' + (i + 1) + ' de ' + r.steps.length }),
@@ -127,6 +140,12 @@ function edit(root, r) {
             h('div', { class: 'stack' },
               h('button', { type: 'button', class: 'btn small', text: '📹 Grabar vídeo', onclick: async () => { const v = await pickVideo(true); if (v) { st.video = v; store.save(); draw(); toast('Vídeo añadido al paso.'); } } }),
               h('button', { type: 'button', class: 'btn small', text: '🖼️ Elegir de la galería', onclick: async () => { const v = await pickVideo(false); if (v) { st.video = v; store.save(); draw(); toast('Vídeo añadido al paso.'); } } }))),
+      h('label', { class: 'btn small', 'aria-label': 'Hacer una foto para el paso ' + (i + 1), title: 'Hacer una foto', text: '📷' },
+        h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'visually-hidden', 'data-step-photo': String(i), onchange: async e => {
+          const f = e.target.files?.[0]; if (!f) return;
+          try { st.img = await store.putMedia(await resizeImage(f), 'img'); store.save(); draw(); toast('Foto puesta en el paso ' + (i + 1) + '.'); } catch (err) { toast(err.message || 'No se pudo usar la foto.', 'error'); }
+        } })),
+      st.img ? h('button', { type: 'button', class: 'btn small', 'aria-label': 'Quitar la foto del paso ' + (i + 1), text: '🖼️✕', onclick: () => { st.img = ''; store.save(); draw(); } }) : null,
       h('button', { type: 'button', class: 'btn small', 'aria-label': 'Subir paso ' + (i + 1), text: '▲', disabled: i === 0, onclick: () => { [r.steps[i - 1], r.steps[i]] = [r.steps[i], r.steps[i - 1]]; store.save(); draw(); } }),
       h('button', { type: 'button', class: 'btn small', 'aria-label': 'Bajar paso ' + (i + 1), text: '▼', disabled: i === r.steps.length - 1, onclick: () => { [r.steps[i + 1], r.steps[i]] = [r.steps[i], r.steps[i + 1]]; store.save(); draw(); } }),
       h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: async () => {

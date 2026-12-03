@@ -10,6 +10,7 @@ import { pictoImage } from '../core/picto.js';
 import { abcTab, abcStats } from './abc.js';
 import { habitsTab, habitsStats } from './habits.js';
 import { share, placeOf, whoAmI, PLACE_LABEL } from '../core/work.js';
+import { line as lineChart, hbars, chartCard, table as dataTable } from './stats.js';
 
 const RESULTS = { 'conseguido': ['Conseguido', '#43a047'], 'con-apoyo': ['Con apoyo', '#7cb342'], 'en-proceso': ['En proceso', '#fbc02d'], 'no-conseguido': ['No conseguido', '#e57373'] };
 const TYPES = { frase: 'Frases dichas', agenda: 'Actividades de agenda hechas', rutina: 'Rutinas completadas', juego: 'Partidas jugadas', emocion: 'Emociones registradas',
@@ -23,7 +24,7 @@ export function bankPicker(onPick) {
 export const AREAS = ['Comunicación', 'Autonomía', 'Emociones', 'Habilidades sociales', 'Aprendizaje', 'Conducta', 'Motricidad', 'Otra'];
 let tab = 'objetivos';
 
-let usageCat = '';
+let usageCat = '', evoWeeks = 8;
 export function render(root) {
   const d = store.data;
   const tabs = h('div', { class: 'seg no-print', role: 'tablist', 'aria-label': 'Secciones del panel' });
@@ -162,7 +163,9 @@ export function render(root) {
   function evolucion() {
     const weeks = []; const now = new Date(); now.setHours(0, 0, 0, 0);
     const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    for (let i = 7; i >= 0; i--) { const s = new Date(monday); s.setDate(monday.getDate() - i * 7); weeks.push(s); }
+    const nW = evoWeeks;
+    body.append(h('div', { class: 'row no-print' }, field('Periodo', select([['8', 'Últimas 8 semanas'], ['12', 'Últimas 12 semanas'], ['26', 'Últimos 6 meses']], String(nW), { onchange: e => { evoWeeks = Number(e.target.value); draw(); } }))));
+    for (let i = nW - 1; i >= 0; i--) { const s = new Date(monday); s.setDate(monday.getDate() - i * 7); weeks.push(s); }
     const weekOf = iso => { const t = Date.parse(iso); for (let i = weeks.length - 1; i >= 0; i--) if (t >= weeks[i].getTime()) return i; return -1; };
     const goalRows = weeks.map(() => ({ 'conseguido': 0, 'con-apoyo': 0, 'en-proceso': 0, 'no-conseguido': 0 }));
     for (const g of d.goals) for (const l of g.logs) { const w = weekOf(l.at); if (w >= 0) goalRows[w][l.result]++; }
@@ -171,7 +174,27 @@ export function render(root) {
     const moodRows = weeks.map(() => []);
     for (const m of d.moods) { const w = weekOf(m.at); if (w >= 0) moodRows[w].push(m.level); }
     const labels = weeks.map(w => w.getDate() + '/' + (w.getMonth() + 1));
+    // Comunicación: frases y palabras con pictogramas por semana (de las métricas diarias del tablero)
+    const comm = weeks.map(() => ({ s: 0, w: 0 }));
+    for (const [k, m] of Object.entries(d.metrics || {})) { const w = weekOf(k + 'T12:00:00'); if (w >= 0) { comm[w].s += m.sentences || 0; comm[w].w += m.words || 0; } }
+    const commPts = labels.map((l, i) => [l, comm[i].s]), wpsPts = labels.map((l, i) => [l, comm[i].s ? Math.round(comm[i].w / comm[i].s * 10) / 10 : null]);
+    // Juegos: porcentaje de aciertos por semana y resumen por juego
+    const gw = weeks.map(() => ({ ok: 0, n: 0 })), perGame = {};
+    for (const a of d.activity) {
+      if (a.type !== 'juego') continue; const w = weekOf(a.at); if (w < 0) continue;
+      gw[w].n++; if (a.ok) gw[w].ok++;
+      const m = /^(.*) nivel (\d)$/.exec(a.detail) || [null, a.detail, '']; const g = perGame[m[1]] ||= { n: 0, ok: 0, lvl: '', at: '' };
+      g.n++; if (a.ok) g.ok++; if (a.at >= g.at) { g.at = a.at; g.lvl = m[2]; }
+    }
+    const accPts = labels.map((l, i) => [l, gw[i].n ? Math.round(gw[i].ok / gw[i].n * 100) : null]);
+    const gameRows = Object.entries(perGame).sort((a, b) => b[1].n - a[1].n);
     body.append(
+      chartCard('💬 Frases con pictogramas por semana', 'Frases dichas con el tablero cada semana', lineChart(commPts, 'Frases por semana', ' frases'), dataTable(['Semana del', 'Frases', 'Palabras por frase'], labels.map((l, i) => [l, comm[i].s, wpsPts[i][1] ?? '—']))),
+      chartCard('🧩 Palabras por frase', 'Media de cada semana: si sube, las frases son más largas', lineChart(wpsPts, 'Palabras por frase', ' palabras'), null),
+      chartCard('🎮 Aciertos en los juegos por semana', 'Porcentaje de ejercicios acertados a la primera', lineChart(accPts, 'Aciertos', ' %'), dataTable(['Semana del', 'Ejercicios', 'Aciertos'], labels.map((l, i) => [l, gw[i].n, gw[i].n ? Math.round(gw[i].ok / gw[i].n * 100) + ' %' : '—']))),
+      gameRows.length ? chartCard('🎮 Juegos en el periodo', 'Aciertos de cada juego (y su nivel actual)', hbars(gameRows.map(([t, g]) => [t + (g.lvl ? ' · nivel ' + g.lvl : ''), Math.round(g.ok / g.n * 100)]), { max: 100, unit: ' %' }),
+        dataTable(['Juego', 'Ejercicios', 'Aciertos', 'Nivel actual'], gameRows.map(([t, g]) => [t, g.n, Math.round(g.ok / g.n * 100) + ' %', g.lvl || '—']))) : null,
+
       h('div', { class: 'card' }, h('h2', { text: 'Registros de objetivos por semana' }), stacked(goalRows, labels, Object.fromEntries(Object.entries(RESULTS).map(([k, [l, c]]) => [k, [l, c]])))),
       h('div', { class: 'card' }, h('h2', { text: 'Autonomía y juego por semana' }), stacked(actRows, labels, { rutina: ['Rutinas', '#168ae8'], agenda: ['Agenda', '#0fb5b9'], juego: ['Juegos', '#8a4bd0'] })),
       h('div', { class: 'card' }, h('h2', { text: 'Termómetro emocional medio por semana' }), h('table', { class: 'data' }, h('tbody', {}, moodRows.map((v, i) => h('tr', {}, h('td', { text: 'Semana del ' + labels[i] }),
@@ -295,7 +318,9 @@ export function render(root) {
       const mt = Object.entries(d.metrics || {}).filter(([k]) => Date.parse(k + 'T23:59:59') >= since).reduce((a, [, m]) => { for (const k in m) a[k] = (a[k] || 0) + m[k]; return a; }, {});
       if (mt.sentences) add('p', 'Comunicación con pictogramas: ' + mt.sentences + ' frases · ' + (mt.words / mt.sentences).toFixed(1) + ' palabras por frase · ' + (mt.navs / mt.sentences).toFixed(1) + ' cambios de categoría por frase · núcleo ' + (mt.taps ? Math.round(mt.core / mt.taps * 100) : 0) + ' % de los toques' + (mt.model ? ' · ' + mt.model + ' pictogramas modelados por adultos' : '') + '.');
       add('p', 'Nivel de lenguaje actual: ' + store.settings.langLevel + ' de 5.');
-      const gm = store.data.games; add('p', 'Niveles de juego actuales — memoria: ' + gm.memory + ', asociación: ' + gm.match + ', secuencias: ' + gm.sequence + '. Estrellas: ' + gm.stars + '.');
+      const pg = {}; for (const a of d.activity) if (a.type === 'juego' && inP(a.at)) { const m = /^(.*) nivel (\d)$/.exec(a.detail) || [null, a.detail, '']; const g = pg[m[1]] ||= { n: 0, ok: 0, lvl: '', at: '' }; g.n++; if (a.ok) g.ok++; if (a.at >= g.at) { g.at = a.at; g.lvl = m[2]; } }
+      const gl = Object.entries(pg).sort((a, b) => b[1].n - a[1].n);
+      add('p', gl.length ? 'Juegos (aciertos a la primera y nivel actual): ' + gl.map(([t, g]) => t + ' ' + Math.round(g.ok / g.n * 100) + ' %' + (g.lvl ? ' (nivel ' + g.lvl + ')' : '')).join(' · ') + '. Estrellas: ' + store.data.games.stars + '.' : 'Sin juegos en el periodo. Estrellas: ' + store.data.games.stars + '.');
     }
     if (incl.moods) {
       add('h2', 'Emociones');
