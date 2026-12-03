@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.33.0 (03/12/2026)
+- **⚡ Descarga y actualización mucho más rápidas**: la voz natural con IA (63 MB) ya no va dentro de la APK. Se descarga una sola vez desde Ajustes → Voz y tablero → «⬇️ Descargar la voz natural con IA», se guarda en la tablet y funciona sin internet. Quien ya la usaba ve un aviso para descargarla con un toque; mientras tanto se usa la voz de la tablet. También se puede quitar para liberar espacio.
+
 ## 1.32.0 (03/12/2026)
 - **🔐 Quitar una tablet del vínculo**: en ⚙️ Vínculo se ven todas las tablets, cada una con su botón «Quitar». El vínculo cambia de código y las tablets que se quedan pasan solas al nuevo; la que se quita deja de recibir y enviar. Cada tablet tiene ahora su propia clave (ECDH P-256, del sistema), y el código nuevo viaja cifrado solo para las que se quedan: la que sale lo recibe, pero no puede abrirlo.
 - **🔐 Cambiar el código**: si un QR o el código han llegado a quien no debía, se cambia y los antiguos dejan de servir.
