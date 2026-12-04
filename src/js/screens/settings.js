@@ -133,7 +133,7 @@ export function render(root, [initialTab]) {
       toggle('Decir cada pictograma al tocarlo', s.speakOnTap, v => set('speakOnTap', v)),
       toggle('Borrar la frase después de decirla', s.clearAfterSpeak, v => set('clearAfterSpeak', v)),
       toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
-      h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU' })[s.lang || 'es'], s) }),
+      h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU', fr: 'Bonjour, je suis la voix de PICTOMARU', pt: 'Olá, sou a voz do PICTOMARU', ro: 'Bună, sunt vocea lui PICTOMARU', ar: 'مرحبًا، أنا صوت بيكتومارو', uk: 'Привіт, я голос PICTOMARU' })[s.lang || 'es'], s) }),
       voiceDiag,
       speech.engine === 'native' ? googleCard() : null,
       speech.engine === 'native' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '⬇️ Instalar voces', onclick: async () => { if (!(await speech.openInstall())) toast('Abre Ajustes de Android → Accesibilidad → Salida de texto a voz.', 'warn'); } })) : null,

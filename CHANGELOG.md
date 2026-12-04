@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.36.0 (04/12/2026)
+- **🎮 200 niveles en cada juego**: del 1 al 8 hechos a mano (cada uno se nota más difícil) y del 9 al 200 la dificultad sigue subiendo poco a poco: más cartas y opciones, series más largas, puzles de hasta 49 piezas, contar hasta 30, menos tiempo para mirar… El nivel sigue ajustándose solo (2 aciertos seguidos suben, 2 fallos bajan). Nuevo selector «◀ Nivel 37 de 200 ▶» con botones de diez en diez y **medalla cada 25 niveles** (bronce, plata, oro, trofeo del 100…).
+- **🌍 Idiomas para familias**: francés, portugués, rumano, árabe y ucraniano en la parte del niño o la niña (inicio, comunicador), en el vocabulario núcleo y en la voz. Si ARASAAC no encuentra un pictograma en ese idioma, se busca en castellano.
+- **🎵 Canciones populares** en Cuentos: 8 canciones infantiles de siempre (Los pollitos dicen, Cinco lobitos, Debajo de un botón, Cucú cantaba la rana, Al corro de la patata, Palmas palmitas, Tengo una muñeca, El patio de mi casa) con un pictograma en cada palabra y «Palabra a palabra» para cantarlas juntos.
+
 ## 1.35.0 (03/12/2026)
 - **🎮 Tres juegos nuevos**:
   - **🧩 Puzle**: el dibujo de un pictograma, o una foto propia del tablero, partido en piezas (de 2 a 12). Se toca una pieza y luego el hueco donde va; en los primeros niveles se ve el modelo.

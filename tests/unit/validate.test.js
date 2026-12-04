@@ -102,12 +102,12 @@ test('1.16: eventos, franjas, registro ABC, avisos y vídeo se validan', async (
     events: [{ id: 'e1', title: 'Cumple', date: '2026-12-03', createdAt: 'mal' }, { title: 'Sin fecha' }],
     timeBoards: [{ from: '13:00', to: '14:30', cat: 'comida' }, { from: '25:00', to: '14:30', cat: 'x' }, { from: '09:00', to: '10:00', cat: '../x' }],
     abc: [{ behavior: '  ', intensity: 3 }, { behavior: 'Grita', intensity: 9, minutes: -4, antecedents: ['Espera', 5], by: 'familia' }],
-    games: { sort: 9, missing: 0 }
+    games: { sort: 250, missing: 0, puzzle: 137 }
   });
   assert.equal(d.events.length, 1); assert.equal(d.events[0].createdAt, '2026-12-03');
   assert.deepEqual(d.timeBoards, [{ from: '13:00', to: '14:30', cat: 'comida' }]);
   assert.equal(d.abc.length, 1); assert.equal(d.abc[0].intensity, 5); assert.equal(d.abc[0].minutes, 0); assert.deepEqual(d.abc[0].antecedents, ['Espera']);
-  assert.equal(d.games.sort, 5); assert.equal(d.games.missing, 1);
+  assert.equal(d.games.sort, 200); assert.equal(d.games.missing, 1); assert.equal(d.games.puzzle, 137);   // niveles del 1 al 200
   assert.equal(normAgendaItem({ title: 'Recreo', warn: 5 }).warn, 5); assert.equal(normAgendaItem({ warn: 7 }).warn, 0);
   assert.equal(normRoutine({ steps: [{ text: 'a', video: 'vid:p1.abc' }, { text: 'b', video: 'javascript:x' }] }).steps.map(s => s.video).join('|'), 'vid:p1.abc|');
   assert.ok(refOk('vid:p1.abc'));

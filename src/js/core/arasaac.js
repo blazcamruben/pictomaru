@@ -35,7 +35,11 @@ export async function search(q) {
   if (!q) return [];
   let items;
   try { items = await fetchJSON(`${searchAPI()}/search/${encodeURIComponent(q)}`); }
-  catch (e) { if (String(e).includes('404')) return []; throw e; }
+  catch (e) { if (!/HTTP 4\d\d/.test(String(e))) throw e; items = []; }
+  // Si ARASAAC no tiene ese idioma o no encuentra la palabra, se prueba en castellano.
+  if ((!Array.isArray(items) || !items.length) && (store.settings?.lang || 'es') !== 'es') {
+    try { items = await fetchJSON(`https://api.arasaac.org/v1/pictograms/es/search/${encodeURIComponent(q)}`); } catch (e) { if (!/HTTP 4\d\d/.test(String(e))) throw e; items = []; }
+  }
   if (!Array.isArray(items)) return [];
   return items.filter(x => Number.isInteger(x?._id)).slice(0, 30).map(x => ({
     id: x._id, label: String(x.keywords?.[0]?.keyword || q).slice(0, 40), thumb: `https://static.arasaac.org/pictograms/${x._id}/${x._id}_300.png`
