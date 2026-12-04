@@ -46,6 +46,8 @@ jobs:
           echo "Hoy ha comido muy bien en el comedor." | python3 -m piper --model src/vendor/piper/voz.onnx --output_file "$RUNNER_TEMP/frase.wav" \
             || { sudo apt-get install -y -qq espeak-ng >/dev/null; espeak-ng -v es -s 140 -w "$RUNNER_TEMP/frase.wav" "Hoy ha comido muy bien en el comedor."; }
           python3 tests/net/dictation_real.py --chrome "$(which google-chrome || which chromium)" --wav "$RUNNER_TEMP/frase.wav"
+      - name: Apunta y aprende real (reconocimiento de objetos con MobileNet, con y sin internet)
+        run: python3 tests/net/vision_real.py --chrome "$(which google-chrome || which chromium)"
       - name: Auditoría de accesibilidad y rendimiento
         run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
       - name: Guardar resultados de pruebas

@@ -123,6 +123,7 @@ export function render(root, [game]) {
   const g = store.data.games;
   root.append(pageHeader('Juegos', 'Se adaptan solos al nivel de cada persona y usan los pictogramas de su tablero'),
     h('div', { class: 'card row' }, h('span', { class: 'stars', text: '⭐ ' + g.stars + ' estrellas' }), Number.isFinite(minutesLeft()) && auth.role === 'usuario' ? h('span', { class: 'badge info', text: '⏱️ Quedan ' + minutesLeft() + ' min de juegos hoy' }) : '', g.badges.map(b => h('span', { class: 'badge ok', text: b }))),
+    h('a', { class: 'tile hero', href: '#/look', style: { '--c': 'var(--blue)', marginBottom: '14px' } }, h('span', { class: 'ti', 'aria-hidden': 'true', text: '📷' }), h('span', {}, h('strong', { text: 'Apunta y aprende' }), h('br'), h('small', { text: 'Apunta con la cámara a un objeto y la tablet te dice qué es' }))),
     h('div', { class: 'tiles' }, Object.entries(GAMES).map(([id, x]) => h('a', { class: 'tile', href: '#/games/' + id, style: { '--c': 'var(--purple)' } },
       h('span', { class: 'ti', 'aria-hidden': 'true', text: x.emoji }), h('span', {}, h('strong', { text: x.title }), h('br'), h('small', { text: x.desc + ' · Nivel ' + g[id] }))))));
 }

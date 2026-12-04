@@ -205,4 +205,6 @@ export function render(root) {
     import('../core/sync.js').then(m => m.emit(store.meta.active, 'agenda', { item: { ...sent, img: '' } })).catch(() => {});
   }
   draw();
+  // Al salir de la agenda se actualiza el widget de Android (si lo hay).
+  return () => { import('../core/widget.js').then(m => m.update()).catch(() => {}); };
 }

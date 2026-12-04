@@ -2050,6 +2050,24 @@ async def main():
             return ok, f'canciones={n}; «Los pollitos dicen»: {words} palabras con pictograma'
         await step('Canciones populares con un pictograma en cada palabra', t_songs())
 
+        async def t_look():
+            cl, L = await new_page(browser, init_script="window.__pictomaruVisionMock={classify:async()=>[{label:'banana',score:0.83},{label:'lemon',score:0.08},{label:'spaceship',score:0.05},{label:'Labrador retriever',score:0.02,index:208}]};")
+            await go(L, 'games'); hero = await L.get_by_role('link', name='Apunta y aprende').count()
+            await go(L, 'look'); await L.wait_for_timeout(1500)
+            await L.get_by_role('button', name='📸 ¿Qué es?').click(); await L.wait_for_timeout(800)
+            r = await L.locator('.look-result').inner_text(); said = await L.evaluate('__spoken.slice(-1)[0]')
+            await shot(L, '111-apunta-y-aprende')
+            # Con una foto elegida
+            import io as _io
+            from PIL import Image as _Im
+            buf = _io.BytesIO(); _Im.new('RGB', (300, 300), (230, 200, 40)).save(buf, 'JPEG')
+            await L.locator('main input[type=file]').set_input_files({'name': 'foto.jpg', 'mimeType': 'image/jpeg', 'buffer': buf.getvalue()}); await L.wait_for_timeout(800)
+            r2 = await L.locator('.look-result').inner_text()
+            await cl.close()
+            ok = hero == 1 and '¡Es un plátano!' in r and 'limón' in r and 'perro' in r and said == 'Es un plátano' and '¡Es un plátano!' in r2
+            return ok, f'acceso en Juegos={hero}; resultado="{r.strip()[:120]}"; voz="{said}"; con foto="{r2.strip()[:40]}"'
+        await step('Apunta y aprende: reconoce el objeto, enseña su pictograma y lo dice (también con una foto)', t_look())
+
         async def t_new_langs():
             cl, L = await new_page(browser)
             await go(L, 'settings'); await unlock_family_no_pin(L)

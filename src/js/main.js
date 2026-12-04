@@ -28,6 +28,7 @@ const SCREENS = {
   countdown: { title: 'Cuenta atrás', load: () => import('./screens/countdown.js') },
   timer: { title: 'Temporizador', load: () => import('./screens/timer.js') },
   games: { title: 'Juegos', load: () => import('./screens/games.js') },
+  look: { title: 'Apunta y aprende', load: () => import('./screens/look.js') },
   emotions: { title: 'Emociones', load: () => import('./screens/emotions.js') },
   stories: { title: 'Historias sociales', sub: { edit: 'edit-content' }, load: () => import('./screens/stories.js') },
   practice: { title: 'Practicar situaciones', load: () => import('./screens/practice.js') },
@@ -295,6 +296,7 @@ async function boot() {
   installAudioUnlock();
   installShortcuts();
   import('./core/linknotify.js').then(m => m.init()).catch(() => {});
+  import('./core/widget.js').then(m => m.init()).catch(() => {});
   // Desde la 1.33 la voz natural no va dentro de la APK (para que instalar y actualizar sea rápido). Quien la usaba
   // puede descargarla con un toque; mientras tanto se usa la voz de la tablet.
   import('./core/piper.js').then(async m => {

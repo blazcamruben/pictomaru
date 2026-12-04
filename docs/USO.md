@@ -151,6 +151,8 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 ## 🧩 Juegos
 
+**📷 Apunta y aprende** (arriba en Juegos): se apunta con la cámara a un objeto y se pulsa **📸 ¿Qué es?**; la tablet dice «Es una manzana» y enseña su pictograma (el del tablero del niño o la niña si esa palabra está en él). También con **🖼️ Usar una foto**. Reconoce más de 150 cosas del día a día (comida, ropa, juguetes, muebles, vehículos, animales…). La primera vez descarga el reconocimiento (unos 4 MB); después funciona sin internet y la imagen no sale de la tablet. Si no lo reconoce, dice «No lo reconozco»: mejor de cerca y con luz. No está en la versión ligera.
+
 **Niveles**: cada juego tiene 200 niveles. Del 1 al 8 están hechos a mano y cada uno se nota más difícil; del 9 al 200 la dificultad sigue subiendo poco a poco (más opciones, series más largas, puzles de hasta 49 piezas, contar hasta 30, menos tiempo para mirar). El nivel se ajusta solo: 2 aciertos seguidos suben uno y 2 fallos lo bajan. Arriba de cada juego, «◀ Nivel 37 de 200 ▶» permite cambiarlo (también de diez en diez o escribiendo el número). Cada 25 niveles se gana una medalla (bronce, plata, oro, trofeo del nivel 100, diamante, corona, cohete y campeón en el 200).
 
 - **Emociones**: reconocer emociones por su pictograma (niveles 1-3) o deducir cómo se siente alguien en una situación (niveles 4-5).
@@ -317,6 +319,8 @@ Máximo de minutos al día (de 10 minutos a 2 horas) y horario permitido para lo
 ## 📱 Accesos directos (Android)
 
 Mantén pulsado el icono de PICTOMARU: aparecen **Pedir ayuda** y **Comunicar**, que abren la app directamente en esa pantalla. Se pueden arrastrar al escritorio, o añadirlos desde **Ajustes → Secciones → Accesos directos** (Android pide confirmar dónde poner el icono). Abren la pantalla de la persona activa; con el modo bloqueado siguen funcionando porque son las dos pantallas permitidas.
+
+**Widget**: mantén pulsado un hueco del escritorio → **Widgets** → **PICTOMARU**. Enseña la agenda de hoy de la persona activa (lo que toca ahora, marcado con ▶, y lo siguiente) y dos botones grandes: **🆘 Pedir ayuda** y **💬 Comunicar**. Tocar la agenda abre la Agenda. Se actualiza al abrir y cerrar PICTOMARU y, solo, cada media hora más o menos.
 
 ## 🧩 Secciones y modo bloqueado (familia)
 

@@ -24,6 +24,15 @@ if (!manifest.includes('android.app.shortcuts')) {
   manifest = manifest.replace(/(<activity[^>]*android:name="[\w.]*MainActivity"[\s\S]*?)(\s*<\/activity>)/, '$1\n            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />$2');
   if (!manifest.includes('android.app.shortcuts')) { console.error('patch-android: no se pudieron declarar los accesos directos'); process.exit(1); }
 }
+// Widget de la pantalla de inicio (agenda de hoy, «Pedir ayuda», «Comunicar»)
+if (!manifest.includes('PictoWidgetProvider')) {
+  manifest = manifest.replace('</application>', `        <receiver android:name=".PictoWidgetProvider" android:exported="false" android:label="PICTOMARU">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pm_widget_info" />
+        </receiver>
+    </application>`);
+  if (!manifest.includes('PictoWidgetProvider')) { console.error('patch-android: no se pudo declarar el widget'); process.exit(1); }
+}
 // Evitar que Android restaure copias en la nube de datos personales sin control del usuario.
 manifest = manifest.replace(/android:allowBackup="true"/, 'android:allowBackup="false"');
 await writeFile(manifestPath, manifest);
@@ -33,7 +42,7 @@ await writeFile(manifestPath, manifest);
 const javaDir = join(app, 'src', 'main', 'java', 'es', 'pictomaru', 'app');
 await cp(join(root, 'resources', 'android', 'java', 'ApkInstallerPlugin.java'), join(javaDir, 'ApkInstallerPlugin.java'));
 // Avisos del vínculo con la app cerrada (WorkManager)
-for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
+for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java', 'PictoWidgetProvider.java', 'PictoWidgetPlugin.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
 const mainPath = join(javaDir, 'MainActivity.java');
 let mainAct = await readFile(mainPath, 'utf8');
 if (!mainAct.includes('ApkInstallerPlugin')) {
@@ -42,6 +51,7 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(ApkInstallerPlugin.class);
         registerPlugin(LinkNotifyPlugin.class);
+        registerPlugin(PictoWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         // Si Android cierra el visor web por falta de memoria (p. ej. con el modelo de IA cargado), la app no se
         // cierra: se vuelve a abrir la actividad y la página avisa (la marca «pm-ai-loading» queda en localStorage).
@@ -56,7 +66,7 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
         });
     }
 }`);
-  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('LinkNotifyPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
+  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('LinkNotifyPlugin') || !mainAct.includes('PictoWidgetPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
   await writeFile(mainPath, mainAct);
 }
 const fpPath = join(app, 'src', 'main', 'res', 'xml', 'file_paths.xml');
