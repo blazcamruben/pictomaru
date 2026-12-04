@@ -183,7 +183,7 @@ export function render(root) {
     for (const a of d.activity) {
       if (a.type !== 'juego') continue; const w = weekOf(a.at); if (w < 0) continue;
       gw[w].n++; if (a.ok) gw[w].ok++;
-      const m = /^(.*) nivel (\d)$/.exec(a.detail) || [null, a.detail, '']; const g = perGame[m[1]] ||= { n: 0, ok: 0, lvl: '', at: '' };
+      const m = /^(.*) nivel (\d+)$/.exec(a.detail) || [null, a.detail, '']; const g = perGame[m[1]] ||= { n: 0, ok: 0, lvl: '', at: '' };
       g.n++; if (a.ok) g.ok++; if (a.at >= g.at) { g.at = a.at; g.lvl = m[2]; }
     }
     const accPts = labels.map((l, i) => [l, gw[i].n ? Math.round(gw[i].ok / gw[i].n * 100) : null]);
@@ -318,7 +318,7 @@ export function render(root) {
       const mt = Object.entries(d.metrics || {}).filter(([k]) => Date.parse(k + 'T23:59:59') >= since).reduce((a, [, m]) => { for (const k in m) a[k] = (a[k] || 0) + m[k]; return a; }, {});
       if (mt.sentences) add('p', 'Comunicación con pictogramas: ' + mt.sentences + ' frases · ' + (mt.words / mt.sentences).toFixed(1) + ' palabras por frase · ' + (mt.navs / mt.sentences).toFixed(1) + ' cambios de categoría por frase · núcleo ' + (mt.taps ? Math.round(mt.core / mt.taps * 100) : 0) + ' % de los toques' + (mt.model ? ' · ' + mt.model + ' pictogramas modelados por adultos' : '') + '.');
       add('p', 'Nivel de lenguaje actual: ' + store.settings.langLevel + ' de 5.');
-      const pg = {}; for (const a of d.activity) if (a.type === 'juego' && inP(a.at)) { const m = /^(.*) nivel (\d)$/.exec(a.detail) || [null, a.detail, '']; const g = pg[m[1]] ||= { n: 0, ok: 0, lvl: '', at: '' }; g.n++; if (a.ok) g.ok++; if (a.at >= g.at) { g.at = a.at; g.lvl = m[2]; } }
+      const pg = {}; for (const a of d.activity) if (a.type === 'juego' && inP(a.at)) { const m = /^(.*) nivel (\d+)$/.exec(a.detail) || [null, a.detail, '']; const g = pg[m[1]] ||= { n: 0, ok: 0, lvl: '', at: '' }; g.n++; if (a.ok) g.ok++; if (a.at >= g.at) { g.at = a.at; g.lvl = m[2]; } }
       const gl = Object.entries(pg).sort((a, b) => b[1].n - a[1].n);
       add('p', gl.length ? 'Juegos (aciertos a la primera y nivel actual): ' + gl.map(([t, g]) => t + ' ' + Math.round(g.ok / g.n * 100) + ' %' + (g.lvl ? ' (nivel ' + g.lvl + ')' : '')).join(' · ') + '. Estrellas: ' + store.data.games.stars + '.' : 'Sin juegos en el periodo. Estrellas: ' + store.data.games.stars + '.');
     }

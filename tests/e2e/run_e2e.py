@@ -62,6 +62,10 @@ async def unlock_family_no_pin(page):
     btn = page.get_by_role('button', name='Entrar como familia')
     if await btn.count(): await btn.click(); await page.wait_for_timeout(200)
 
+async def set_level(page, n):
+    # Selector de nivel (1-200): se escribe el número y se vuelve a empezar el juego en ese nivel.
+    await page.evaluate("n=>{const i=document.querySelector('.lvl-input'); i.value=String(n); i.dispatchEvent(new Event('change'))}", n)
+
 async def close_qr(page):
     # Al crear un vínculo se enseña el QR para unir otras tablets: se cierra para seguir.
     try:
@@ -681,12 +685,12 @@ async def main():
 
         async def t_games_fair():
             await go(page, 'games/match')
-            await page.get_by_role('radio', name='Nivel 5').click(); await page.wait_for_timeout(300)
+            await set_level(page, 5); await page.wait_for_timeout(300)
             dups = 0
             for _ in range(12):
                 keys = await page.evaluate("[...document.querySelectorAll('.choice-grid .picto')].map(b=>{const i=b.querySelector('img');return i?i.getAttribute('src'):b.textContent.trim()})")
                 if len(set(keys)) != len(keys): dups += 1
-                await page.get_by_role('radio', name='Nivel 5').click(); await page.wait_for_timeout(120)
+                await set_level(page, 5); await page.wait_for_timeout(120)
             # Dos fallos: se apagan y se resalta la correcta (aprendizaje sin error).
             await page.wait_for_timeout(500)
             spoken_target = await page.evaluate("__spoken.filter(x=>x.startsWith('¿Dónde está ')).slice(-1)[0].replace('¿Dónde está ','').replace('?','')")
@@ -698,7 +702,7 @@ async def main():
             fb1 = await page.locator('.feedback').inner_text()
             await page.locator('.choice-grid .picto.hint').click(); await page.wait_for_timeout(150)
             fb2 = await page.locator('.feedback').inner_text()
-            await page.get_by_role('radio', name='Nivel 1').click()
+            await set_level(page, 1)
             await go(page, 'games/categories')
             groups = set()
             for _ in range(4):
@@ -713,7 +717,7 @@ async def main():
             res = []
             await go(page, 'games/reading')
             for lvl in [1, 2, 3, 4, 5]:
-                await page.get_by_role('radio', name=f'Nivel {lvl}').click(); await page.wait_for_timeout(300)
+                await set_level(page, lvl); await page.wait_for_timeout(300)
                 tgt = await page.locator('[data-target]').get_attribute('data-target')
                 if lvl <= 2:
                     kids = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).filter(i=>i.label.toLowerCase()===w).map(i=>i.id))", tgt)
@@ -734,7 +738,7 @@ async def main():
                 fb = await page.locator('.feedback').last.inner_text()
                 res.append((lvl, tgt, ok_l and ('Correcto' in fb or 'Muy bien' in fb or 'Eso es' in fb), fb))
                 if lvl == 4: await shot(page, '18-leer-silabas')
-            await page.get_by_role('radio', name='Nivel 1').click()
+            await set_level(page, 1)
             await go(page, 'games/name'); await page.wait_for_selector('.tile-piece')
             model = await page.locator('.slot.model').count()
             letters = await page.evaluate("[...document.querySelectorAll('.slot')].map(x=>x.textContent).join('')")
@@ -1466,7 +1470,7 @@ async def main():
         await step('Tablero según la hora: abre la categoría de la franja y respeta la elección', t_time_board())
 
         async def t_sort():
-            await go(page, 'games/sort'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/sort'); await set_level(page, 1); await page.wait_for_timeout(300)
             total = await page.locator('.sort-tray .picto').count()
             bins = page.locator('.sort-bin')
             # Primera pieza arrastrando con el ratón (eventos de puntero), el resto tocando pieza y caja.
@@ -1491,7 +1495,7 @@ async def main():
         await step('Juego Clasificar: arrastrar o tocar pieza y caja hasta colocarlo todo', t_sort())
 
         async def t_missing():
-            await go(page, 'games/missing'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/missing'); await set_level(page, 1); await page.wait_for_timeout(300)
             shown = await page.locator('.missing-row .picto').evaluate_all('els => els.map(e => e.getAttribute("aria-label"))')
             await page.get_by_role('button', name='✓ Ya me acuerdo').click(); await page.wait_for_timeout(200)
             visible = await page.locator('.missing-row .picto[role=img]').evaluate_all('els => els.map(e => e.getAttribute("aria-label"))')
@@ -1955,14 +1959,14 @@ async def main():
         await step('Frases recientes: repetir con un toque lo último que se dijo', t_recent())
 
         async def t_phon():
-            await go(page, 'games/letter'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/letter'); await set_level(page, 1); await page.wait_for_timeout(300)
             word = await page.locator('.card.player .step-text').inner_text()
             L = await page.evaluate("w => w.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').charAt(0).toUpperCase()", word)
             if word[0].upper() == 'Ñ': L = 'Ñ'
             await page.get_by_role('button', name='Letra ' + L).click(); await page.wait_for_timeout(200)
             fb1 = await page.locator('.feedback').last.inner_text()
             await shot(page, '85-primera-letra')
-            await go(page, 'games/syll'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/syll'); await set_level(page, 2); await page.wait_for_timeout(300)
             w2 = await page.locator('.card.player .step-text').inner_text()
             n = await page.evaluate("w => import('./js/core/syllables.js').then(m => m.syllables(w).length)", w2)
             for _ in range(n): await page.get_by_role('button', name='👏 Palmada').click()
@@ -1976,7 +1980,7 @@ async def main():
         async def t_new_games():
             out = {}
             # ¿Cuántos hay?: se cuentan tocando y se elige el número
-            await go(page, 'games/count'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/count'); await set_level(page, 2); await page.wait_for_timeout(300)
             items = page.locator('.count-item'); n = await items.count()
             for i in range(n): await items.nth(i).click()
             nums = await page.locator('.count-num').all_inner_texts()
@@ -1984,7 +1988,7 @@ async def main():
             out['contar'] = (n, nums[-1] if nums else '', await page.locator('.feedback').last.inner_text())
             await shot(page, '101-contar')
             # El intruso: el que no es del grupo
-            await go(page, 'games/odd'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/odd'); await set_level(page, 1); await page.wait_for_timeout(300)
             q = await page.locator('.card.player .step-text').inner_text(); grp = q.split('«')[1].split('»')[0]
             labels = await page.locator('.choice-grid button.picto').evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))")
             members = await page.evaluate(STORE % "return store.data.board.filter(b=>b.name.replace(/^[^\\p{L}]+/u,'')===arguments[0]).flatMap(b=>b.items.map(i=>i.label))".replace('arguments[0]', json.dumps(grp)))
@@ -1994,7 +1998,7 @@ async def main():
             await shot(page, '102-intruso')
             # Repite la serie: se ve el orden (con la voz) y se repite igual
             before = await page.evaluate('__spoken.length')
-            await go(page, 'games/simon'); await page.get_by_role('radio', name='Nivel 1').click()
+            await go(page, 'games/simon'); await set_level(page, 1)
             for _ in range(80):
                 if await page.locator('.simon-grid button').count() and not await page.locator('.simon-grid button:disabled').count(): break
                 await page.wait_for_timeout(200)
@@ -2004,7 +2008,7 @@ async def main():
             for w in seq: await page.get_by_role('button', name=w, exact=True).click(); await page.wait_for_timeout(150)
             out['serie'] = (seq, await page.locator('.feedback').last.inner_text())
             # Las sombras: la silueta se ve negra y al acertar aparece en color
-            await go(page, 'games/shadow'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(400)
+            await go(page, 'games/shadow'); await set_level(page, 2); await page.wait_for_timeout(400)
             filt = await page.locator('.shadow-box img, .shadow-box .pemoji').first.evaluate("e=>getComputedStyle(e).filter")
             key = await page.evaluate("(()=>{const s=document.querySelector('.shadow-box img'); return s? s.getAttribute('src') : document.querySelector('.shadow-box .pemoji').textContent})()")
             btns = page.locator('.choice-grid button.picto'); k = await btns.count(); hit = None
@@ -2036,10 +2040,46 @@ async def main():
             return ok, f'biblioteca={n} cuentos; leído «{title}» ({words} palabras); copiado a mis cuentos={any("La tormenta" in m for m in mine)}; biblioteca después={n2}'
         await step('Biblioteca de cuentos: más cuentos para leer y copiar a «Mis cuentos»', t_tale_library())
 
+        async def t_songs():
+            await go(page, 'tales')
+            songs = page.locator('[aria-label="Canciones populares"] a.tile'); n = await songs.count()
+            await songs.filter(has_text='Los pollitos dicen').click(); await page.wait_for_timeout(400)
+            words = await page.locator('.tale-text .t2p-cell').count(); text = await page.locator('.tale-text').inner_text()
+            await shot(page, '109-cancion')
+            ok = n == 8 and words >= 10 and 'pío' in text
+            return ok, f'canciones={n}; «Los pollitos dicen»: {words} palabras con pictograma'
+        await step('Canciones populares con un pictograma en cada palabra', t_songs())
+
+        async def t_new_langs():
+            cl, L = await new_page(browser)
+            await go(L, 'settings'); await unlock_family_no_pin(L)
+            await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+            names = await L.get_by_label('Idioma de comunicación').locator('option').all_inner_texts()
+            out = {}
+            for code, yo, word in [('fr', 'Je', 'Communiquer'), ('ar', 'أنا', 'تواصل'), ('uk', 'Я', 'Спілкуватися'), ('ro', 'Eu', 'Comunică'), ('pt', 'Eu', 'Comunicar')]:
+                await go(L, 'settings'); await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+                await L.get_by_label('Idioma de comunicación').select_option(code)
+                await L.get_by_role('button', name='Traducir núcleo').click(); await L.wait_for_timeout(400)
+                await L.get_by_role('button', name='🔊 Probar voz').click(); await L.wait_for_timeout(100)
+                v = await L.evaluate('__spoken.slice(-1)[0]')
+                core = await L.evaluate(STORE % "return store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-yo').label")
+                await L.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await go(L, 'home'); await L.wait_for_timeout(300)
+                home = await L.locator('main').inner_text()
+                if code == 'ar': await shot(L, '110-idioma-arabe')
+                out[code] = (core == yo, word in home, v[:25])
+                await go(L, 'settings'); await unlock_family_no_pin(L)
+            await go(L, 'settings'); await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await L.get_by_label('Idioma de comunicación').select_option('es'); await L.get_by_role('button', name='Traducir núcleo').click(); await L.wait_for_timeout(300)
+            back = await L.evaluate(STORE % "return store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-yo').label")
+            await cl.close()
+            ok = len(names) == 10 and all(a and b for a, b, _ in out.values()) and back == 'Yo'
+            return ok, f'idiomas={len(names)}; núcleo y pantalla de inicio traducidos={ {k: v[:2] for k, v in out.items()} }; voz de prueba={ {k: v[2] for k, v in out.items()} }; vuelta al español={back}'
+        await step('Idiomas para familias: francés, portugués, rumano, árabe y ucraniano', t_new_langs())
+
         async def t_games3():
             out = {}
             # Puzle: se resuelve cambiando piezas de dos en dos
-            await go(page, 'games/puzzle'); await page.get_by_role('radio', name='Nivel 2').click()
+            await go(page, 'games/puzzle'); await set_level(page, 2)
             await page.wait_for_selector('.puzzle-piece', timeout=15000); await page.wait_for_timeout(300)
             n = await page.locator('.puzzle-piece').count()
             for _ in range(20):
@@ -2052,7 +2092,7 @@ async def main():
             await shot(page, '105-puzle')
             out['puzle'] = (n, blank > 50, await page.locator('.feedback').last.inner_text())
             # Contrarios
-            await go(page, 'games/opposite'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/opposite'); await set_level(page, 1); await page.wait_for_timeout(300)
             q = await page.locator('.card.player .step-text').inner_text(); w = q.split('«')[1].split('»')[0]
             pairs = {'grande': 'pequeño', 'frío': 'caliente', 'arriba': 'abajo', 'día': 'noche', 'contento': 'triste', 'rápido': 'lento', 'abierto': 'cerrado', 'lleno': 'vacío', 'mojado': 'seco', 'encendido': 'apagado', 'despierto': 'dormido', 'limpio': 'sucio', 'ruido': 'silencio', 'nuevo': 'viejo', 'entrar': 'salir'}
             inv = {**pairs, **{v: k for k, v in pairs.items()}}
@@ -2060,7 +2100,7 @@ async def main():
             out['contrarios'] = (w, inv[w], await page.locator('.feedback').last.inner_text())
             # Sonidos: lo que dice la voz → quién lo hace
             before = await page.evaluate('__spoken.length')
-            await go(page, 'games/sound'); await page.get_by_role('radio', name='Nivel 3').click(); await page.wait_for_timeout(900)
+            await go(page, 'games/sound'); await set_level(page, 3); await page.wait_for_timeout(900)
             said = await page.evaluate('__spoken.slice(%d)' % before)
             snd = {'¡Guau, guau!': 'perro', '¡Miau, miau!': 'gato', '¡Muuu!': 'vaca', '¡Pío, pío!': 'pájaro', '¡Cua, cua!': 'pato', '¡Beee!': 'oveja', '¡Oinc, oinc!': 'cerdo', '¡Quiquiriquí!': 'gallo', '¡Croac, croac!': 'rana', '¡Brrrum, brrrum!': 'coche', '¡Chu, chu!': 'tren', '¡Ring, ring!': 'teléfono', '¡Tic, tac!': 'reloj', '¡Din, don!': 'timbre', '¡Achís!': 'estornudo', '¡Grrr!': 'león'}
             heard = [x for x in said if x in snd][-1:] 
@@ -2069,6 +2109,37 @@ async def main():
             ok = out['puzle'][0] == 4 and out['puzle'][1] and out['puzle'][2].startswith('¡Puzle terminado!') and out['contrarios'][2].startswith('¡Sí!') and heard and out['sonidos'][1].startswith('¡Sí!')
             return ok, '; '.join(f'{k}={v}' for k, v in out.items())
         await step('Juegos: Puzle (piezas de verdad), Contrarios y ¿Quién hace este sonido?', t_games3())
+
+        async def t_levels200():
+            await go(page, 'games/puzzle'); await set_level(page, 200); await page.wait_for_selector('.puzzle-piece', timeout=15000)
+            p200 = await page.locator('.puzzle-piece').count(); shown = await page.locator('.lvl-input').input_value()
+            await shot(page, '108-nivel-200')
+            await go(page, 'games/count'); await set_level(page, 200); await page.wait_for_timeout(300)
+            heap = await page.locator('.count-item').count(); opts = await page.locator('.letter-opt').count()
+            await go(page, 'games/memory'); await set_level(page, 120); await page.wait_for_timeout(300)
+            cards = await page.locator('.memory-grid button, .mem-card, [data-card]').count()
+            # Botones de diez en diez y límites
+            await page.get_by_role('button', name='Subir diez niveles').click(); await page.wait_for_timeout(200)
+            after10 = await page.locator('.lvl-input').input_value()
+            await set_level(page, 999); top = await page.locator('.lvl-input').input_value()
+            await set_level(page, 1); await page.get_by_role('button', name='Nivel anterior').click(); bottom = await page.locator('.lvl-input').input_value()
+            # Medalla al llegar al nivel 25 (dos aciertos seguidos suben un nivel)
+            await go(page, 'games/opposite'); await set_level(page, 24); await page.wait_for_timeout(300)
+            pairs = {'grande': 'pequeño', 'frío': 'caliente', 'arriba': 'abajo', 'día': 'noche', 'contento': 'triste', 'rápido': 'lento', 'abierto': 'cerrado', 'lleno': 'vacío', 'mojado': 'seco', 'encendido': 'apagado', 'despierto': 'dormido', 'limpio': 'sucio', 'ruido': 'silencio', 'nuevo': 'viejo', 'entrar': 'salir'}
+            inv = {**pairs, **{v: k for k, v in pairs.items()}}
+            for _ in range(2):
+                q = await page.locator('.card.player .step-text').inner_text(); w = q.split('«')[1].split('»')[0]
+                await page.get_by_role('button', name=inv[w], exact=True).click()
+                for _ in range(40):
+                    await page.wait_for_timeout(200)
+                    q2 = await page.locator('.card.player .step-text').inner_text()
+                    if q2 != q: break
+            lvl = await page.locator('.lvl-input').input_value()
+            badges = await page.evaluate(STORE % "return store.data.games.badges")
+            await set_level(page, 1)
+            ok = p200 == 49 and shown == '200' and heap >= 1 and opts == 8 and after10 == '130' and top == '200' and bottom == '1' and lvl == '25' and any('Medalla de bronce · Contrarios' in b for b in badges)
+            return ok, f'puzle nivel 200={p200} piezas; contar nivel 200: {heap} dibujos, {opts} números; +10 → {after10}; máximo={top}, mínimo={bottom}; tras 2 aciertos en el 24 → nivel {lvl}; medallas={[b for b in badges if "Medalla" in b]}'
+        await step('200 niveles: más difíciles poco a poco, botones de diez en diez y medalla cada 25 niveles', t_levels200())
 
         async def t_routines_plus():
             await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('familia'))"); await go(page, 'home'); await go(page, 'routines')

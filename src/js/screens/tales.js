@@ -8,7 +8,7 @@ import { requestRole } from '../main.js';
 import { auth } from '../core/auth.js';
 import { textToPictos } from '../core/text2picto.js';
 import { wordCell, dictForProfile } from './textpicto.js';
-import { taleLibrary } from '../data/defaults.js';
+import { taleLibrary, songLibrary } from '../data/defaults.js';
 
 let stopReading = null;
 const clean = t => t.replace(/[¿?¡!.,;:«»"]/g, '');
@@ -16,7 +16,7 @@ const clean = t => t.replace(/[¿?¡!.,;:«»"]/g, '');
 export function render(root, [mode, id]) {
   const d = store.data, s = store.settings;
   if (mode === 'read') { const t = d.tales.find(x => x.id === id); if (t) return read(root, t); }
-  if (mode === 'lib') { const t = taleLibrary().find(x => x.id === id); if (t) return read(root, t, true); }
+  if (mode === 'lib') { const t = [...taleLibrary(), ...songLibrary()].find(x => x.id === id); if (t) return read(root, t, true); }
   if (mode === 'edit' && auth.can('edit-content')) { const t = d.tales.find(x => x.id === id); if (t) return edit(root, t); }
   root.append(pageHeader('Cuentos', 'Cuentos con pictogramas para leer juntos',
     h('button', { type: 'button', class: 'btn primary', text: '➕ Nuevo cuento', onclick: async () => {
@@ -33,6 +33,9 @@ export function render(root, [mode, id]) {
   const mine = new Set(d.tales.map(t => t.id)), lib = taleLibrary().filter(t => !mine.has(t.id));
   if (lib.length) root.append(h('h2', { text: '📚 Más cuentos de PICTOMARU' }), h('p', { class: 'muted', text: 'Cuentos cortos para situaciones del día a día: ir al médico, esperar turno, la tormenta, cortarse el pelo…' }),
     h('div', { class: 'tiles', 'aria-label': 'Biblioteca de cuentos' }, lib.map(t => tile(t, '#/tales/lib/' + t.id, t.theme))));
+  const songs = songLibrary().filter(t => !mine.has(t.id));
+  if (songs.length) root.append(h('h2', { text: '🎵 Canciones populares' }), h('p', { class: 'muted', text: 'Canciones infantiles de siempre con un pictograma en cada palabra. Con «👆 Palabra a palabra» se van resaltando para cantarlas juntos.' }),
+    h('div', { class: 'tiles', 'aria-label': 'Canciones populares' }, songs.map(t => tile(t, '#/tales/lib/' + t.id, 'Canción'))));
 }
 
 function read(root, t, fromLib = false) {
@@ -65,7 +68,7 @@ function read(root, t, fromLib = false) {
   const copyBtn = h('button', { type: 'button', class: 'btn', text: '📥 Copiar a mis cuentos', onclick: async () => {
     if (!(await requestRole('edit-content'))) return;
     const d = store.data; if (d.tales.length >= 30) return toast('Máximo de 30 cuentos.', 'warn');
-    const { theme, ...copy } = structuredClone(t); d.tales.push(copy); store.save(); toast('Copiado a «Mis cuentos». Ya puedes cambiarlo.'); location.hash = '#/tales/read/' + t.id;
+    const { theme, song, ...copy } = structuredClone(t); void song; d.tales.push(copy); store.save(); toast('Copiado a «Mis cuentos». Ya puedes cambiarlo.'); location.hash = '#/tales/read/' + t.id;
   } });
   root.append(pageHeader(t.title, '', fromLib ? copyBtn : auth.can('edit-content') ? h('a', { class: 'btn', href: '#/tales/edit/' + t.id, text: '✏️ Editar' }) : null, h('a', { class: 'btn', href: '#/tales', text: 'Cuentos' })),
     h('div', { class: 'card stack tale' }, art, words,

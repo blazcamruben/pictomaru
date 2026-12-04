@@ -21,7 +21,11 @@ test('idiomas: traduce el núcleo sin tocar lo personalizado y vuelve al españo
   assert.equal(get('nucleo-querer').kw, 'querer', 'el pictograma sigue buscándose en español');
   translateCore(board, 'en'); assert.equal(get('nucleo-yo').label, 'I');
   translateCore(board, 'es'); assert.equal(get('nucleo-que').text, '¿qué?'); assert.equal(get('nucleo-yo').label, 'Yo');
-  assert.equal(Object.keys(LANGS).length, 5);
+  translateCore(board, 'fr'); assert.equal(get('nucleo-querer').label, 'Vouloir');
+  translateCore(board, 'ar'); assert.equal(get('nucleo-yo').label, 'أنا'); assert.equal(get('nucleo-que').text, 'ماذا?');
+  translateCore(board, 'uk'); assert.equal(get('nucleo-yo').label, 'Я');
+  translateCore(board, 'es'); assert.equal(get('nucleo-yo').label, 'Yo'); assert.equal(get('nucleo-comer').label, 'Merendar');
+  assert.equal(Object.keys(LANGS).length, 10);
 });
 test('ids repetidos en una categoría se corrigen (El / Él)', () => {
   const b = normBoard([{ id: 'nucleo', name: 'Núcleo', core: true, items: [{ id: 'nucleo-el', label: 'El' }, { id: 'nucleo-el', label: 'Él' }, { id: 'x', label: 'A' }, { id: 'x', label: 'B' }] }]);

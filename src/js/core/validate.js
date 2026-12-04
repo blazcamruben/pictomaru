@@ -43,7 +43,7 @@ export function normSettings(s = {}) {
     home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple),
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
     locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
-    lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(s.lang) ? s.lang : 'es',
+    lang: ['es', 'ca', 'gl', 'eu', 'en', 'fr', 'pt', 'ro', 'ar', 'uk'].includes(s.lang) ? s.lang : 'es',
     fitzgerald: bool(s.fitzgerald, true), showSigns: bool(s.showSigns), gamesLimit: [0, 10, 15, 20, 30, 45, 60, 90, 120].includes(Number(s.gamesLimit)) ? Number(s.gamesLimit) : 0,
     gamesFrom: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesFrom) ? s.gamesFrom : '', gamesTo: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesTo) ? s.gamesTo : '', langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
     coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
@@ -54,7 +54,7 @@ const shared = v => (idOk(v) ? v : '');
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
   img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0,
   // Idioma propio del pictograma (p. ej. inglés del cole en un perfil en castellano); vacío = el del perfil.
-  lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(it?.lang) ? it.lang : '', sign: ref(it?.sign) });
+  lang: ['es', 'ca', 'gl', 'eu', 'en', 'fr', 'pt', 'ro', 'ar', 'uk'].includes(it?.lang) ? it.lang : '', sign: ref(it?.sign) });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
   return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => {
@@ -148,7 +148,7 @@ export function normProfileData(p = {}) {
     for (const [b, v] of Object.entries(nexts).slice(0, 30)) if (b.length <= 200 && Number.isFinite(v)) o[b] = Math.min(9999, Math.round(v)); bigrams[a] = o; }
   const done = {}; if (p.agendaDone && typeof p.agendaDone === 'object') for (const [d, ids] of Object.entries(p.agendaDone).slice(-120)) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) done[d] = arr(ids, 200).filter(idOk);
   const g = p.games && typeof p.games === 'object' ? p.games : {};
-  const lvl = v => Math.round(num(v, 1, 5, 1));
+  const lvl = v => Math.round(num(v, 1, 200, 1));
   // Perfiles anteriores a la 1.2 reciben el vocabulario núcleo una sola vez (si después lo borran, no vuelve).
   const board = normBoard(p.board);
   if (!p.coreInit && !board.some(c => c.core)) board.unshift(normBoard([defaultCore()])[0]);
@@ -205,7 +205,7 @@ export function normProfileData(p = {}) {
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
     games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), letter: lvl(g.letter), syll: lvl(g.syll), count: lvl(g.count), odd: lvl(g.odd), simon: lvl(g.simon), shadow: lvl(g.shadow), puzzle: lvl(g.puzzle), opposite: lvl(g.opposite), sound: lvl(g.sound), stars: Math.round(num(g.stars, 0, 99999, 0)),
       streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0), letter: num(g.streak?.letter, -5, 5, 0), syll: num(g.streak?.syll, -5, 5, 0), count: num(g.streak?.count, -5, 5, 0), odd: num(g.streak?.odd, -5, 5, 0), simon: num(g.streak?.simon, -5, 5, 0), shadow: num(g.streak?.shadow, -5, 5, 0), puzzle: num(g.streak?.puzzle, -5, 5, 0), opposite: num(g.streak?.opposite, -5, 5, 0), sound: num(g.streak?.sound, -5, 5, 0) },
-      badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
+      badges: arr(g.badges, 300).filter(x => typeof x === 'string' && x.length < 90) }
   };
 }
 // Escena visual: foto + zonas táctiles (x, y, w, h en % de la imagen) que dicen un pictograma.

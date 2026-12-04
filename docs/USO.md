@@ -125,6 +125,8 @@ Un rincón para tranquilizarse:
 
 Cuentos cortos con un pictograma encima de cada palabra (vienen tres de ejemplo: «Toby tiene sed», «Vamos a la playa» y «Buenas noches»). **🔊 Leer la página** lo lee entero; **👆 Palabra a palabra** dice cada palabra resaltándola mientras suena (se para con «⏹ Parar» o al cambiar de página). Tocar una palabra la dice. Los adultos crean cuentos propios: título, portada y páginas con texto y un dibujo o foto opcional; el texto se convierte solo en pictogramas. Se pueden repartir al aula y pasar a otra tablet.
 
+**🎵 Canciones populares**: 8 canciones infantiles de tradición oral (dominio público) con un pictograma en cada palabra. Con «👆 Palabra a palabra» se resaltan las palabras para ir cantando juntos.
+
 **📚 Más cuentos de PICTOMARU**: debajo de «Mis cuentos» hay una biblioteca con 12 cuentos más para situaciones del día a día (el cumpleaños, el médico, la lluvia, el primer día de cole, pedir ayuda, esperar turno, el súper, la tormenta, cortarse el pelo, el parque, el baño…). Se leen directamente; con **📥 Copiar a mis cuentos** (adulto) pasan a «Mis cuentos» para cambiarlos.
 
 ## 📝 Listas
@@ -149,6 +151,8 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 ## 🧩 Juegos
 
+**Niveles**: cada juego tiene 200 niveles. Del 1 al 8 están hechos a mano y cada uno se nota más difícil; del 9 al 200 la dificultad sigue subiendo poco a poco (más opciones, series más largas, puzles de hasta 49 piezas, contar hasta 30, menos tiempo para mirar). El nivel se ajusta solo: 2 aciertos seguidos suben uno y 2 fallos lo bajan. Arriba de cada juego, «◀ Nivel 37 de 200 ▶» permite cambiarlo (también de diez en diez o escribiendo el número). Cada 25 niveles se gana una medalla (bronce, plata, oro, trofeo del nivel 100, diamante, corona, cohete y campeón en el 200).
+
 - **Emociones**: reconocer emociones por su pictograma (niveles 1-3) o deducir cómo se siente alguien en una situación (niveles 4-5).
 - **Categorías**: decir a qué grupo pertenece cada pictograma (2 a 4 grupos).
 - **Memoria**: parejas de pictogramas (3 a 10 parejas según nivel).
@@ -161,7 +165,7 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **El intruso**: varios pictogramas de una categoría del tablero y uno de otra; hay que encontrar el que no es del grupo.
 - **Repite la serie**: se iluminan unos pictogramas en orden mientras se dice su nombre y hay que tocarlos igual (de 2 a 5 pasos). Si se falla, se vuelve a enseñar la serie.
 - **Las sombras**: se ve la silueta negra de un pictograma y hay que elegir de quién es; al acertar aparece en color. Las fotos propias no se usan en este juego.
-- **Puzle**: el dibujo de un pictograma (o una foto propia del tablero) partido en piezas, de 2 a 12. Se toca una pieza y después el hueco donde va. En los niveles 1 a 3 se ve el modelo al lado.
+- **Puzle**: el dibujo de un pictograma (o una foto propia del tablero) partido en piezas, de 2 a 49. Se toca una pieza y después el hueco donde va. En los niveles 1 a 3 se ve el modelo al lado.
 - **Contrarios**: se ve una palabra con su dibujo (grande, frío, día…) y hay que elegir la contraria.
 - **¿Quién hace este sonido?**: la tablet dice un sonido («¡Guau, guau!», «¡Ring, ring!») y hay que elegir quién lo hace. En los niveles 1 y 2 se ve también escrito.
 - **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.

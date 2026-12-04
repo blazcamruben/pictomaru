@@ -27,7 +27,7 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
 | 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor; **9 plantillas de rutinas de clase** (asamblea, recreo, comedor, simulacro…) |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
-| 🧩 Juegos | **Leer** (palabra, sílabas, letras), **Mi nombre**, memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones); 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
+| 🧩 Juegos | **Leer** (palabra, sílabas, letras), **Mi nombre**, memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones), puzle, contar, el intruso, repite la serie, sombras, contrarios y sonidos; 200 niveles con ajuste automático; estrellas, logros y medallas cada 25 niveles; usan el tablero y las rutinas de cada persona |
 | 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |
 | 📖 Historias sociales | Lectura página a página con voz o **narración grabada** por una persona de confianza; creación con fotos reales o pictogramas |
 | 🛒 Practicar | Situaciones reales con opciones y refuerzo |

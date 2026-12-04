@@ -244,6 +244,47 @@ export function defaultRoutines() {
       { text: 'Apagar la luz', emoji: '💡', kw: 'apagar la luz', seconds: 0 }] }
   ];
 }
+// Canciones infantiles populares (tradición oral, dominio público), una estrofa por página. Se leen como los cuentos:
+// cada palabra con su pictograma y «Palabra a palabra» para ir cantando.
+export function songLibrary() {
+  const pg = (text, emoji, kw) => ({ text, emoji, kw, img: '' });
+  const S = (id, title, emoji, kw, pages) => ({ id, title, emoji, kw, img: '', theme: 'Canción popular', song: true, pages: pages.map(p => pg(...p)) });
+  return [
+    S('song-pollitos', 'Los pollitos dicen', '🐥', 'pollito', [
+      ['Los pollitos dicen pío, pío, pío, cuando tienen hambre, cuando tienen frío.', '🐥', 'pollito'],
+      ['La gallina busca el maíz y el trigo, les da la comida y les presta abrigo.', '🐔', 'gallina'],
+      ['Bajo sus dos alas, acurrucaditos, duermen los pollitos hasta el otro día.', '😴', 'dormir']]),
+    S('song-lobitos', 'Cinco lobitos', '🐺', 'lobo', [
+      ['Cinco lobitos tiene la loba, blancos y negros detrás de la escoba.', '🐺', 'lobo'],
+      ['Cinco tenía, cinco criaba, y a todos los cinco leche les daba.', '🖐️', 'cinco']]),
+    S('song-boton', 'Debajo de un botón', '🐭', 'ratón', [
+      ['Debajo de un botón, ton, ton, que encontró Martín, tin, tin,', '🔘', 'botón'],
+      ['había un ratón, ton, ton, ¡ay, qué chiquitín, tin, tin!', '🐭', 'ratón'],
+      ['¡Ay, qué chiquitín, tin, tin, era aquel ratón, ton, ton,', '🤏', 'pequeño'],
+      ['que encontró Martín, tin, tin, debajo de un botón, ton, ton!', '🔘', 'botón']]),
+    S('song-rana', 'Cucú, cantaba la rana', '🐸', 'rana', [
+      ['Cucú, cucú, cantaba la rana. Cucú, cucú, debajo del agua.', '🐸', 'rana'],
+      ['Cucú, cucú, pasó un caballero, cucú, cucú, con capa y sombrero.', '🎩', 'sombrero'],
+      ['Cucú, cucú, pasó una señora, cucú, cucú, con falda de cola.', '👗', 'falda'],
+      ['Cucú, cucú, pasó un marinero, cucú, cucú, vendiendo romero.', '⛵', 'marinero']]),
+    S('song-corro', 'Al corro de la patata', '🥔', 'patata', [
+      ['Al corro de la patata, comeremos ensalada,', '🥔', 'patata'],
+      ['como comen los señores, naranjitas y limones.', '🍊', 'naranja'],
+      ['¡Achupé, achupé, sentadita me quedé!', '🪑', 'sentarse']]),
+    S('song-palmas', 'Palmas, palmitas', '👏', 'aplaudir', [
+      ['Palmas, palmitas, higos y castañitas,', '👏', 'aplaudir'],
+      ['azúcar y turrón, ¡para mi niño son!', '🍬', 'caramelo']]),
+    S('song-muneca', 'Tengo una muñeca', '🪆', 'muñeca', [
+      ['Tengo una muñeca vestida de azul, con su camisita y su canesú.', '🪆', 'muñeca'],
+      ['La saqué a paseo, se me constipó, la tengo en la cama con mucho dolor.', '🤒', 'enfermo'],
+      ['Esta mañanita me dijo el doctor que le dé jarabe con un tenedor.', '🩺', 'médico'],
+      ['Dos y dos son cuatro, cuatro y dos son seis, seis y dos son ocho, y ocho dieciséis.', '🔢', 'número']]),
+    S('song-patio', 'El patio de mi casa', '🏡', 'patio', [
+      ['El patio de mi casa es particular, cuando llueve se moja como los demás.', '🌧️', 'lluvia'],
+      ['Agáchate y vuélvete a agachar, que los agachaditos no saben bailar.', '💃', 'bailar']])
+  ];
+}
+
 // Plantillas de rutinas de casa: la familia las añade con un toque y les pone fotos propias si quiere.
 export function homeRoutines() {
   const st = (text, emoji, kw, seconds = 0) => ({ text, emoji, kw, seconds });
