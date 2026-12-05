@@ -288,32 +288,35 @@ async def main():
             model = open(os.path.join(vdir, 'voz.onnx'), 'rb').read() if real else os.urandom(2_500_000)
             conf = open(os.path.join(vdir, 'voz.onnx.json')).read() if real else json.dumps({'audio': {'sample_rate': 22050}, 'phoneme_id_map': {'a': [1]}, 'num_speakers': 1})
             c, P = await new_page(browser); hits = []
-            await c.route('**/vendor/piper/**', lambda r: r.fulfill(status=404, body=''))
-            if not real: await c.route('**/vendor/ort/ort.wasm.min.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body='// motor'))
-            async def hf(route):
-                u = route.request.url; hits.append(u.rsplit('/', 1)[-1])
-                cors = {'Access-Control-Allow-Origin': '*'}
-                if u.endswith('.onnx.json'): return await route.fulfill(status=200, headers=cors, content_type='application/json', body=conf)
-                if u.endswith('.onnx'): return await route.fulfill(status=200, headers={**cors, 'Content-Length': str(len(model))}, content_type='application/octet-stream', body=model)
-                return await route.fulfill(status=404, headers=cors, body='')
-            await c.route('https://huggingface.co/rhasspy/**', hf)
-            await P.evaluate("Promise.all([caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))), navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister())))])")
-            await P.reload(); await P.wait_for_timeout(1200)
-            before = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
-            await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
-            await P.get_by_role('tab', name='🔊 Voz y tablero').click(); await P.wait_for_timeout(500)
-            btn = P.get_by_role('button', name='⬇️ Descargar la voz natural con IA (63 MB)')
-            offered = await btn.count()
-            await btn.click()
-            await P.wait_for_selector('.nat-voice:has-text("descargada en esta tablet")', timeout=60000)
-            await shot(P, '100-voz-descargada')
-            opts = await P.locator('select option[value^=piper]').count()
-            after = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
-            n = -1
-            if real:   # sin internet: la voz sale de lo guardado en la tablet
-                await c.unroute('https://huggingface.co/rhasspy/**'); await c.route('https://huggingface.co/**', lambda r: r.abort())
-                n = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, la voz se ha descargado.',{play:false}))")
-            await c.close()
+            try:
+                await c.route('**/vendor/piper/**', lambda r: r.fulfill(status=404, body=''))
+                if not real: await c.route('**/vendor/ort/ort.wasm.min.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body='// motor'))
+                async def hf(route):
+                    u = route.request.url; hits.append(u.rsplit('/', 1)[-1])
+                    cors = {'Access-Control-Allow-Origin': '*'}
+                    if u.endswith('.onnx.json'): return await route.fulfill(status=200, headers=cors, content_type='application/json', body=conf)
+                    if u.endswith('.onnx'): return await route.fulfill(status=200, headers={**cors, 'Content-Length': str(len(model))}, content_type='application/octet-stream', body=model)
+                    return await route.fulfill(status=404, headers=cors, body='')
+                await c.route('https://huggingface.co/rhasspy/**', hf)
+                await P.evaluate("Promise.all([caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))), navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister())))])")
+                await P.reload(); await P.wait_for_timeout(1200)
+                before = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
+                await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
+                await P.get_by_role('tab', name='🔊 Voz y tablero').click(); await P.wait_for_timeout(500)
+                btn = P.get_by_role('button', name='⬇️ Descargar la voz natural con IA (63 MB)')
+                await btn.wait_for(timeout=15000)
+                offered = await btn.count()
+                await btn.click()
+                await P.wait_for_selector('.nat-voice:has-text("descargada en esta tablet")', timeout=60000)
+                await shot(P, '100-voz-descargada')
+                opts = await P.locator('select option[value^=piper]').count()
+                after = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
+                n = -1
+                if real:   # sin internet: la voz sale de lo guardado en la tablet
+                    await c.unroute('https://huggingface.co/rhasspy/**'); await c.route('https://huggingface.co/**', lambda r: r.abort())
+                    n = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, la voz se ha descargado.',{play:false}))")
+            finally:
+                await c.close()
             ok = before == '' and offered == 1 and after == 'descargada' and opts >= 1 and 'es_ES-davefx-medium.onnx' in hits and (not real or n > 11025)
             return ok, f'antes={before!r}; botón={offered}; descargas={hits}; después={after!r}; opciones de voz natural={opts}; muestras de audio sin internet={n if real else "(sin modelo real en este equipo)"}'
         await step('Voz natural descargable: no va en la APK, se descarga una vez desde Ajustes y funciona sin internet', t_piper_download())
