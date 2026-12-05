@@ -52,6 +52,15 @@ async def main():
             print(f'{label} ({time.time() - t:.0f} s): «{r.strip()}» · lo que ve el modelo: {raw}')
             return r
         r1 = await ask('Con internet (descarga el modelo)')
+        # Diagnóstico: la misma foto sin pasar por la cámara, y cómo llega la imagen de la cámara (color medio)
+        diag = await page.evaluate("""async (url)=>{
+          const b=await createImageBitmap(await (await fetch(url)).blob()), c=document.createElement('canvas'); c.width=c.height=448;
+          const side=Math.min(b.width,b.height); c.getContext('2d').drawImage(b,(b.width-side)/2,(b.height-side)/2,side,side,0,0,448,448);
+          const v=await import('./js/core/vision.js'); const w=await v.recognize(c); const direct=[window.__pictomaruVisionLast, w.map(x=>x.word)];
+          const vid=document.querySelector('.look-video'), k=document.createElement('canvas'); k.width=64; k.height=48; const x=k.getContext('2d'); x.drawImage(vid,0,0,64,48);
+          const d=x.getImageData(0,0,64,48).data; let s=[0,0,0]; for(let i=0;i<d.length;i+=4){s[0]+=d[i];s[1]+=d[i+1];s[2]+=d[i+2]}
+          return {direct, camara:{w:vid.videoWidth,h:vid.videoHeight,rgb:s.map(v=>Math.round(v/(d.length/4)))}};}""", IMG)
+        print('Diagnóstico:', diag)
         meta = await page.evaluate("import('./js/core/store.js').then(({store})=>store.meta.vision)")
         await page.screenshot(path=os.path.join(ROOT, 'tests', 'e2e', 'resultados', 'red-apunta-y-aprende.png'))
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
