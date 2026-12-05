@@ -603,3 +603,7 @@ textarea { width: 100%; }
 .look-result { text-align: center; }
 .look-best { display: flex; flex-direction: column; align-items: center; }
 .look-picto { width: 180px; height: 180px; display: block; }
+
+.pack-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pack-row { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.pack-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; }

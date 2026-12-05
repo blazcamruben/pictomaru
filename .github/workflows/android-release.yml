@@ -101,6 +101,30 @@ jobs:
           unzip -l "dist/PICTOMARU-$V-instalable.apk" | grep -q "assets/public/vendor/piper/" && { echo "La APK no debe llevar el modelo de la voz natural"; exit 1; }
           unzip -l "dist/PICTOMARU-$V-instalable.apk" | grep -q "assets/public/vendor/ort/" || { echo "La APK debe llevar el motor de la voz natural"; exit 1; }
           echo "APK: $(du -h dist/PICTOMARU-$V-instalable.apk | cut -f1)" | tee -a $GITHUB_STEP_SUMMARY
+      # Versión completa: la misma app con la voz natural ya dentro (no hay que descargarla aparte).
+      - name: Versión completa (con la voz natural dentro)
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
+        run: |
+          PUB=android/app/src/main/assets/public
+          test -f www/vendor/piper/voz.onnx || { echo "Falta la voz natural en www/vendor/piper"; exit 1; }
+          cp -r www/vendor/piper "$PUB/vendor/piper"
+          echo '{"full":true}' > "$PUB/build.json"
+          C="dist/PICTOMARU-$VERSION-completa.apk"
+          if [ "$SIGNED" = "si" ]; then
+            (cd android && ./gradlew assembleRelease --no-daemon)
+            cp android/app/build/outputs/apk/release/*.apk "$C"
+            bash scripts/sign-rotated.sh "$C" | tee -a $GITHUB_STEP_SUMMARY
+          else
+            (cd android && ./gradlew assembleDebug --no-daemon)
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$C"
+          fi
+          unzip -l "$C" | grep -q "assets/public/vendor/piper/voz.onnx" || { echo "La versión completa debe llevar la voz natural"; exit 1; }
+          unzip -l "$C" | grep -q "assets/public/build.json" || { echo "Falta build.json en la versión completa"; exit 1; }
+          rm -rf "$PUB/vendor/piper" "$PUB/build.json"
+          echo "Versión completa: $(du -h "$C" | cut -f1)" | tee -a $GITHUB_STEP_SUMMARY
       # Versión ligera: la misma app sin la voz natural (unos 60 MB menos). Usa la voz de la tablet o eSpeak.
       - name: Versión ligera (sin voz natural)
         env:
@@ -200,6 +224,7 @@ jobs:
           # Copia con nombre fijo: https://github.com/<repo>/releases/latest/download/PICTOMARU.apk descarga siempre la última.
           cp "dist/PICTOMARU-$VERSION-instalable.apk" dist/PICTOMARU.apk
           cp "dist/PICTOMARU-$VERSION-ligera.apk" dist/PICTOMARU-ligera.apk
+          cp "dist/PICTOMARU-$VERSION-completa.apk" dist/PICTOMARU-completa.apk
           if [ "$SIGNED" = "si" ]; then FIRMA="Firmada con la clave privada del proyecto, con rotación desde la clave de pruebas: se instala encima de las versiones anteriores sin perder datos."; else FIRMA="Firmada con la clave de pruebas del repositorio: no es apta para Google Play. El .aab no está firmado."; fi
-          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Descarga directa de la última versión: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU.apk . Versión ligera (sin voz natural ni dictado, para tablets con muy poco espacio; usa la voz de la tablet o la voz incluida eSpeak). La voz natural con IA no va dentro de la APK: se descarga desde Ajustes si se quiere: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU-ligera.apk . Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
+          NOTES="PICTOMARU $VERSION. Instalación: descarga PICTOMARU-$VERSION-instalable.apk en la tablet o el móvil Android (6.0 o superior) y ábrela. $FIRMA Descarga directa de la última versión: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU.apk (unos 24 MB; la voz natural, el dictado y la IA se descargan desde la app con «Descargar todo»). Versión completa, con la voz natural ya dentro: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU-completa.apk . Versión ligera (sin voz natural ni dictado, para tablets con muy poco espacio; usa la voz de la tablet o la voz incluida eSpeak). La voz natural con IA no va dentro de la APK: se descarga desde Ajustes si se quiere: https://github.com/$GH_REPO/releases/latest/download/PICTOMARU-ligera.apk . Antes de publicar se ha comprobado en un emulador Android 12 que se instala encima de la versión anterior conservando los datos. Cambios: ver CHANGELOG.md. Pictogramas: ARASAAC (CC BY-NC-SA), uso no comercial."
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PICTOMARU $VERSION" --notes "$NOTES" --latest

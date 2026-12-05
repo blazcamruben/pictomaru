@@ -48,7 +48,8 @@ async def main():
                 await page.wait_for_timeout(500)
                 r = await page.locator('.look-result').inner_text()
                 if r and 'Mirando' not in r: break
-            print(f'{label} ({time.time() - t:.0f} s): «{r.strip()}»')
+            raw = await page.evaluate('window.__pictomaruVisionLast || []')
+            print(f'{label} ({time.time() - t:.0f} s): «{r.strip()}» · lo que ve el modelo: {raw}')
             return r
         r1 = await ask('Con internet (descarga el modelo)')
         meta = await page.evaluate("import('./js/core/store.js').then(({store})=>store.meta.vision)")

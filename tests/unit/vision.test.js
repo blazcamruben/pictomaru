@@ -13,5 +13,7 @@ test('Apunta y aprende: las clases de ImageNet se traducen a palabras sencillas'
   assert.equal(toWord('tiger cat', 282).word, 'gato');          // por número de clase: gato
   assert.equal(toWord('golden retriever', 207).word, 'perro');  // y perro
   assert.equal(toWord('soccer ball').word, 'pelota');
+  assert.equal(toWord('lifeboat').word, 'barco');            // «boa» no es «lifeboat»
+  assert.equal(toWord('boa constrictor').word, 'serpiente');
   assert.equal(toWord('spaceship'), null);                      // lo que no está en la lista no se enseña
 });

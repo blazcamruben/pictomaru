@@ -2068,6 +2068,24 @@ async def main():
             return ok, f'acceso en Juegos={hero}; resultado="{r.strip()[:120]}"; voz="{said}"; con foto="{r2.strip()[:40]}"'
         await step('Apunta y aprende: reconoce el objeto, enseña su pictograma y lo dice (también con una foto)', t_look())
 
+        async def t_fullpack():
+            cl, L = await new_page(browser, init_script="window.__pictomaruVisionMock={classify:async()=>[]};")
+            await go(L, 'settings'); await unlock_family_no_pin(L)
+            await L.get_by_role('tab', name='💾 Copias y descargas').click(); await L.wait_for_timeout(1500)
+            card = await L.locator('section[aria-label="Descargar todo"]').inner_text()
+            vendor = os.path.exists(os.path.join(args.dir, 'vendor', 'transformers', 'transformers.min.js'))
+            opened = ''
+            if vendor or 'Apunta y aprende' in card:
+                await L.locator('section[aria-label="Descargar todo"]').get_by_role('button', name='⬇️ Descargar todo').click(); await L.wait_for_timeout(500)
+                opened = await L.locator('dialog').inner_text()
+                await L.locator('dialog').get_by_role('button', name='Cancelar').click()
+            await shot(L, '112-descargar-todo')
+            await cl.close()
+            ai_vendor = os.path.exists(os.path.join(args.dir, 'vendor', 'wllama'))
+            ok = 'Apunta y aprende' in card and '✅ Ya está' in card and 'Descargar todo' in opened and (not ai_vendor or 'Asistente IA' in card) and (not vendor or 'Dictado por voz' in card)
+            return ok, f"tarjeta={card!r}; ventana={opened[:160]!r}"
+        await step('Descargar todo: lista de lo que falta y lo que ya está, y ventana para bajarlo de una vez', t_fullpack())
+
         async def t_new_langs():
             cl, L = await new_page(browser)
             await go(L, 'settings'); await unlock_family_no_pin(L)

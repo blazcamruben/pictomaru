@@ -36,7 +36,7 @@ const WORDS = [
   [/\bram\b/, 'oveja', '🐑'], [/\bhog\b|wild boar/, 'cerdo', '🐷'], [/\bhen\b|\bcock\b/, 'gallina', '🐔'], [/goose|drake/, 'pato', '🦆'], [/frog/, 'rana', '🐸'],
   [/\bhare\b|angora|wood rabbit/, 'conejo', '🐰'], [/brown bear|ice bear|black bear/, 'oso', '🐻'], [/chimpanzee|gorilla|orangutan|baboon|macaque|monkey/, 'mono', '🐵'],
   [/goldfish|\btench\b|clownfish|anemone fish|puffer/, 'pez', '🐟'], [/butterfly|monarch|admiral|ringlet/, 'mariposa', '🦋'], [/ladybug/, 'mariquita', '🐞'], [/\bbee\b/, 'abeja', '🐝'],
-  [/\bsnail\b/, 'caracol', '🐌'], [/turtle|terrapin/, 'tortuga', '🐢'], [/snake|python|boa|cobra/, 'serpiente', '🐍'], [/king penguin/, 'pingüino', '🐧'], [/\bowl\b/, 'búho', '🦉'],
+  [/\bsnail\b/, 'caracol', '🐌'], [/turtle|terrapin/, 'tortuga', '🐢'], [/\bsnake\b|\bpython\b|\bboa\b|\bcobra\b/, 'serpiente', '🐍'], [/king penguin/, 'pingüino', '🐧'], [/\bowl\b/, 'búho', '🦉'],
   [/macaw|cockatoo|lorikeet/, 'loro', '🦜'], [/\bshark\b/, 'tiburón', '🦈'], [/jellyfish/, 'medusa', '🪼'], [/\bspider\b/, 'araña', '🕷️'], [/hamster/, 'hámster', '🐹'], [/squirrel/, 'ardilla', '🐿️']
 ];
 // Rangos de clases de ImageNet que son razas de perro (151-268) y de gato (281-285).
@@ -81,6 +81,7 @@ export async function recognize(canvas) {
     const id2label = p.model?.config?.id2label || {};
     raw = raw.map(r => { const k = Object.keys(id2label).find(i => id2label[i] === r.label); return { ...r, index: k === undefined ? -1 : Number(k) }; });
   }
+  if (typeof window !== 'undefined') window.__pictomaruVisionLast = (raw || []).slice(0, 5).map(r => r.label + ' ' + Math.round(r.score * 100) + '%');
   const out = [];
   for (const r of raw || []) {
     const w = toWord(r.label, r.index ?? -1);
