@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pm_widget_desc">La agenda de hoy y «Pedir ayuda» de PICTOMARU</string>
+    <string name="pm_widget_title">PICTOMARU · Hoy</string>
+    <string name="pm_widget_empty">Abre PICTOMARU para ver la agenda de hoy</string>
+    <string name="pm_widget_help">🆘 Pedir ayuda</string>
+    <string name="pm_widget_talk">💬 Comunicar</string>
+</resources>

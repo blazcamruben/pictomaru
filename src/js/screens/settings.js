@@ -25,7 +25,7 @@ export function render(root, [initialTab]) {
   const s = store.settings;
   const set = (k, v) => { s[k] = v; store.save(); applySettings(); };
   function draw() {
-    const list = [['accesibilidad', '♿ Accesibilidad'], ['voz', '🔊 Voz y tablero'], ['secciones', '🧩 Secciones y bloqueo'], ['ficha', '🪪 Ficha de ayuda'], ['roles', '🔐 Roles y PIN'], ['copias', '💾 Copias'], ['acerca', 'ℹ️ Acerca de']];
+    const list = [['accesibilidad', '♿ Accesibilidad'], ['voz', '🔊 Voz y tablero'], ['secciones', '🧩 Secciones y bloqueo'], ['ficha', '🪪 Ficha de ayuda'], ['roles', '🔐 Roles y PIN'], ['copias', '💾 Copias y descargas'], ['acerca', 'ℹ️ Acerca de']];
     tabs.replaceChildren(...list.map(([v, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === v), text: l, onclick: () => { tab = v; draw(); } })));
     body.replaceChildren();
     ({ accesibilidad, voz, secciones, ficha, roles, copias, acerca })[tab]();
@@ -206,6 +206,16 @@ export function render(root, [initialTab]) {
     try { await auth.setPin(role, a.value); toast('PIN guardado.'); draw(); } catch (e) { toast(e.message, 'warn'); }
   }
   function copias() {
+    // Descargar todo lo que la app usa sin internet y no va dentro de la APK.
+    const pack = h('section', { class: 'card stack', 'aria-label': 'Descargar todo' }, h('h2', { text: '📦 Descargar todo (para usar sin internet)' }), h('p', { class: 'muted', text: 'Comprobando…' }));
+    body.append(pack);
+    import('../core/fullpack.js').then(async fp => {
+      const st = (await fp.status()).filter(x => x.can);
+      if (!st.length) return pack.replaceChildren(pack.firstChild, h('p', { class: 'muted', text: 'Esta copia de la app (ligera) no puede descargar la voz natural, el dictado ni la IA.' }));
+      pack.replaceChildren(pack.firstChild,
+        h('ul', { class: 'pack-list' }, ...st.map(x => h('li', { class: 'pack-row' }, h('span', { class: 'grow', text: x.name + ' · ' + x.mb + ' MB' + (x.optional ? ' (opcional)' : '') }), h('strong', { text: x.done ? '✅ Ya está' : 'Falta' })))),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar todo', onclick: async () => { await fp.openDialog(); draw(); } })));
+    });
     if (!auth.can('backup')) { body.append(h('p', { class: 'empty', text: 'Las copias de seguridad las gestiona el rol familia.' })); return; }
     const file = h('input', { type: 'file', accept: 'application/json,.json', class: 'visually-hidden', id: 'imp-file' });
     const usage = h('p', { class: 'muted' });

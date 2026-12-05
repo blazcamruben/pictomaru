@@ -37,6 +37,8 @@ jobs:
         run: |
           pip install --quiet playwright opencv-python-headless pillow
           python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
+      - name: Apunta y aprende real (reconocimiento de objetos con MobileNetV4, con y sin internet)
+        run: python3 tests/net/vision_real.py --chrome "$(which google-chrome || which chromium)"
       - name: IA del profesorado con el modelo real (Qwen3 1,7B, en Chrome)
         run: python3 tests/net/ai_real.py --chrome "$(which google-chrome || which chromium)"
       - name: Dictado por voz con el modelo real (Whisper, en Chrome)

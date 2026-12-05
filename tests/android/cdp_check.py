@@ -48,6 +48,12 @@ check('Voz natural con IA (Piper) genera audio en el WebView de Android con la v
 check('Ajustes: estado de la voz de Google (instalada y con castellano en el emulador)', "import('./js/core/speech.js').then(m=>m.speech.googleStatus()).then(g=>g.installed+'|'+g.castellano+'|'+g.name+'|'+JSON.stringify(g.all))", lambda v: isinstance(v, str) and v.startswith('true|'))
 check('Complemento de actualización: permiso para instalar', "Capacitor.Plugins.ApkInstaller.canInstall().then(r=>r.allowed)")
 check('Complemento de actualización: rechaza direcciones que no son de PICTOMARU', "Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:'https://example.com/x.apk'}).then(()=>'aceptada',e=>'rechazada')", lambda v: v == 'rechazada')
+check('Widget: con la agenda real del perfil (se actualiza sin errores)', "import('./js/core/widget.js').then(m=>m.update()).then(r=>r&&typeof r.widgets==='number')")
+check('Widget: se dibuja con la agenda de hoy, lo que toca ahora y los botones',
+      """(async()=>{const d=new Date(), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        await Capacitor.Plugins.PictoWidget.update({name:'Lucas', days:{[k]:[{time:'00:00',emoji:'🏫',title:'Cole'},{time:'23:59',emoji:'🛁',title:'Baño'}]}});
+        const r=await Capacitor.Plugins.PictoWidget.preview(); await import('./js/core/widget.js').then(m=>m.update()); return r;})()""",
+      lambda v: isinstance(v, dict) and v.get('title') == 'PICTOMARU · Hoy · Lucas' and v.get('items', '').startswith('▶ 00:00  🏫 Cole') and 'Baño' in v.get('items', '') and v.get('help') == '🆘 Pedir ayuda')
 check('Avisos del vínculo: el complemento nativo está en la APK', "import('./js/core/linknotify.js').then(m=>m.available())")
 check('Avisos del vínculo: con la app cerrada, Android lee un mensaje cifrado de otra tablet (ntfy.sh real) y enseña el aviso',
       f"""(async()=>{{const s=await import('./js/core/sync.js'), {{store}}=await import('./js/core/store.js'), ln=await import('./js/core/linknotify.js');

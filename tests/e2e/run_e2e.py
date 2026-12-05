@@ -288,32 +288,35 @@ async def main():
             model = open(os.path.join(vdir, 'voz.onnx'), 'rb').read() if real else os.urandom(2_500_000)
             conf = open(os.path.join(vdir, 'voz.onnx.json')).read() if real else json.dumps({'audio': {'sample_rate': 22050}, 'phoneme_id_map': {'a': [1]}, 'num_speakers': 1})
             c, P = await new_page(browser); hits = []
-            await c.route('**/vendor/piper/**', lambda r: r.fulfill(status=404, body=''))
-            if not real: await c.route('**/vendor/ort/ort.wasm.min.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body='// motor'))
-            async def hf(route):
-                u = route.request.url; hits.append(u.rsplit('/', 1)[-1])
-                cors = {'Access-Control-Allow-Origin': '*'}
-                if u.endswith('.onnx.json'): return await route.fulfill(status=200, headers=cors, content_type='application/json', body=conf)
-                if u.endswith('.onnx'): return await route.fulfill(status=200, headers={**cors, 'Content-Length': str(len(model))}, content_type='application/octet-stream', body=model)
-                return await route.fulfill(status=404, headers=cors, body='')
-            await c.route('https://huggingface.co/rhasspy/**', hf)
-            await P.evaluate("Promise.all([caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))), navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister())))])")
-            await P.reload(); await P.wait_for_timeout(1200)
-            before = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
-            await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
-            await P.get_by_role('tab', name='🔊 Voz y tablero').click(); await P.wait_for_timeout(500)
-            btn = P.get_by_role('button', name='⬇️ Descargar la voz natural con IA (63 MB)')
-            offered = await btn.count()
-            await btn.click()
-            await P.wait_for_selector('.nat-voice:has-text("descargada en esta tablet")', timeout=60000)
-            await shot(P, '100-voz-descargada')
-            opts = await P.locator('select option[value^=piper]').count()
-            after = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
-            n = -1
-            if real:   # sin internet: la voz sale de lo guardado en la tablet
-                await c.unroute('https://huggingface.co/rhasspy/**'); await c.route('https://huggingface.co/**', lambda r: r.abort())
-                n = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, la voz se ha descargado.',{play:false}))")
-            await c.close()
+            try:
+                await c.route('**/vendor/piper/**', lambda r: r.fulfill(status=404, body=''))
+                if not real: await c.route('**/vendor/ort/ort.wasm.min.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body='// motor'))
+                async def hf(route):
+                    u = route.request.url; hits.append(u.rsplit('/', 1)[-1])
+                    cors = {'Access-Control-Allow-Origin': '*'}
+                    if u.endswith('.onnx.json'): return await route.fulfill(status=200, headers=cors, content_type='application/json', body=conf)
+                    if u.endswith('.onnx'): return await route.fulfill(status=200, headers={**cors, 'Content-Length': str(len(model))}, content_type='application/octet-stream', body=model)
+                    return await route.fulfill(status=404, headers=cors, body='')
+                await c.route('https://huggingface.co/rhasspy/**', hf)
+                await P.evaluate("Promise.all([caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))), navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister())))])")
+                await P.reload(); await P.wait_for_timeout(1200)
+                before = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
+                await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
+                await P.get_by_role('tab', name='🔊 Voz y tablero').click(); await P.wait_for_timeout(500)
+                btn = P.get_by_role('button', name='⬇️ Descargar la voz natural con IA (63 MB)')
+                await btn.wait_for(timeout=15000)
+                offered = await btn.count()
+                await btn.click()
+                await P.wait_for_selector('.nat-voice:has-text("descargada en esta tablet")', timeout=60000)
+                await shot(P, '100-voz-descargada')
+                opts = await P.locator('select option[value^=piper]').count()
+                after = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
+                n = -1
+                if real:   # sin internet: la voz sale de lo guardado en la tablet
+                    await c.unroute('https://huggingface.co/rhasspy/**'); await c.route('https://huggingface.co/**', lambda r: r.abort())
+                    n = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, la voz se ha descargado.',{play:false}))")
+            finally:
+                await c.close()
             ok = before == '' and offered == 1 and after == 'descargada' and opts >= 1 and 'es_ES-davefx-medium.onnx' in hits and (not real or n > 11025)
             return ok, f'antes={before!r}; botón={offered}; descargas={hits}; después={after!r}; opciones de voz natural={opts}; muestras de audio sin internet={n if real else "(sin modelo real en este equipo)"}'
         await step('Voz natural descargable: no va en la APK, se descarga una vez desde Ajustes y funciona sin internet', t_piper_download())
@@ -2049,6 +2052,42 @@ async def main():
             ok = n == 8 and words >= 10 and 'pío' in text
             return ok, f'canciones={n}; «Los pollitos dicen»: {words} palabras con pictograma'
         await step('Canciones populares con un pictograma en cada palabra', t_songs())
+
+        async def t_look():
+            cl, L = await new_page(browser, init_script="window.__pictomaruVisionMock={classify:async()=>[{label:'banana',score:0.83},{label:'lemon',score:0.08},{label:'spaceship',score:0.05},{label:'Labrador retriever',score:0.02,index:208}]};")
+            await go(L, 'games'); hero = await L.get_by_role('link', name='Apunta y aprende').count()
+            await go(L, 'look'); await L.wait_for_timeout(1500)
+            await L.get_by_role('button', name='📸 ¿Qué es?').click(); await L.wait_for_timeout(800)
+            r = await L.locator('.look-result').inner_text(); said = await L.evaluate('__spoken.slice(-1)[0]')
+            await shot(L, '111-apunta-y-aprende')
+            # Con una foto elegida
+            import io as _io
+            from PIL import Image as _Im
+            buf = _io.BytesIO(); _Im.new('RGB', (300, 300), (230, 200, 40)).save(buf, 'JPEG')
+            await L.locator('main input[type=file]').set_input_files({'name': 'foto.jpg', 'mimeType': 'image/jpeg', 'buffer': buf.getvalue()}); await L.wait_for_timeout(800)
+            r2 = await L.locator('.look-result').inner_text()
+            await cl.close()
+            ok = hero == 1 and '¡Es un plátano!' in r and 'limón' in r and 'perro' in r and said == 'Es un plátano' and '¡Es un plátano!' in r2
+            return ok, f'acceso en Juegos={hero}; resultado="{r.strip()[:120]}"; voz="{said}"; con foto="{r2.strip()[:40]}"'
+        await step('Apunta y aprende: reconoce el objeto, enseña su pictograma y lo dice (también con una foto)', t_look())
+
+        async def t_fullpack():
+            cl, L = await new_page(browser, init_script="window.__pictomaruVisionMock={classify:async()=>[]};")
+            await go(L, 'settings'); await unlock_family_no_pin(L)
+            await L.get_by_role('tab', name='💾 Copias y descargas').click(); await L.wait_for_timeout(1500)
+            card = await L.locator('section[aria-label="Descargar todo"]').inner_text()
+            vendor = os.path.exists(os.path.join(args.dir, 'vendor', 'transformers', 'transformers.min.js'))
+            opened = ''
+            if vendor or 'Apunta y aprende' in card:
+                await L.locator('section[aria-label="Descargar todo"]').get_by_role('button', name='⬇️ Descargar todo').click(); await L.wait_for_timeout(500)
+                opened = await L.locator('dialog').inner_text()
+                await L.locator('dialog').get_by_role('button', name='Cancelar').click()
+            await shot(L, '112-descargar-todo')
+            await cl.close()
+            ai_vendor = os.path.exists(os.path.join(args.dir, 'vendor', 'wllama'))
+            ok = 'Apunta y aprende' in card and '✅ Ya está' in card and 'Descargar todo' in opened and (not ai_vendor or 'Asistente IA' in card) and (not vendor or 'Dictado por voz' in card)
+            return ok, f"tarjeta={card!r}; ventana={opened[:160]!r}"
+        await step('Descargar todo: lista de lo que falta y lo que ya está, y ventana para bajarlo de una vez', t_fullpack())
 
         async def t_new_langs():
             cl, L = await new_page(browser)

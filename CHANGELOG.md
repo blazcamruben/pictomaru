@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.37.0 (04/12/2026)
+- **📷 Apunta y aprende** (en Juegos): se apunta con la cámara a un objeto (una manzana, una taza, una pelota, un zapato, un perro…) y la tablet dice qué es y enseña su pictograma; si esa palabra está en su tablero, usa su propio pictograma o foto. Reconoce más de 150 cosas del día a día con MobileNetV4 (Apache 2.0) en la propia tablet: se descarga una vez (unos 15 MB) y después funciona sin internet; la imagen no sale de la tablet. También con una foto de la galería.
+- **📦 La app entera**: botón **«Descargar todo»** (Ajustes → Copias y descargas, y un aviso en la primera pantalla de la app de Android) que baja de una vez la voz natural, el dictado y «Apunta y aprende» —y, si se marca, el Asistente IA— para usarlo todo sin internet. Y en GitHub, además de la normal (24 MB) y la ligera, una **versión completa** (PICTOMARU-completa.apk) con la voz natural ya dentro; se actualiza siempre a la completa.
+- **📱 Widget de Android**: en la pantalla de inicio de la tablet, la agenda de hoy (lo que toca ahora marcado con ▶ y lo siguiente) y dos botones grandes, «🆘 Pedir ayuda» y «💬 Comunicar», que abren PICTOMARU directamente. Se añade como cualquier widget (mantener pulsado el escritorio → Widgets → PICTOMARU).
+
 ## 1.36.0 (04/12/2026)
 - **🎮 200 niveles en cada juego**: del 1 al 8 hechos a mano (cada uno se nota más difícil) y del 9 al 200 la dificultad sigue subiendo poco a poco: más cartas y opciones, series más largas, puzles de hasta 49 piezas, contar hasta 30, menos tiempo para mirar… El nivel sigue ajustándose solo (2 aciertos seguidos suben, 2 fallos bajan). Nuevo selector «◀ Nivel 37 de 200 ▶» con botones de diez en diez y **medalla cada 25 niveles** (bronce, plata, oro, trofeo del 100…).
 - **🌍 Idiomas para familias**: francés, portugués, rumano, árabe y ucraniano en la parte del niño o la niña (inicio, comunicador), en el vocabulario núcleo y en la voz. Si ARASAAC no encuentra un pictograma en ese idioma, se busca en castellano.

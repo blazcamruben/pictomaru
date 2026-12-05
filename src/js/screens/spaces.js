@@ -17,6 +17,7 @@ export function render(root) {
       card('alumno', p.name, 'Comunicar, agenda, rutinas, juegos y cuentos', '🙂 Entra sin PIN', () => enter('alumno')),
       card('familia', 'Familia', 'Casa y cole, cuaderno, agenda y seguimiento en casa', pinText(['familia']), () => enter('familia')),
       card('profesor', 'Profesorado', 'Aula, objetivos, informes, materiales y casa y cole', pinText(['profesor', 'profesional']), () => enter('profesor'))),
+    packOffer(),
     h('p', { class: 'center' }, h('button', { type: 'button', class: 'btn big', 'data-qr-join': '1', text: '📷 Unirme con un código QR', onclick: async () => { (await import('../core/qrscan.js')).joinFromQR(); } })),
     h('p', { class: 'center' }, h('button', { type: 'button', class: 'btn ghost', text: '🩺 Soy profesional (logopeda, terapeuta…)', onclick: () => enter('profesor', 'profesional') }))));
 }
@@ -56,4 +57,19 @@ async function createPin(role) {
     if (u.ok) toast('PIN creado. Espacio: ' + ROLES[role].label);
     return u.ok;
   }
+}
+
+// En la app de Android: aviso para bajar de una vez lo que no va dentro de la APK (voz natural, dictado, reconocimiento…).
+function packOffer() {
+  const box = h('div', { class: 'pack-offer', hidden: true });
+  if (store.meta.fullPackAsked) return box;
+  Promise.all([import('../core/native.js'), import('../core/fullpack.js')]).then(async ([n, fp]) => {
+    if (!n.isNative() || !(await fp.missing()).length) return;
+    box.replaceChildren(h('div', { class: 'card row', role: 'region', 'aria-label': 'Descargar la app entera' },
+      h('span', { class: 'grow' }, h('strong', { text: '📦 Descarga la app entera' }), h('br'), h('span', { class: 'muted', text: 'Voz natural, dictado y «Apunta y aprende», para usarlos sin internet.' })),
+      h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar todo', onclick: async () => { await fp.openDialog({ first: true }); box.hidden = true; } }),
+      h('button', { type: 'button', class: 'btn small', 'aria-label': 'No volver a mostrar este aviso', text: '✕', onclick: async () => { store.meta.fullPackAsked = true; await store.saveMeta(); box.hidden = true; } })));
+    box.hidden = false;
+  }).catch(() => {});
+  return box;
 }
