@@ -118,7 +118,7 @@ jobs:
           cp android/app/build/outputs/bundle/release/*.aab "$A"
           unzip -l "$A" | grep -q "base/assets/public/build.json" || { echo "Falta build.json en el paquete de Google Play"; exit 1; }
           if unzip -p "$A" base/manifest/AndroidManifest.xml | grep -a -q REQUEST_INSTALL_PACKAGES; then echo "El paquete de Google Play no debe pedir instalar paquetes"; exit 1; fi
-          if [ "$SIGNED" = "si" ]; then jarsigner -verify "$A" | tail -1 | tee -a $GITHUB_STEP_SUMMARY; fi
+          if [ "$SIGNED" = "si" ]; then jarsigner -verify "$A" | grep -q "jar verified" && echo "Paquete de Google Play firmado: sí" | tee -a $GITHUB_STEP_SUMMARY || { echo "El paquete de Google Play no está firmado"; exit 1; }; fi
           cp "$RUNNER_TEMP/manifest.xml" "$MAN"; rm -f "$PUB/build.json"
           echo "Paquete de Google Play: $(du -h "$A" | cut -f1)" | tee -a $GITHUB_STEP_SUMMARY
       # Versión completa: la misma app con la voz natural ya dentro (no hay que descargarla aparte).
