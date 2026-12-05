@@ -1,11 +1,11 @@
 // «Apunta y aprende»: reconoce objetos con la cámara en la propia tablet (MobileNetV4, licencia Apache 2.0, con
-// Transformers.js, que ya va en la app para el dictado). El modelo pesa unos 4 MB, se descarga una vez y después
+// Transformers.js, que ya va en la app para el dictado). El modelo pesa unos 15 MB, se descarga una vez y después
 // funciona sin internet: la imagen no sale de la tablet. Las 1000 clases de ImageNet (en inglés) se traducen a
 // palabras sencillas en castellano; lo que no está en la lista no se enseña.
 import { store } from './store.js';
 
 const VENDOR = new URL('../../vendor/transformers/', import.meta.url).href;
-export const MODEL = { id: 'onnx-community/mobilenetv4_conv_small.e2400_r224_in1k', mb: 4 };
+export const MODEL = { id: 'onnx-community/mobilenetv4_conv_small.e2400_r224_in1k', mb: 15 };
 let pipe = null, loading = null;
 const mock = () => (typeof window !== 'undefined' ? window.__pictomaruVisionMock : null);
 
@@ -63,11 +63,12 @@ async function load(onProgress) {
     T.env.allowLocalModels = false; T.env.useBrowserCache = true;
     if (T.env.backends?.onnx?.wasm) { T.env.backends.onnx.wasm.wasmPaths = VENDOR; T.env.backends.onnx.wasm.numThreads = 1; }
     const files = {};
-    pipe = await T.pipeline('image-classification', MODEL.id, { dtype: 'q8', device: 'wasm',
+    // Sin cuantizar: la versión de 8 bits de MobileNet da resultados sin sentido (comprobado en la prueba real).
+    pipe = await T.pipeline('image-classification', MODEL.id, { dtype: 'fp32', device: 'wasm',
       progress_callback: p => { if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files); onProgress?.(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0)); } } });
     store.meta.vision = { ok: true, model: MODEL.id, at: new Date().toISOString() }; await store.saveMeta();
     return pipe;
-  })().catch(e => { pipe = null; const m = String(e?.message || e); throw /fetch|network/i.test(m) ? new Error('Hace falta internet para descargar el reconocimiento la primera vez (unos 4 MB).') : e; }).finally(() => { loading = null; });
+  })().catch(e => { pipe = null; const m = String(e?.message || e); throw /fetch|network/i.test(m) ? new Error('Hace falta internet para descargar el reconocimiento la primera vez (unos 15 MB).') : e; }).finally(() => { loading = null; });
   return loading;
 }
 export const prepare = onProgress => (mock() ? Promise.resolve() : load(onProgress));
