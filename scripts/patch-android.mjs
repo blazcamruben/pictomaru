@@ -77,6 +77,16 @@ if (!fp.includes('<cache-path')) {
 }
 if (!manifest.includes('.fileprovider')) { console.error('patch-android: falta el FileProvider de Capacitor en el manifiesto'); process.exit(1); }
 
+// 2c. Android 16 (API 36): Google Play exige que las apps nuevas y las actualizaciones lo usen desde el 31/08/2026.
+const varsPath = join(root, 'android', 'variables.gradle');
+let vars = await readFile(varsPath, 'utf8');
+vars = vars.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 36').replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 36');
+if (!/targetSdkVersion = 36/.test(vars) || !/compileSdkVersion = 36/.test(vars)) { console.error('patch-android: no se pudo poner Android 16 (API 36)'); process.exit(1); }
+await writeFile(varsPath, vars);
+const propsPath = join(root, 'android', 'gradle.properties');
+let props = await readFile(propsPath, 'utf8').catch(() => '');
+if (!props.includes('android.suppressUnsupportedCompileSdk')) await writeFile(propsPath, props.trimEnd() + '\nandroid.suppressUnsupportedCompileSdk=36\n');
+
 // 3. Versión y firma
 const gradlePath = join(app, 'build.gradle');
 let gradle = await readFile(gradlePath, 'utf8');

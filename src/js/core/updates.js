@@ -6,15 +6,18 @@ import { APP_VERSION, store } from './store.js';
 import { isNative, plugin, hasPlugin } from './native.js';
 export const REPO = 'blazcamruben/pictomaru';
 // Versión ligera (sin voz natural): build.json con {"lite": true}; versión completa (voz dentro): {"full": true}. Cada una se actualiza a la suya.
-export const buildInfo = { lite: false, full: false, loaded: false };
+// Versión de Google Play: {"play": true}; Google Play no permite que la app se actualice sola: lo hace la tienda.
+export const buildInfo = { lite: false, full: false, play: false, loaded: false };
 export async function loadBuildInfo() {
   if (buildInfo.loaded) return buildInfo;
-  try { const r = await fetch('build.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); buildInfo.lite = j?.lite === true; buildInfo.full = j?.full === true; } } catch { /* versión completa */ }
+  try { const r = await fetch('build.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); buildInfo.lite = j?.lite === true; buildInfo.full = j?.full === true; buildInfo.play = j?.play === true; } } catch { /* versión completa */ }
   buildInfo.loaded = true; return buildInfo;
 }
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 
 export async function checkUpdate() {
+  await loadBuildInfo();
+  if (buildInfo.play) return { status: 'play' };
   let r;
   try { r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout?.(10000) }); }
   catch { return { status: 'offline' }; }
@@ -49,6 +52,7 @@ export async function installUpdate(url, onProgress) {
 // Al abrir la app (y al volver a ella tras un rato) se comprueba si hay versión nueva, solo con conexión.
 export async function autoCheck(onAvailable, { minGapMs = 0 } = {}) {
   if (!navigator.onLine || store.meta.updateCheck === false) return;
+  if ((await loadBuildInfo()).play) return;   // en Google Play actualiza la tienda
   const last = Date.parse(store.meta.lastUpdateCheck || 0);
   if (Date.now() - last < minGapMs) return;
   const res = await checkUpdate();
