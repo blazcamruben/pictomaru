@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.38.0 (05/12/2026)
+- **🏪 Lista para Google Play**: paquete `.aab` propio para la tienda, sin el actualizador de la app ni el permiso para instalar paquetes, porque Google Play no permite que una app se actualice sola. En esa versión, Ajustes → Acerca de dice que las actualizaciones llegan por Google Play.
+- **Android 16 (API 36)**: Google Play lo exige desde el 31/08/2026 a las apps nuevas y a las actualizaciones.
+- Ficha de la tienda en español e inglés, icono, gráfico destacado y 16 capturas (móvil y tablet de 10") hechas con la app real (`scripts/play_assets.py`).
+- **Política de privacidad actualizada**: vínculo casa-cole cifrado de extremo a extremo, avisos, descargas para usar sin internet, cámara y micrófono procesados en el dispositivo.
+- **Guía paso a paso para publicar** (`docs/GOOGLE_PLAY.md`): cuenta, firma, ficha, clasificación, público objetivo, seguridad de los datos y prueba cerrada.
+
 ## 1.37.0 (04/12/2026)
 - **📷 Apunta y aprende** (en Juegos): se apunta con la cámara a un objeto (una manzana, una taza, una pelota, un zapato, un perro…) y la tablet dice qué es y enseña su pictograma; si esa palabra está en su tablero, usa su propio pictograma o foto. Reconoce más de 150 cosas del día a día con MobileNetV4 (Apache 2.0) en la propia tablet: se descarga una vez (unos 15 MB) y después funciona sin internet; la imagen no sale de la tablet. También con una foto de la galería.
 - **📦 La app entera**: botón **«Descargar todo»** (Ajustes → Copias y descargas, y un aviso en la primera pantalla de la app de Android) que baja de una vez la voz natural, el dictado y «Apunta y aprende» —y, si se marca, el Asistente IA— para usarlo todo sin internet. Y en GitHub, además de la normal (24 MB) y la ligera, una **versión completa** (PICTOMARU-completa.apk) con la voz natural ya dentro; se actualiza siempre a la completa.

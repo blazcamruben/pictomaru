@@ -364,7 +364,7 @@ export function render(root, [initialTab]) {
       upMsg.replaceChildren();
       if (r.status === 'available') upMsg.append('Hay una versión nueva: ' + r.version + '. ', h('button', { type: 'button', class: 'btn small primary', text: '⬇️ Descargar e instalar', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { const res = await installUpdate(r.url, p => { if (p >= 0) b.textContent = 'Descargando… ' + p + ' %'; }); if (res.mode === 'permission') toast('Activa «Permitir de esta fuente» para PICTOMARU y vuelve a pulsar.', 'warn'); } catch (err) { toast(err.message || 'No se pudo descargar.', 'error'); } b.disabled = false; b.textContent = '⬇️ Descargar e instalar'; } }),
         h('span', { class: 'hint', text: ' Android pedirá confirmar la instalación. Los datos se conservan.' }));
-      else upMsg.textContent = ({ current: 'Tienes la última versión (' + APP_VERSION + ').', offline: 'Sin conexión: no se ha podido comprobar.',
+      else upMsg.textContent = ({ play: 'Esta copia es de Google Play: las actualizaciones llegan solas desde la tienda (versión ' + APP_VERSION + ').', current: 'Tienes la última versión (' + APP_VERSION + ').', offline: 'Sin conexión: no se ha podido comprobar.',
         private: 'No se puede comprobar automáticamente porque las versiones del proyecto no son públicas. Descarga la nueva APK desde GitHub Releases.', error: 'No se pudo comprobar ahora. Inténtalo más tarde.' })[r.status];
     } });
     const autoT = toggle('Buscar actualizaciones al abrir la app y ofrecer instalarlas', store.meta.updateCheck !== false, v => { store.meta.updateCheck = v; store.saveMeta(); });

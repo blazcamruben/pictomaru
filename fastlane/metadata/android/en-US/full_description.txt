@@ -1,3 +1,21 @@
-PICTOMARU is a free and open-source augmentative and alternative communication (AAC) app with ARASAAC pictograms. Its interface is in Spanish. It includes a communication board with speech, visual schedule, step-by-step routines, emotions, games and social stories for the child, and separate PIN-protected spaces for families and teachers: an end-to-end encrypted home–school link, goal tracking and an on-device AI assistant. No ads, no trackers, no accounts.
+PICTOMARU is a free augmentative and alternative communication (AAC) app with ARASAAC pictograms and voice, designed for children and people with autism, language disorders, intellectual disability or communication difficulties, and for their families and professionals. The main language of the app is Spanish; the child's area and voice are also available in Catalan, Galician, Basque, English, French, Portuguese, Romanian, Arabic and Ukrainian.
 
-Pictograms: Sergio Palao, ARASAAC (https://arasaac.org), CC BY-NC-SA, Government of Aragón (Spain).
+<b>For the child</b> (no PIN)
+<ul>
+<li>Communication board with pictograms and voice: core vocabulary in fixed positions, colour coding, language levels, predictive keyboard and visual scenes.</li>
+<li>Ask for help, visual daily and weekly schedule, step-by-step routines with a visual timer, feelings and a calm corner.</li>
+<li>18 games with 200 adaptive levels: memory, puzzles, counting, sounds, reading and more.</li>
+<li>Point and learn: point the camera at an object and the tablet says what it is and shows its pictogram.</li>
+<li>Stories and traditional songs with a pictogram over every word, and social stories.</li>
+</ul>
+
+<b>For families and teachers</b> (each with their own PIN)
+<ul>
+<li>Home-school link: messages, tasks, daily report, shared goals and photos, end-to-end encrypted, no accounts. Add another tablet by scanning a QR code.</li>
+<li>Goal tracking, observations, weekly progress and printable reports.</li>
+<li>On-device AI assistant and voice dictation that work offline.</li>
+</ul>
+
+<b>Privacy</b>: no ads, no trackers, no accounts. Data stays on the device; what is shared between home and school is end-to-end encrypted.
+
+Free software (GPL-3.0). Pictograms: Sergio Palao. Source: ARASAAC (https://arasaac.org). License CC BY-NC-SA. Owner: Government of Aragón (Spain).

@@ -74,9 +74,10 @@ jobs:
           PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1); yes | "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
           chmod +x gradlew
-          if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
-          else ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace; fi
+          if [ "$SIGNED" = "si" ]; then ./gradlew assembleRelease --no-daemon --stacktrace
+          else ./gradlew assembleDebug --no-daemon --stacktrace; fi
       - name: Reunir archivos
         env:
           PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
@@ -88,19 +89,38 @@ jobs:
           echo "VERSION=$V" >> $GITHUB_ENV
           if [ "$SIGNED" = "si" ]; then
             cp android/app/build/outputs/apk/release/*.apk "dist/PICTOMARU-$V-instalable.apk"
-            cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-google-play.aab"
             # Firma con rotación desde la clave de pruebas: las instalaciones anteriores actualizan sin desinstalar.
             bash scripts/sign-rotated.sh "dist/PICTOMARU-$V-instalable.apk" | tee -a $GITHUB_STEP_SUMMARY
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk "dist/PICTOMARU-$V-instalable.apk"
-            cp android/app/build/outputs/bundle/release/*.aab "dist/PICTOMARU-$V-SIN-FIRMAR.aab"
           fi
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
           $AAPT2 dump badging dist/*.apk | grep -E "^(package|targetSdkVersion)" | tee -a $GITHUB_STEP_SUMMARY
+          $AAPT2 dump badging dist/*.apk | grep -q "targetSdkVersion:'36'" || { echo "La app debe usar Android 16 (API 36), lo exige Google Play"; exit 1; }
           ls -la dist | tee -a $GITHUB_STEP_SUMMARY
           unzip -l "dist/PICTOMARU-$V-instalable.apk" | grep -q "assets/public/vendor/piper/" && { echo "La APK no debe llevar el modelo de la voz natural"; exit 1; }
           unzip -l "dist/PICTOMARU-$V-instalable.apk" | grep -q "assets/public/vendor/ort/" || { echo "La APK debe llevar el motor de la voz natural"; exit 1; }
           echo "APK: $(du -h dist/PICTOMARU-$V-instalable.apk | cut -f1)" | tee -a $GITHUB_STEP_SUMMARY
+      # Paquete para Google Play: Google Play no permite que una app se actualice sola (lo hace la tienda), así que va
+      # sin el permiso para instalar paquetes y con build.json {"play": true}, que apaga el actualizador de la app.
+      - name: Paquete para Google Play (sin actualizador propio)
+        env:
+          PICTOMARU_KEYSTORE_PASSWORD: ${{ secrets.PICTOMARU_KEYSTORE_PASSWORD }}
+          PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
+          PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
+        run: |
+          PUB=android/app/src/main/assets/public; MAN=android/app/src/main/AndroidManifest.xml
+          cp "$MAN" "$RUNNER_TEMP/manifest.xml"
+          sed -i '/android.permission.REQUEST_INSTALL_PACKAGES/d' "$MAN"
+          echo '{"play":true}' > "$PUB/build.json"
+          (cd android && ./gradlew bundleRelease --no-daemon)
+          if [ "$SIGNED" = "si" ]; then A="dist/PICTOMARU-$VERSION-google-play.aab"; else A="dist/PICTOMARU-$VERSION-SIN-FIRMAR.aab"; fi
+          cp android/app/build/outputs/bundle/release/*.aab "$A"
+          unzip -l "$A" | grep -q "base/assets/public/build.json" || { echo "Falta build.json en el paquete de Google Play"; exit 1; }
+          if unzip -p "$A" base/manifest/AndroidManifest.xml | grep -a -q REQUEST_INSTALL_PACKAGES; then echo "El paquete de Google Play no debe pedir instalar paquetes"; exit 1; fi
+          if [ "$SIGNED" = "si" ]; then jarsigner -verify "$A" | tail -1 | tee -a $GITHUB_STEP_SUMMARY; fi
+          cp "$RUNNER_TEMP/manifest.xml" "$MAN"; rm -f "$PUB/build.json"
+          echo "Paquete de Google Play: $(du -h "$A" | cut -f1)" | tee -a $GITHUB_STEP_SUMMARY
       # Versión completa: la misma app con la voz natural ya dentro (no hay que descargarla aparte).
       - name: Versión completa (con la voz natural dentro)
         env:

@@ -1,23 +1,55 @@
 # Política de privacidad de PICTOMARU
 
-Última actualización: 27/11/2026
+Última actualización: 5 de diciembre de 2026
 
-PICTOMARU es una aplicación de comunicación aumentativa que funciona en el propio dispositivo.
+PICTOMARU es una aplicación gratuita y de software libre (GPL-3.0) de comunicación aumentativa y alternativa con pictogramas. No tiene cuentas, publicidad, analítica ni rastreadores, y no vende ni cede datos a nadie.
 
-**Qué datos guarda.** Perfiles (nombre, avatar, grupo de edad), tableros y pictogramas, fotografías y grabaciones que añada la persona usuaria o su familia, agenda, rutinas, historias, registros emocionales, objetivos, observaciones, actividad de uso y ajustes. Todo se guarda **solo en el dispositivo** (IndexedDB de la app).
+**Responsable:** Rubén Blázquez · blazcamruben@gmail.com
 
-**Qué datos envía.** Ninguno de forma automática. PICTOMARU no tiene cuentas, servidores propios, publicidad ni analítica. Solo se conecta a Internet para:
-- buscar y descargar pictogramas de ARASAAC (api.arasaac.org, static.arasaac.org) cuando se pide expresamente;
-- comprobar si hay una versión nueva (api.github.com), una vez al día como máximo y desactivable en Ajustes → Acerca de. Solo se descarga información pública de la versión; no se envía ningún dato personal.
+## 1. Qué datos guarda y dónde
 
-**Compartir.** Las copias de seguridad, informes y frases solo salen del dispositivo cuando la persona lo decide con «Compartir» o «Exportar». Las copias se cifran por defecto con la contraseña que elija la persona (AES-256-GCM).
+En el propio dispositivo (almacenamiento privado de la app) se guarda lo que la familia, el profesorado o la persona usuaria introducen: perfiles (nombre, avatar, grupo de edad), tableros y pictogramas, fotos, vídeos y grabaciones de voz añadidos, agenda, rutinas, cuentos, registros emocionales, objetivos, observaciones, mensajes del vínculo casa-cole, actividad de uso de la app y ajustes.
 
-**Seguridad.** El acceso a la configuración y al seguimiento se protege con PIN (guardado como hash PBKDF2). Los datos del dispositivo se pueden cifrar con una contraseña (Ajustes → Copias → Proteger los datos, AES-256-GCM). Si no se activa, quien tenga acceso técnico al dispositivo podría leerlos. Android no hace copias automáticas en la nube de PICTOMARU (`allowBackup=false`).
+Estos datos **no salen del dispositivo**, salvo en los casos de los apartados 2 y 3, que siempre los activa la persona usuaria.
 
-**Permisos.** Micrófono (solo al grabar mensajes o narraciones), notificaciones (recordatorios), vibración e Internet (pictogramas y actualizaciones). No se usan ubicación, contactos ni cámara de forma directa (las fotos se eligen con el selector del sistema).
+## 2. Conexiones a internet
 
-**Menores.** La app puede ser usada por menores bajo la supervisión de su familia o profesionales. No se recogen datos para terceros.
+PICTOMARU funciona sin internet. Se conecta solo para lo siguiente:
 
-**Borrado.** Se puede eliminar cada perfil (Perfiles) o todos los datos (Ajustes → Copias → Restablecer). Desinstalar la app elimina sus datos.
+- **Pictogramas de ARASAAC** (api.arasaac.org, static.arasaac.org). Al buscar un pictograma, se envía a ARASAAC la palabra buscada para recibir los resultados. No se envía nada que identifique a la persona.
+- **Descargas para usar sin internet** (huggingface.co). La voz natural, el dictado por voz, el reconocimiento de objetos («Apunta y aprende») y el Asistente IA se descargan una vez, solo si se piden («Descargar todo» o cada función por separado). Solo se descargan archivos; no se envía ningún dato de la persona.
+- **Vínculo casa-cole** (opcional, ntfy.sh o un servidor Supabase propio). Si se crea un vínculo entre tablets, los mensajes, tareas, partes del día, objetivos, fotos y demás contenido compartido se envían **cifrados de extremo a extremo** (AES-256-GCM). La clave solo la tienen las tablets vinculadas, mediante el código o el QR del vínculo. El servidor solo ve datos cifrados que no puede leer. ntfy.sh los borra a las 12 horas, y los adjuntos a las 3 horas. Cada tablet tiene además su propia clave (ECDH P-256) para poder retirar una tablet del vínculo.
+- **Avisos con la app cerrada** (opcional, solo en Android). Si se activan, Android consulta cada 15 minutos aproximadamente el mismo servidor del vínculo para ver si hay novedades, y las descifra en la propia tablet.
+- **Comprobar actualizaciones** (api.github.com, solo en la versión descargada desde GitHub; la de Google Play se actualiza desde la tienda). Se descarga información pública de la última versión. Se puede desactivar.
 
-**Contacto.** Responsable: Rubén Blázquez (blazcamruben@gmail.com).
+Como en cualquier conexión a internet, el servidor al que se conecta la app ve la dirección IP del dispositivo. PICTOMARU no la guarda ni la usa.
+
+## 3. Compartir y exportar
+
+Las copias de seguridad, los informes, las frases y los materiales solo salen del dispositivo cuando la persona lo decide, con «Compartir», «Exportar» o «Pasar a otra tablet». Las copias de seguridad se cifran por defecto con la contraseña que se elija (AES-256-GCM).
+
+## 4. Permisos de Android
+
+- **Cámara:** para escanear el QR del vínculo, para hacer fotos de los pasos de las rutinas y para «Apunta y aprende». La imagen se analiza en el propio dispositivo y no se envía.
+- **Micrófono:** para grabar mensajes y narraciones, y para el dictado por voz. El dictado se procesa en el propio dispositivo.
+- **Notificaciones:** recordatorios de la agenda y avisos del vínculo casa-cole.
+- **Internet:** para los usos del apartado 2.
+- **Instalar actualizaciones:** solo en la versión de GitHub, para que la app pueda instalar su propia actualización cuando la persona lo confirma. La versión de Google Play no tiene este permiso.
+
+No se usan la ubicación, los contactos ni el identificador de publicidad.
+
+## 5. Menores
+
+La app la usan menores bajo la supervisión de su familia o de profesionales. Las partes de configuración y seguimiento se protegen con un PIN. No se recogen datos de menores para PICTOMARU ni para terceros, no hay publicidad y no hay compras dentro de la app.
+
+## 6. Seguridad
+
+Los PIN se guardan como hash (PBKDF2). Los datos del dispositivo se pueden cifrar con una contraseña (Ajustes → Copias y descargas → Proteger los datos). Android no hace copias automáticas de PICTOMARU en la nube (`allowBackup=false`).
+
+## 7. Conservar y borrar
+
+Los datos se guardan hasta que se borran. Se puede eliminar cada perfil (en Perfiles) o todos los datos (en Ajustes → Copias y descargas → Restablecer). Desinstalar la app elimina todos sus datos del dispositivo. Lo enviado por el vínculo desaparece del servidor ntfy.sh en 12 horas como máximo. Las descargas para usar sin internet se pueden quitar desde Ajustes.
+
+## 8. Cambios y contacto
+
+Si esta política cambia, se actualizará la fecha de arriba y se indicará en el registro de cambios. Para cualquier duda o petición sobre privacidad, escribe a blazcamruben@gmail.com.
