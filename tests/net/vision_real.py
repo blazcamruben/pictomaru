@@ -1,4 +1,4 @@
-"""«Apunta y aprende» con el modelo REAL (MobileNet V2) en la integración continua.
+"""«Apunta y aprende» con el modelo REAL (MobileNetV4) en la integración continua.
 
 Chrome usa como cámara una foto (el tigre de ejemplo de Transformers.js, de Hugging Face). La prueba descarga el modelo
 una vez, pregunta «¿Qué es?» y repite SIN conexión a internet. Uso: python3 tests/net/vision_real.py --chrome /ruta/chrome

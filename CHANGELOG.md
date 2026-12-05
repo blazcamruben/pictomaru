@@ -1,7 +1,7 @@
 # Cambios
 
 ## 1.37.0 (04/12/2026)
-- **📷 Apunta y aprende** (en Juegos): se apunta con la cámara a un objeto (una manzana, una taza, una pelota, un zapato, un perro…) y la tablet dice qué es y enseña su pictograma; si esa palabra está en su tablero, usa su propio pictograma o foto. Reconoce más de 150 cosas del día a día con MobileNet V2 (Apache 2.0) en la propia tablet: se descarga una vez (unos 4 MB) y después funciona sin internet; la imagen no sale de la tablet. También con una foto de la galería.
+- **📷 Apunta y aprende** (en Juegos): se apunta con la cámara a un objeto (una manzana, una taza, una pelota, un zapato, un perro…) y la tablet dice qué es y enseña su pictograma; si esa palabra está en su tablero, usa su propio pictograma o foto. Reconoce más de 150 cosas del día a día con MobileNetV4 (Apache 2.0) en la propia tablet: se descarga una vez (unos 4 MB) y después funciona sin internet; la imagen no sale de la tablet. También con una foto de la galería.
 - **📱 Widget de Android**: en la pantalla de inicio de la tablet, la agenda de hoy (lo que toca ahora marcado con ▶ y lo siguiente) y dos botones grandes, «🆘 Pedir ayuda» y «💬 Comunicar», que abren PICTOMARU directamente. Se añade como cualquier widget (mantener pulsado el escritorio → Widgets → PICTOMARU).
 
 ## 1.36.0 (04/12/2026)

@@ -1,11 +1,11 @@
-// «Apunta y aprende»: reconoce objetos con la cámara en la propia tablet (MobileNet V2, licencia Apache 2.0, con
+// «Apunta y aprende»: reconoce objetos con la cámara en la propia tablet (MobileNetV4, licencia Apache 2.0, con
 // Transformers.js, que ya va en la app para el dictado). El modelo pesa unos 4 MB, se descarga una vez y después
 // funciona sin internet: la imagen no sale de la tablet. Las 1000 clases de ImageNet (en inglés) se traducen a
 // palabras sencillas en castellano; lo que no está en la lista no se enseña.
 import { store } from './store.js';
 
 const VENDOR = new URL('../../vendor/transformers/', import.meta.url).href;
-export const MODEL = { id: 'Xenova/mobilenet_v2_1.0_224', mb: 4 };
+export const MODEL = { id: 'onnx-community/mobilenetv4_conv_small.e2400_r224_in1k', mb: 4 };
 let pipe = null, loading = null;
 const mock = () => (typeof window !== 'undefined' ? window.__pictomaruVisionMock : null);
 
