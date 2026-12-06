@@ -52,7 +52,9 @@ tap_text "Pedir ayuda" && sleep 3 && { T=$(ui); echo "$T" | grep -q "Necesito ay
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
 log "== Comprobaciones dentro del WebView (DevTools)"
 PID=$(adb shell pidof $PKG | tr -d '\r')
-SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1)
+# El de PICTOMARU (por su número de proceso): en Android 16 puede haber otros WebView abiertos.
+SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_$PID\b" | head -1)
+[ -z "$SOCK" ] && SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1)
 if [ -n "$SOCK" ]; then
   adb forward tcp:9222 localabstract:$SOCK >/dev/null
   pip install --quiet websocket-client >/dev/null 2>&1

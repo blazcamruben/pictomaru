@@ -2,8 +2,14 @@
 Ejecuta JavaScript real en el dispositivo/emulador: navegación, comunicador, voz nativa, archivos, notificaciones y persistencia."""
 import json, sys, time, urllib.request, websocket
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 9222
-targets = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'))
-page = next(t for t in targets if t.get('type') == 'page')
+# La página del WebView puede tardar en aparecer: se espera hasta 60 s.
+page = None
+for _ in range(60):
+    try: page = next((t for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json')) if t.get('type') == 'page'), None)
+    except Exception: page = None
+    if page: break
+    time.sleep(1)
+if not page: print('FALLO: el WebView de PICTOMARU no aparece en DevTools'); sys.exit(1)
 # Sin cabecera Origin: el WebView de Android 16 rechaza las conexiones de DevTools que la llevan.
 ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=240, suppress_origin=True)
 mid = 0
