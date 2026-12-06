@@ -4,7 +4,8 @@ import json, sys, time, urllib.request, websocket
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 9222
 targets = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'))
 page = next(t for t in targets if t.get('type') == 'page')
-ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=240)
+# Sin cabecera Origin: el WebView de Android 16 rechaza las conexiones de DevTools que la llevan.
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=240, suppress_origin=True)
 mid = 0
 def ev(expr):
     global mid; mid += 1
