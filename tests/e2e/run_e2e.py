@@ -2206,10 +2206,10 @@ async def main():
 
         async def t_evolution():
             # Datos de 3 semanas: frases y juegos
-            await page.evaluate(STORE % """const d=store.data, day=n=>{const t=new Date(Date.now()-n*864e5); return t.toISOString().slice(0,10)};
-              d.metrics[day(15)]={sentences:4,words:8,taps:10,navs:2,core:3,ms:0,model:0}; d.metrics[day(8)]={sentences:9,words:27,taps:30,navs:4,core:9,ms:0,model:0}; d.metrics[day(1)]={sentences:14,words:49,taps:40,navs:5,core:14,ms:0,model:0};
-              const at=n=>new Date(Date.now()-n*864e5).toISOString();
-              for(const [n,ok] of [[15,false],[15,true],[8,true],[8,true],[1,true],[1,true],[1,false]]) d.activity.push({at:at(n),type:'juego',detail:'Las sombras nivel 2',ok});
+            await page.evaluate(STORE % """const d=store.data, day=n=>{const t=new Date(Date.now()-n*864e5); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+              d.metrics[day(15)]={sentences:4,words:8,taps:10,navs:2,core:3,ms:0,model:0}; d.metrics[day(8)]={sentences:9,words:27,taps:30,navs:4,core:9,ms:0,model:0}; d.metrics[day(0)]={sentences:14,words:49,taps:40,navs:5,core:14,ms:0,model:0};
+              const at=n=>new Date(Date.now()-n*864e5-60e3).toISOString();   // hoy: un minuto antes (los lunes, «ayer» es otra semana)
+              for(const [n,ok] of [[15,false],[15,true],[8,true],[8,true],[0,true],[0,true],[0,false]]) d.activity.push({at:at(n),type:'juego',detail:'Las sombras nivel 2',ok});
               return store.save()""")
             await go(page, 'panel'); await unlock_family_no_pin(page); await page.wait_for_timeout(300)
             await page.get_by_role('tab', name='📈 Evolución').click(); await page.wait_for_timeout(500)
