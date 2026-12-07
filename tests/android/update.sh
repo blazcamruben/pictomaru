@@ -6,7 +6,7 @@ OLD=$1; NEW=$2; PKG=es.pictomaru.app; OUT=emulador; mkdir -p $OUT; fail=0
 log() { echo "$@" | tee -a "$OUT/actualizacion.txt"; }
 pip install --quiet websocket-client >/dev/null 2>&1
 devtools() { # espera a la app y redirige su socket de DevTools al puerto 9222
-  for i in $(seq 1 20); do S=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1); [ -n "$S" ] && break; sleep 3; done
+  for i in $(seq 1 20); do P=$(adb shell pidof $PKG | tr -d '\r'); S=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_${P:-x}\b" | head -1); [ -n "$S" ] && break; sleep 3; done
   adb forward --remove-all >/dev/null 2>&1; adb forward tcp:9222 localabstract:$S >/dev/null; sleep 6; }
 launch() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; devtools; }
 log "== 1. Instalar versión anterior: $(basename $OLD)"
