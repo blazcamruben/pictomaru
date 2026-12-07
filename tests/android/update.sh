@@ -10,13 +10,13 @@ devtools() { # espera a la app y redirige su socket de DevTools al puerto 9222
   adb forward --remove-all >/dev/null 2>&1; adb forward tcp:9222 localabstract:$S >/dev/null; sleep 6; }
 launch() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; devtools; }
 log "== 1. Instalar versión anterior: $(basename $OLD)"
-adb install -r -g "$OLD" | grep -q Success || { log "FALLO instalando la versión anterior"; exit 1; }
+timeout 300 adb install -r -g "$OLD" | grep -q Success || { log "FALLO instalando la versión anterior"; exit 1; }
 launch
 SEED=$(python3 tests/android/cdp.py 9222 seed); log "Datos de prueba guardados: $SEED"
 CHECK=$(python3 tests/android/cdp.py 9222 check); log "Comprobación de actualizaciones en la versión anterior: $CHECK"
 adb shell am force-stop $PKG
 log "== 2. Instalar la versión nueva encima: $(basename $NEW)"
-R=$(adb install -r -g "$NEW" 2>&1); echo "$R" | grep -q Success && log "OK: la versión nueva se instala encima (firma compatible)" || { log "FALLO: no se pudo actualizar: $R"; fail=1; }
+R=$(timeout 300 adb install -r -g "$NEW" 2>&1); echo "$R" | grep -q Success && log "OK: la versión nueva se instala encima (firma compatible)" || { log "FALLO: no se pudo actualizar: $R"; fail=1; }
 launch
 VER=$(python3 tests/android/cdp.py 9222 verify); log "Tras actualizar: $VER"
 echo "$VER" | grep -q '"favorita": true' && log "OK: los datos se conservan tras la actualización" || { log "FALLO: se han perdido datos"; fail=1; }

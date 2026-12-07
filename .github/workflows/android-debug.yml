@@ -199,6 +199,8 @@ jobs:
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
             bash tests/android/smoke.sh dist
+            # Cerrar el instalador que dejó abierto la prueba anterior (en Android 16 bloquea la siguiente instalación).
+            adb shell input keyevent KEYCODE_HOME; adb shell am force-stop com.google.android.packageinstaller 2>/dev/null; adb shell am force-stop com.android.packageinstaller 2>/dev/null; sleep 3
             adb uninstall es.pictomaru.app >/dev/null 2>&1 || true
             bash tests/android/update.sh "$(ls old/*.apk)" rot/rotacion.apk
       - uses: actions/upload-artifact@v4
