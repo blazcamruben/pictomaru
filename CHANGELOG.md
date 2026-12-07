@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.38.1 (07/12/2026)
+- **Arreglo para Android 15 y 16**: la app se dibujaba por debajo de la barra de estado (hora, batería) y de la barra de navegación, de modo que la cabecera y los botones de abajo quedaban tapados. Ahora queda siempre entre las dos barras. Lo encontró la nueva prueba en el emulador con Android 16.
+- **Pruebas en Android 16**: la CI prueba ahora la APK en dos emuladores, Android 12 y Android 16: interfaz, voz, voz natural descargada, avisos del vínculo con la app cerrada, widget, actualizador y actualización conservando los datos.
+
 ## 1.38.0 (05/12/2026)
 - **🏪 Lista para Google Play**: paquete `.aab` propio para la tienda, sin el actualizador de la app ni el permiso para instalar paquetes, porque Google Play no permite que una app se actualice sola. En esa versión, Ajustes → Acerca de dice que las actualizaciones llegan por Google Play.
 - **Android 16 (API 36)**: Google Play lo exige desde el 31/08/2026 a las apps nuevas y a las actualizaciones.

@@ -2,9 +2,16 @@
 Ejecuta JavaScript real en el dispositivo/emulador: navegación, comunicador, voz nativa, archivos, notificaciones y persistencia."""
 import json, sys, time, urllib.request, websocket
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 9222
-targets = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'))
-page = next(t for t in targets if t.get('type') == 'page')
-ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=240)
+# La página del WebView puede tardar en aparecer: se espera hasta 60 s.
+page = None
+for _ in range(60):
+    try: page = next((t for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json')) if t.get('type') == 'page'), None)
+    except Exception: page = None
+    if page: break
+    time.sleep(1)
+if not page: print('FALLO: el WebView de PICTOMARU no aparece en DevTools'); sys.exit(1)
+# Sin cabecera Origin: el WebView de Android 16 rechaza las conexiones de DevTools que la llevan.
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=240, suppress_origin=True)
 mid = 0
 def ev(expr):
     global mid; mid += 1
@@ -48,6 +55,9 @@ check('Voz natural con IA (Piper) genera audio en el WebView de Android con la v
 check('Ajustes: estado de la voz de Google (instalada y con castellano en el emulador)', "import('./js/core/speech.js').then(m=>m.speech.googleStatus()).then(g=>g.installed+'|'+g.castellano+'|'+g.name+'|'+JSON.stringify(g.all))", lambda v: isinstance(v, str) and v.startswith('true|'))
 check('Complemento de actualización: permiso para instalar', "Capacitor.Plugins.ApkInstaller.canInstall().then(r=>r.allowed)")
 check('Complemento de actualización: rechaza direcciones que no son de PICTOMARU', "Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:'https://example.com/x.apk'}).then(()=>'aceptada',e=>'rechazada')", lambda v: v == 'rechazada')
+check('Pantalla: el contenido no queda debajo de las barras de estado y de navegación (Android 15 y 16 dibujan de borde a borde)',
+      "({android:(navigator.userAgent.match(/Android [0-9.]+/)||[''])[0], pantalla:screen.height, visible:innerHeight, cabecera:Math.round(document.querySelector('header')?.getBoundingClientRect().top ?? -1)})",
+      lambda v: isinstance(v, dict) and v['pantalla'] - v['visible'] >= 40 and v['cabecera'] == 0)
 check('Widget: con la agenda real del perfil (se actualiza sin errores)', "import('./js/core/widget.js').then(m=>m.update()).then(r=>r&&typeof r.widgets==='number')")
 check('Widget: se dibuja con la agenda de hoy, lo que toca ahora y los botones',
       """(async()=>{const d=new Date(), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
