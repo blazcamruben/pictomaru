@@ -158,3 +158,13 @@ test('vínculo: los mensajes sin ver se repiten, sin duplicarse y sin mandar los
   const { key } = await deriveLink(newCode());
   for (const msgs of packs) assert.ok((await seal(key, { id: 'x'.repeat(36), type: 'msgs', at: ago(0), from: 'x'.repeat(40), device: 'x'.repeat(13), data: { msgs } })).length < 3850, 'cabe en un mensaje normal de ntfy');
 });
+
+test('vínculo: si ntfy.sh bloquea los envíos se explica; si no hay conexión, no se confunde', async () => {
+  const { ntfy, NTFY_BLOCKED } = await import('../../src/js/core/sync.js');
+  const f0 = globalThis.fetch, srv = { kind: 'ntfy', url: 'https://ntfy.sh' };
+  globalThis.fetch = async (u, o = {}) => { if (o.method) throw new TypeError('Failed to fetch'); return new Response(''); };
+  await assert.rejects(ntfy.post(srv, 'c'.repeat(64), 'dA', 'v1.a.b'), { message: NTFY_BLOCKED });
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(ntfy.post(srv, 'c'.repeat(64), 'dA', 'v1.a.b'), /Failed to fetch/);
+  globalThis.fetch = f0;
+});

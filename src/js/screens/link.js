@@ -90,7 +90,8 @@ export function render(root) {
       h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
       h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
-      h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, al volver las demás le reenvían los mensajes, el cuaderno, la agenda y las tareas recientes, en cuanto abran PICTOMARU. Las fotos y los materiales solo se guardan 3 horas.' }));
+      h('p', { class: 'muted', text: '⚠️ Desde el 16 de diciembre de 2026, ntfy.sh, el servicio que se usa por defecto, no admite envíos desde apps web como esta. Para que el vínculo funcione, configura antes un servidor propio de Supabase (gratuito) en ⚙️ Vínculo → Servidor del vínculo; los pasos están en la guía de uso.' }),
+      h('p', { class: 'muted', text: '🌐 ntfy.sh guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, al volver las demás le reenvían los mensajes, el cuaderno, la agenda y las tareas recientes, en cuanto abran PICTOMARU. Las fotos y los materiales solo se guardan 3 horas.' }));
   }
 
   // Avisos con la app cerrada (solo en la app de Android y con ntfy).
@@ -232,7 +233,7 @@ export function render(root) {
     const key = h('input', { class: 'text', value: m.key || '', placeholder: 'Clave pública (anon)', 'aria-label': 'Clave pública del servidor' }); key.value = m.key || '';
     const body = h('div', { class: 'stack' },
       h('p', { text: 'Ahora se usa: ' + serverLabel(server()) + '.' }),
-      h('p', { class: 'muted', text: 'Opcional. Por defecto el vínculo funciona con ntfy.sh, sin cuenta. Si el centro prefiere un servidor propio que guarde los mensajes más tiempo, puede usar un proyecto gratuito de Supabase (instrucciones en la guía de uso). Todas las tablets del vínculo deben usar el mismo servidor. Deja los campos vacíos para volver a ntfy.sh.' }),
+      h('p', { class: 'muted', text: 'ntfy.sh (sin cuenta) dejó de admitir envíos desde apps web el 16 de diciembre de 2026. Usa un proyecto gratuito de Supabase (instrucciones en la guía de uso), que además guarda los mensajes más tiempo. Lo que estaba pendiente de enviar saldrá al cambiar de servidor. Todas las tablets del vínculo deben usar el mismo servidor. Deja los campos vacíos para volver a ntfy.sh.' }),
       field('Dirección del proyecto de Supabase', url), field('Clave pública (anon public)', key, 'Nunca pongas la clave secreta (service_role).'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: 'Guardar servidor', onclick: async () => {
         if (!(await requireAdult())) return;
@@ -244,7 +245,7 @@ export function render(root) {
         if (store.data.link) { store.data.link.last = 0; store.data.link.seen = []; store.save(); }   // otro servidor: se empieza a leer desde el principio
         toast(u ? 'Servidor guardado.' : 'Se usará ntfy.sh.'); draw();
       } })));
-    return h('details', { class: 'card' }, h('summary', { text: '🖧 Servidor del vínculo (opcional)' }), body);
+    return h('details', { class: 'card' }, h('summary', { text: '🖧 Servidor del vínculo' }), body);
   }
   draw();
   return off;

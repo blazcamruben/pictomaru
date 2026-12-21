@@ -80,13 +80,23 @@ async function supaPull(srv, channel, after) {
 
 // ntfy: cada evento es un mensaje del tema «pm_<canal>» con el texto «PM1 <tablet> <cifrado>». Si no cabe, el cifrado
 // va como adjunto y el mensaje dice «PM1A <tablet>». Solo se usan parámetros en la dirección (sin cabeceras propias).
+export const NTFY_BLOCKED = 'ntfy.sh ya no admite envíos desde esta app: hace falta un servidor propio';
 const ntfyErr = r => new Error(r.status === 429 ? 'ntfy.sh: demasiados envíos hoy desde esta red; se reintentará más tarde' : r.status === 413 ? 'ntfy.sh: el envío es demasiado grande' : 'ntfy.sh: ' + r.status);
 async function ntfyPost(srv, channel, sender, payload) {
   const base = srv.url + '/' + topic(channel) + '?firebase=no';
   const line = 'PM1 ' + sender + ' ' + payload;
-  const r = line.length <= NTFY_INLINE
-    ? await fetch(base, { method: 'POST', body: line })
-    : await fetch(base + '&filename=pm.txt&message=' + encodeURIComponent('PM1A ' + sender), { method: 'PUT', body: payload });
+  let r;
+  try {
+    r = line.length <= NTFY_INLINE
+      ? await fetch(base, { method: 'POST', body: line })
+      : await fetch(base + '&filename=pm.txt&message=' + encodeURIComponent('PM1A ' + sender), { method: 'PUT', body: payload });
+  } catch (e) {
+    // Desde el 16/12/2026 ntfy.sh rechaza los envíos desde páginas web y la app solo ve un «fallo de red». Si leer sí
+    // funciona, no es la conexión: se dice qué pasa. Lo pendiente sigue en la cola y saldrá con el servidor nuevo.
+    const reads = await fetch(srv.url + '/' + topic(channel) + '/json?poll=1&since=1m').then(x => x.ok, () => false);
+    throw reads ? new Error(NTFY_BLOCKED) : e;
+  }
+  if (r.status === 403) throw new Error(NTFY_BLOCKED);
   if (!r.ok) throw ntfyErr(r);
 }
 async function ntfyPull(srv, channel, since) {
