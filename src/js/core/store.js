@@ -12,6 +12,10 @@ const META = 'meta', META_X = 'meta-x', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
 let saveTimer = null, pending = false;
+// Los cambios de un perfil que no está abierto (leer, modificar y guardar) y el cambio de perfil van de uno en uno: así dos
+// cambios a la vez, por ejemplo la sincronización y el panel de clase, no se pisan.
+let profileQueue = Promise.resolve();
+const inTurn = fn => { const r = profileQueue.then(fn); profileQueue = r.catch(() => {}); return r; };
 
 export const store = {
   meta: null, data: null, ready: false, error: null,
@@ -93,10 +97,13 @@ export const store = {
 
   async switchProfile(id) {
     if (!this.meta.profiles.some(p => p.id === id)) throw new Error('Perfil inexistente');
-    await this.flush();
-    this.meta.active = id; await this.saveMeta();
-    mediaCache.clear();
-    await this._loadActive();
+    await inTurn(async () => {
+      await this.flush();
+      const data = normProfileData((await db.get('p:' + id)) || {});
+      await this.flush();                                  // lo que se haya cambiado mientras se leía el otro perfil
+      this.meta.active = id; this.data = data; mediaCache.clear();   // a la vez: nunca hay datos de uno con el nombre de otro
+      await this.saveMeta();
+    });
     this.emit();
   },
   async createProfile({ name, avatar, ageGroup, copyFrom }) {
@@ -242,8 +249,11 @@ export const store = {
   },
   async updateProfileData(id, fn) {
     if (id === this.meta.active) { fn(this.data); this.save(); await this.flush(); return; }
-    const d = normProfileData((await db.get('p:' + id)) || {});
-    fn(d); await db.set('p:' + id, d);
+    await inTurn(async () => {
+      if (id === this.meta.active) { fn(this.data); this.save(); await this.flush(); return; }   // se abrió mientras esperaba
+      const d = normProfileData((await db.get('p:' + id)) || {});
+      fn(d); await db.set('p:' + id, d);
+    });
   },
   log(type, detail = '', ok) {
     this.data.activity.unshift({ at: new Date().toISOString(), type, detail: String(detail).slice(0, 200), ok });

@@ -2,6 +2,7 @@
 
 ## 1.40.0 (22/12/2026)
 - **🖧 Servidor propio mucho más fácil**: se configura en una sola tablet y el QR y el código del vínculo se lo pasan a las demás. Al guardarlo se comprueba que funciona y, si no, se dice qué falta (la tabla, la clave, el proyecto en pausa…).
+- **👥 Varios alumnos en una tablet**: dos cambios a la vez en un alumno que no está abierto (por ejemplo, al sincronizar y al apuntar algo en el panel de clase) ya no se pisan.
 - Admite las claves nuevas de Supabase (`sb_publishable_…`).
 - Al cambiar de servidor o volver a escanear el QR del mismo vínculo no se pierden mensajes ni lo pendiente de enviar, y se actualizan todos los alumnos de la tablet, no solo el que está abierto.
 

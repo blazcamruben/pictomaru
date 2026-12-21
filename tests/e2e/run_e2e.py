@@ -918,6 +918,9 @@ async def main():
             half2 = await ev(P, HALF + "vault.disable(store).catch(()=>{});await new Promise(r=>setTimeout(r,1500));return Object.values(await enc())")
             await unlock(P)
             r2 = await ev(P, "return {nada:!Object.values(await enc()).some(Boolean),vault:!!store.meta.vault,fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            # Muchos cambios a la vez en un perfil que no está abierto, y abrirlo en medio: no se pierde ninguno
+            r5 = await ev(P, "const m=await store.createProfile({name:'Otro',avatar:'🙂',ageGroup:'infantil'}),first=store.meta.active;const many=c=>Array.from({length:20},(_,i)=>store.updateProfileData(m.id,d=>{d.favorites.push({id:c+i,text:c+i})}));"
+                "await Promise.all(many('t'));const ps=many('u');await store.switchProfile(m.id);await Promise.all(ps);await store.flush();const n=(await db.get('p:'+m.id)).favorites.filter(f=>/^[tu]\\d+$/.test(f.text)).length;await store.switchProfile(first);await store.deleteProfile(m.id);return n")
             # Sin espacio al cifrar: se deja como estaba
             r3 = await ev(P, "const o=db.convert;let n=0;db.convert=(k,f)=>{if(++n===2)return Promise.reject(new Error('sin espacio'));return o(k,f)};let e='';try{await vault.enable(store,'clave-tablet-1')}catch(x){e=x.message}db.convert=o;return {e,vault:!!store.meta.vault,cifrado:Object.values(await enc()).some(Boolean)}")
             # Restaurar una copia: si falla no se pierde nada; si va bien no quedan vídeos huérfanos
@@ -931,9 +934,9 @@ async def main():
             await P.locator('dialog input[name=wipe]').check(); await P.get_by_role('button', name='Borrar todo').click(); await P.wait_for_timeout(1500)
             left = await ev(P, "let t='';for(const k of await db.keys())t+=JSON.stringify(await db.getRaw(k));return t.includes('Sigue aquí')")
             errs = P.errors; await c.close(); CURRENT['page'] = page
-            ok = (True in half and False in half and r1 == {'todo': True, 'estado': '', 'fav': True} and True in half2 and False in half2 and r2 == {'nada': True, 'vault': False, 'fav': True}
+            ok = (r5 == 40 and True in half and False in half and r1 == {'todo': True, 'estado': '', 'fav': True} and True in half2 and False in half2 and r2 == {'nada': True, 'vault': False, 'fav': True}
                   and r3 == {'e': 'sin espacio', 'vault': False, 'cifrado': False} and r4 == {'e': 'sin espacio', 'igual': True, 'huerfanos': 0, 'fav': True} and fav and not left and not errs)
-            return ok, f'cifrado a medias → {r1}; descifrado a medias → {r2}; sin espacio al cifrar → {r3}; restaurar → {r4}; tras restablecer del todo queda algo={left}; errores={errs[:2]}'
+            return ok, f'cambios a la vez={r5}/40; cifrado a medias → {r1}; descifrado a medias → {r2}; sin espacio al cifrar → {r3}; restaurar → {r4}; tras restablecer del todo queda algo={left}; errores={errs[:2]}'
         await step('Datos a salvo: cifrar, descifrar o restaurar a medias no pierde nada; restablecer del todo no deja copias', t_robust())
 
         async def t_welcome():
