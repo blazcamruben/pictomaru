@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.39.0 (21/12/2026)
+- **🔐 Proteger los datos con contraseña, sin riesgo**: si la app se cerraba mientras cifraba los datos, no se podían volver a abrir ni con la contraseña correcta. Ahora se puede cerrar en cualquier momento: al abrir se pide la contraseña y termina sola. Si falta espacio, se queda todo como estaba. Además, los nombres de los perfiles y las aulas también se guardan cifrados.
+- **🔗 Casa y cole, tras un fin de semana sin conexión**: cuando una tablet vuelve después de muchas horas, las demás le reenvían también los mensajes (hasta 2 semanas) y los cambios y borrados de la agenda, que antes se perdían. Los mensajes que alguien aún no ha visto se repiten solos.
+- **📷 Fotos y materiales**: si falla la descarga un momento, se reintenta; antes se perdían.
+- **💾 Restaurar una copia** es ahora todo o nada: si falla, los datos de antes siguen ahí. Ya no quedan vídeos antiguos ocupando espacio.
+- **🧹 Restablecer**: se puede elegir eliminar también las copias internas, y hay un botón para quitarlas en Ajustes → Copias y descargas.
+- **Firma**: en Android 9 a 12 la app deja de aceptar actualizaciones firmadas con la antigua clave de pruebas, que es pública (en Android 13 y posteriores ya era así). La prueba en el emulador comprueba que se rechazan.
+- **Publicación**: una versión nueva solo se publica si pasan también las pruebas de la app en Chrome, y las dependencias quedan fijadas en `package-lock.json`.
+
 ## 1.38.1 (07/12/2026)
 - **Arreglo para Android 15 y 16**: la app se dibujaba por debajo de la barra de estado (hora, batería) y de la barra de navegación, de modo que la cabecera y los botones de abajo quedaban tapados. Ahora queda siempre entre las dos barras. Lo encontró la nueva prueba en el emulador con Android 16.
 - **Pruebas en Android 16**: la CI prueba ahora la APK en dos emuladores, Android 12 y Android 16: interfaz, voz, voz natural descargada, avisos del vínculo con la app cerrada, widget, actualizador y actualización conservando los datos.

@@ -95,11 +95,12 @@ function normLink(l) {
   return { code: l.code, joinedAt: iso(l.joinedAt), last: Math.max(0, Math.round(Number(l.last) || 0)), syncedAt: typeof l.syncedAt === 'string' ? l.syncedAt.slice(0, 40) : '', error: str(l.error, 120),
     unread: Math.round(num(l.unread, 0, 999, 0)),
     members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at),
-      pub: m.pub && typeof m.pub.x === 'string' && typeof m.pub.y === 'string' ? { x: str(m.pub.x, 60), y: str(m.pub.y, 60) } : null, ro: bool(m.ro), until: DAYKEY.test(m.until) ? m.until : '', by: str(m.by, 40) })),
+      pub: m.pub && typeof m.pub.x === 'string' && typeof m.pub.y === 'string' ? { x: str(m.pub.x, 60), y: str(m.pub.y, 60) } : null, ro: bool(m.ro), until: DAYKEY.test(m.until) ? m.until : '', by: str(m.by, 40), since: isoOr(m.since) || iso(m.at) })),
     me: { role: str(l.me?.role, 20), ro: bool(l.me?.ro), until: DAYKEY.test(l.me?.until) ? l.me.until : '', by: str(l.me?.by, 40), pubSent: bool(l.me?.pubSent) },
     revoked: ['out', 'qr', 'expired'].includes(l.revoked) ? l.revoked : '',
     msgs: arr(l.msgs, 300).filter(m => m && typeof m === 'object' && typeof m.text === 'string').map(m => ({ id: str(m.id, 60), at: iso(m.at), from: str(m.from, 40), role: str(m.role, 20), text: str(m.text, 1000), mine: bool(m.mine) })),
-    seen: arr(l.seen, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
+    seen: arr(l.seen, 600).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
+    msgsAt: isoOr(l.msgsAt),
     stateAt: typeof l.stateAt === 'string' ? l.stateAt.slice(0, 40) : '',
     reads: Object.fromEntries(Object.entries(l.reads && typeof l.reads === 'object' ? l.reads : {}).filter(([k, v]) => /^[A-Za-z0-9]{1,40}$/.test(k) && typeof v === 'string').slice(0, 20).map(([k, v]) => [k, iso(v)])),
     readSent: isoOr(l.readSent),
@@ -125,7 +126,7 @@ export function normAgendaItem(a) {
   const days = arr(a?.days, 7).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
   return { id: id(a?.id, gen), title: str(a?.title, 80) || 'Actividad', emoji: emoji(a?.emoji) || '📌', kw: str(a?.kw, 60), img: ref(a?.img),
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(a?.time) ? a.time : '', days: [...new Set(days)].sort(),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared) };
+    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared), updatedAt: isoOr(a?.updatedAt) };
 }
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
 export const PLACES = ['casa', 'cole', 'terapia'];

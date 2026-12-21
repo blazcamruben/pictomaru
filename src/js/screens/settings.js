@@ -284,12 +284,13 @@ export function render(root, [initialTab]) {
         h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 200 MB) y cada imagen, audio y vídeo antes de guardar nada.' }),
         h('div', { class: 'row' }, h('label', { class: 'btn', for: 'imp-file', text: '📂 Elegir archivo de copia' }), file, h('a', { class: 'btn', href: '#/transfer', text: '📦 Pasar materiales o alumnos a otra tablet' }))),
       h('div', { class: 'card stack' }, h('h2', { text: '🔐 Proteger los datos de este dispositivo' }),
-        h('p', { text: store.meta.vault ? 'Activado: todos los perfiles, fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
+        h('p', { text: store.meta.vault ? 'Activado: todos los perfiles (también los nombres y las aulas), fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
         h('p', { class: 'muted', text: 'Importante: si se olvida la contraseña, los datos no se pueden recuperar. Exporta antes una copia de seguridad. Pensado para que lo gestione un adulto.' }),
         store.meta.vault
           ? h('button', { type: 'button', class: 'btn', text: '🔓 Quitar la protección', onclick: async () => {
               if (!(await confirmDialog('Quitar la protección', 'Los datos volverán a guardarse sin cifrar en este dispositivo.', 'Quitar', true))) return;
-              await store.flush(); await vault.disable(store); toast('Protección desactivada.'); draw(); } })
+              try { await store.flush(); await vault.disable(store); toast('Protección desactivada.'); } catch (er) { toast('No se pudo quitar del todo: ' + er.message, 'error'); }
+              draw(); } })
           : h('button', { type: 'button', class: 'btn primary', text: '🔐 Activar protección con contraseña', onclick: async () => {
               const a = h('input', { type: 'password', autocomplete: 'new-password', name: 'va' }), b = h('input', { type: 'password', autocomplete: 'new-password', name: 'vb' });
               const ok = await modal('Contraseña del dispositivo', h('div', { class: 'stack' }, h('p', { text: 'Mínimo 8 caracteres. Apúntala en un lugar seguro: sin ella no se pueden abrir los datos.' }),
@@ -302,13 +303,20 @@ export function render(root, [initialTab]) {
               draw(); } })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Copias internas automáticas' }),
         h('p', { class: 'muted', text: 'Se guardan en este dispositivo una vez al día y antes de eliminar perfiles, importar o restablecer. Se conservan las 4 últimas. No protegen si se desinstala la app o se pierde el dispositivo.' }),
-        h('button', { type: 'button', class: 'btn', text: '📸 Crear copia interna ahora', onclick: async () => { await store.snapshot('manual'); toast('Copia interna creada.'); draw(); } }), snaps),
+        h('button', { type: 'button', class: 'btn', text: '📸 Crear copia interna ahora', onclick: async () => { await store.snapshot('manual'); toast('Copia interna creada.'); draw(); } }), snaps,
+        h('button', { type: 'button', class: 'btn small danger', text: '🗑️ Quitar las copias internas', onclick: async () => {
+          if (!(await confirmDialog('Quitar las copias internas', 'Se eliminan las copias internas de este dispositivo, que también pueden tener datos de perfiles ya eliminados. Los datos actuales no cambian.', 'Quitar', true))) return;
+          const n = await store.deleteSnapshots(); toast(n + (n === 1 ? ' copia eliminada.' : ' copias eliminadas.')); draw(); } })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Almacenamiento' }), usage,
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🧹 Liberar fotos y audios sin usar', onclick: async () => { const n = await store.cleanupMedia(); toast(n + ' archivos eliminados.'); } }),
           h('button', { type: 'button', class: 'btn danger', text: '⚠️ Restablecer la aplicación', onclick: async () => {
-            if (!(await confirmDialog('Restablecer PICTOMARU', 'Se borrarán todos los perfiles y datos (se guarda antes una copia interna).', 'Continuar', true))) return;
-            if (!(await confirmDialog('¿Seguro?', 'Esta acción elimina toda la información de la app en este dispositivo.', 'Borrar todo', true))) return;
-            auth.lock(); await store.resetAll(); toast('Aplicación restablecida.'); } }))));
+            if (!(await confirmDialog('Restablecer PICTOMARU', 'Se borrarán todos los perfiles y datos de este dispositivo.', 'Continuar', true))) return;
+            const wipe = h('input', { type: 'checkbox', name: 'wipe' });
+            const ok = await modal('¿Seguro?', h('div', { class: 'stack' }, h('p', { text: 'Antes de borrar se guarda una copia interna, por si ha sido un error. Las copias internas siguen en este dispositivo.' }),
+              h('label', { class: 'check' }, wipe, h('span', { text: 'Eliminar también las copias internas (no se podrá recuperar nada)' }))),
+              [{ label: 'Cancelar', value: null }, { label: 'Borrar todo', submit: true, kind: 'danger', collect: () => (wipe.checked ? 'wipe' : 'ok') }]);
+            if (!ok) return;
+            auth.lock(); await store.resetAll({ wipe: ok === 'wipe' }); import('../core/linknotify.js').then(m => m.configure()).catch(() => {}); toast('Aplicación restablecida.'); } }))));
   }
   function secciones() {
     const names = { communicate: '💬 Comunicar', help: '🆘 Pedir ayuda', agenda: '📅 Agenda', routines: '🪜 Rutinas', emotions: '😊 Emociones', games: '🧩 Juegos',

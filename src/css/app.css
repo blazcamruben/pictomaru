@@ -56,6 +56,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px clamp(12px, 3vw, 28px) 4
 .page-head p { margin: 0; }
 .page-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .page-title:focus { outline: none; }
+.page-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .card { background: var(--surface); border-radius: var(--radius); padding: clamp(14px, 2.5vw, 22px); box-shadow: var(--shadow); border: 1px solid var(--line); margin-bottom: 16px; }
 .card > h2:first-child { margin-top: 0; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }

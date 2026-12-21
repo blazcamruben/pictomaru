@@ -239,7 +239,7 @@ En la otra tablet: en la primera pantalla «¿Quién va a usar PICTOMARU?» → 
 **Privacidad**: todo se cifra en la tablet (AES-GCM de 256 bits, con una clave que sale del código) antes de enviarse. El servidor solo guarda datos ilegibles y no puede saber de quién son. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno. Al tratarse de datos de menores, conviene que el centro lo conozca y lo apruebe.
 
 **Servidor**: no hace falta crear ninguna cuenta. Por defecto se usa **ntfy.sh**, un servicio público y de código abierto que pasa los mensajes cifrados entre las tablets:
-- Guarda los mensajes **12 horas** y los adjuntos (materiales grandes) **3 horas**. Si una tablet pasa más tiempo sin internet, al volver recupera el cuaderno de las últimas 3 semanas y las actividades de la agenda, porque las demás tablets reenvían su estado al menos una vez al día y cada vez que una tablet se une. Los mensajes del chat y los materiales que caduquen sin recogerse sí se pierden.
+- Guarda los mensajes **12 horas** y los adjuntos (materiales grandes) **3 horas**. Si una tablet pasa más tiempo sin internet, al volver pide a las demás lo que le falta: los mensajes de las 2 últimas semanas, el cuaderno de las 3 últimas y la agenda, con lo cambiado y lo quitado. Le llega cuando otra tablet del vínculo abre PICTOMARU, así que puede tardar un poco. Las fotos y los materiales que caduquen sin recogerse sí se pierden: hay que volver a mandarlos.
 - Es gratuito y no da garantías: si muchas tablets de la misma red envían mucho, puede frenar los envíos un rato (se reintentan solos).
 
 **Servidor propio (opcional)**: si el centro quiere que los mensajes se guarden más tiempo, puede usar un proyecto de Supabase (tiene plan gratuito):

@@ -1,6 +1,6 @@
 # Política de privacidad de PICTOMARU
 
-Última actualización: 5 de diciembre de 2026
+Última actualización: 21 de diciembre de 2026
 
 PICTOMARU es una aplicación gratuita y de software libre (GPL-3.0) de comunicación aumentativa y alternativa con pictogramas. No tiene cuentas, publicidad, analítica ni rastreadores, y no vende ni cede datos a nadie.
 
@@ -44,11 +44,11 @@ La app la usan menores bajo la supervisión de su familia o de profesionales. La
 
 ## 6. Seguridad
 
-Los PIN se guardan como hash (PBKDF2). Los datos del dispositivo se pueden cifrar con una contraseña (Ajustes → Copias y descargas → Proteger los datos). Android no hace copias automáticas de PICTOMARU en la nube (`allowBackup=false`).
+Los PIN se guardan como hash (PBKDF2). Los datos del dispositivo, incluidos los nombres, se pueden cifrar con una contraseña (Ajustes → Copias y descargas → Proteger los datos). Si además se activan los avisos con la app cerrada, Android guarda aparte, en el almacenamiento privado de la app, el nombre del perfil y la clave del vínculo, porque los necesita para avisar sin pedir la contraseña. Android no hace copias automáticas de PICTOMARU en la nube (`allowBackup=false`).
 
 ## 7. Conservar y borrar
 
-Los datos se guardan hasta que se borran. Se puede eliminar cada perfil (en Perfiles) o todos los datos (en Ajustes → Copias y descargas → Restablecer). Desinstalar la app elimina todos sus datos del dispositivo. Lo enviado por el vínculo desaparece del servidor ntfy.sh en 12 horas como máximo. Las descargas para usar sin internet se pueden quitar desde Ajustes.
+Los datos se guardan hasta que se borran. Se puede eliminar cada perfil (en Perfiles) o todos los datos (en Ajustes → Copias y descargas → Restablecer). Por seguridad, la app guarda en el propio dispositivo hasta 4 copias internas, que pueden incluir perfiles eliminados hace poco; se van sustituyendo por otras más nuevas y se pueden quitar en Ajustes → Copias y descargas, o al restablecer, marcando esa opción. Desinstalar la app elimina todos sus datos del dispositivo. Lo enviado por el vínculo desaparece del servidor ntfy.sh en 12 horas como máximo. Las descargas para usar sin internet se pueden quitar desde Ajustes.
 
 ## 8. Cambios y contacto
 

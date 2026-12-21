@@ -15,8 +15,12 @@ const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin 0/O ni 1/I para dictarl
 export const MAX_PAYLOAD = 2.5e6;
 export const NTFY_URL = 'https://ntfy.sh';
 export const NTFY_MAX = 1.4e6;           // cifrado y en base64 queda por debajo de ~2 MB por adjunto
-const NTFY_INLINE = 3900;
-const NTFY_OVERLAP = 120;                 // segundos                // los mensajes de ntfy admiten 4096 bytes; lo que pase va como adjunto
+const NTFY_INLINE = 3900;                 // los mensajes de ntfy admiten 4096 bytes; lo que pase va como adjunto
+const NTFY_OVERLAP = 120;                 // segundos
+const ATTACH_MS = 3 * 3600e3;             // ntfy borra los adjuntos a las 3 h
+const AWAY = 11 * 3600e3;                 // más tiempo sin sincronizar: ntfy puede haber borrado cosas y se pide la puesta al día
+const MSGS_EVERY = 6 * 3600e3;            // cada cuánto se repiten los mensajes propios que otra tablet aún no ha visto
+const MSGS_DAYS = 14, MSGS_MAX = 60;
 const STATE_EVERY = 20 * 3600e3;          // cada tablet reenvía su estado (cuaderno y agenda) como mucho una vez cada 20 h
 
 const toB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -95,14 +99,18 @@ async function ntfyPull(srv, channel, since) {
     if (!m || m.event !== 'message' || typeof m.message !== 'string') continue;
     const [tag, sender, payload] = m.message.split(' ');
     if (tag === 'PM1' && payload) out.push({ id: m.id, time: m.time, sender, payload });
-    else if (tag === 'PM1A' && m.attachment?.url) out.push({ id: m.id, time: m.time, sender, url: m.attachment.url });
+    else if (tag === 'PM1A' && m.attachment?.url) out.push({ id: m.id, time: m.time, sender, url: m.attachment.url, expires: Number(m.attachment.expires) || 0 });
   }
   return out;
 }
 export const ntfy = { post: (...a) => ntfyPost(...a), pull: (...a) => ntfyPull(...a), attachment: (...a) => ntfyAttachment(...a), topic };
 async function ntfyAttachment(url) {
+  // '' = no existe o ha caducado (definitivo). Si falla la conexión o el servidor, da error: se reintentará.
   if (!/^https:\/\/ntfy\.sh\/file\/[A-Za-z0-9._-]+$/.test(url)) return '';
-  const r = await fetch(url); return r.ok ? r.text() : '';
+  const r = await fetch(url);
+  if (r.ok) return r.text();
+  if (r.status === 404 || r.status === 410) return '';
+  throw ntfyErr(r);
 }
 
 export function deviceId() {
@@ -114,7 +122,7 @@ export function deviceId() {
 let myKeys = null;
 const EC = { name: 'ECDH', namedCurve: 'P-256' };
 export async function deviceKeys() {
-  if (myKeys) return myKeys;
+  if (myKeys && store.meta.deviceKey) return myKeys;   // tras restablecer la app se crea una clave nueva
   let k = store.meta.deviceKey;
   if (!k?.priv?.d || !k?.pub?.x) {
     const pair = await crypto.subtle.generateKey(EC, true, ['deriveKey']);
@@ -171,7 +179,8 @@ export function applyEvent(d, ev) {
     case 'hello': {
       const i = d.link.members.findIndex(m => m.device === ev.device);
       const m = { device: ev.device, name: String(x.name || 'Tablet').slice(0, 40), role: String(x.role || '').slice(0, 20), at: ev.at,
-        pub: okPub(x.pub) ? { x: x.pub.x, y: x.pub.y } : (i >= 0 ? d.link.members[i].pub || null : null), ro: !!x.ro, until: /^\d{4}-\d{2}-\d{2}$/.test(x.until) ? x.until : '', by: String(x.by || '').slice(0, 40) };
+        pub: okPub(x.pub) ? { x: x.pub.x, y: x.pub.y } : (i >= 0 ? d.link.members[i].pub || null : null), ro: !!x.ro, until: /^\d{4}-\d{2}-\d{2}$/.test(x.until) ? x.until : '', by: String(x.by || '').slice(0, 40),
+        since: (i >= 0 && (d.link.members[i].since || d.link.members[i].at)) || ev.at };   // desde cuándo está: no se le reenvían mensajes anteriores
       if (i >= 0) d.link.members[i] = m; else d.link.members.push(m);
       return i >= 0 ? '' : '🔗 Se ha unido ' + m.name;
     }
@@ -184,17 +193,25 @@ export function applyEvent(d, ev) {
         if (!e || typeof e !== 'object') continue;
         for (const f of ['note', 'home']) if (e[f + 'At'] && diaryPut(d, date, f, e[f], e.by, String(e[f + 'At']))) n++;
       }
+      n += applyRemoved(d, x.removed);   // lo que las demás borraron mientras esta tablet no estaba
       for (const it of Array.isArray(x.agenda) ? x.agenda.slice(0, 150) : []) {
-        if (!it || typeof it !== 'object' || d.agenda.some(a => a.id === it.id) || (d.link.removed || []).includes(it.id) || d.agenda.length >= 150) continue;
-        d.agenda.push(normAgendaItem(it)); n++;
+        if (!it || typeof it !== 'object' || (d.link.removed || []).includes(it.id)) continue;
+        const item = normAgendaItem(it), i = d.agenda.findIndex(a => a.id === item.id);
+        if (i < 0) { if (d.agenda.length < 150) { d.agenda.push(item); n++; } }
+        else if (item.updatedAt > (d.agenda[i].updatedAt || '')) { d.agenda[i] = keepPhoto(item, d.agenda[i]); n++; }   // gana el cambio más reciente
       }
       n += applyWorkState(d, x.work, ev.at);
       return n ? '🔄 Recuperadas ' + n + ' novedades' : '';
     }
     case 'agenda': {
       if (!x.item || typeof x.item !== 'object') return '';
+      if ((d.link.removed || []).includes(x.item.id)) return '';   // ya se quitó: no vuelve
       const item = normAgendaItem(x.item), i = d.agenda.findIndex(a => a.id === item.id);
-      if (i >= 0) d.agenda[i] = item; else if (d.agenda.length < 150) d.agenda.push(item);
+      if (!item.updatedAt && !Number.isNaN(Date.parse(ev.at))) item.updatedAt = new Date(ev.at).toISOString();   // enviada por una versión anterior
+      if (i >= 0) {
+        if (item.updatedAt && item.updatedAt <= (d.agenda[i].updatedAt || '')) return '';   // aquí hay un cambio igual o más reciente
+        d.agenda[i] = keepPhoto(item, d.agenda[i]);
+      } else if (d.agenda.length < 150) d.agenda.push(item);
       return '📅 Agenda actualizada: ' + String(x.item.title || '').slice(0, 40);
     }
     case 'agenda-del': {
@@ -209,6 +226,18 @@ export function applyEvent(d, ev) {
       d.link.unread = (d.link.unread || 0) + 1;
       return '💬 ' + (ev.from || 'Mensaje') + ': ' + String(x.text || '').slice(0, 60);
     }
+    case 'msgs': {   // mensajes que otra tablet repite por si no llegaron (ntfy los borra a las 12 h)
+      const from = Date.now() - (MSGS_DAYS + 1) * 864e5; let n = 0;
+      for (const m of Array.isArray(x.msgs) ? x.msgs.slice(0, MSGS_MAX) : []) {
+        if (!m || typeof m.id !== 'string' || !m.id || typeof m.text !== 'string' || !m.text || !(Date.parse(m.at) > from) || d.link.msgs.some(o => o.id === m.id)) continue;
+        d.link.msgs.push({ id: m.id.slice(0, 60), at: new Date(m.at).toISOString(), from: String(m.from || 'Tablet').slice(0, 40), role: String(m.role || '').slice(0, 20), text: m.text.slice(0, 1000), mine: false }); n++;
+      }
+      if (!n) return '';
+      d.link.msgs.sort((a, b) => a.at.localeCompare(b.at));
+      if (d.link.msgs.length > 300) d.link.msgs.splice(0, d.link.msgs.length - 300);
+      d.link.unread = (d.link.unread || 0) + n;
+      return n === 1 ? '💬 Ha llegado un mensaje que faltaba' : '💬 Han llegado ' + n + ' mensajes que faltaban';
+    }
     case 'materials': {
       if (d.link.pending.length >= 20) return '';
       d.link.pending.push({ id: ev.id, at: ev.at, from: ev.from, materials: x.materials });
@@ -216,6 +245,18 @@ export function applyEvent(d, ev) {
     }
     default: { const t = mergeWork(d, ev); return t ?? ''; }
   }
+}
+
+// Las fotos propias no viajan con la agenda: si llega sin imagen, se conserva la que ya tenía la actividad en esta tablet.
+const keepPhoto = (item, cur) => item.img || !cur.img ? item : { ...item, img: cur.img };
+function applyRemoved(d, ids) {
+  let n = 0;
+  for (const id of Array.isArray(ids) ? ids.slice(0, 300) : []) {
+    if (typeof id !== 'string' || !id || (d.link.removed || []).includes(id)) continue;
+    markRemoved(d, id);
+    for (const k of ['agenda', 'goals', 'tasks', 'photos', 'observations']) if (Array.isArray(d[k])) { const len = d[k].length; d[k] = d[k].filter(o => o.id !== id); n += len - d[k].length; }
+  }
+  return n;
 }
 
 // Cuaderno: gana la versión más reciente de cada campo. Devuelve true si cambia algo.
@@ -234,7 +275,7 @@ function diaryPut(d, date, field, text, by, at) {
 export function stateOf(d, now = Date.now()) {
   const from = new Date(now - 21 * 864e5).toISOString().slice(0, 10), diary = {};
   for (const [k, e] of Object.entries(d.diary || {})) if (k >= from && e && (e.noteAt || e.homeAt)) diary[k] = { note: e.note || '', noteAt: e.noteAt || '', home: e.home || '', homeAt: e.homeAt || '', by: e.by || '' };
-  return { diary, work: workStateOf(d, now), agenda: (d.agenda || []).map(a => ({ ...a, img: String(a.img || '').startsWith('arasaac:') ? a.img : '' })) };
+  return { diary, work: workStateOf(d, now), removed: (d.link?.removed || []).slice(-300), agenda: (d.agenda || []).map(a => ({ ...a, img: String(a.img || '').startsWith('arasaac:') ? a.img : '' })) };
 }
 
 let busy = false, timer = null, notifyAt = 0, notifyCode = '';
@@ -249,6 +290,32 @@ function notifyRefresh() {
 const listeners = new Set();
 export const onSync = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 function flushSoon() { clearTimeout(timer); timer = setTimeout(() => syncAll().catch(() => {}), 400); }
+
+// Mensajes que conviene repetir. Sin «since»: los propios de las 2 últimas semanas que alguna tablet no ha visto. Con
+// «since» (una tablet vuelve tras un tiempo sin conexión): todos los recientes desde que esa tablet está en el vínculo.
+export function msgsToRepeat(link, { since = null, now = Date.now() } = {}) {
+  const from = new Date(now - MSGS_DAYS * 864e5).toISOString();
+  const pend = m => link.members.some(t => m.at >= (t.since || t.at || '') && !((link.reads || {})[t.device] >= m.at));
+  return link.msgs.filter(m => m.at >= from && (since !== null ? m.at >= since : m.mine && pend(m))).slice(-MSGS_MAX).map(({ id, at, from, role, text }) => ({ id, at, from, role, text }));
+}
+// Se mandan en trozos que caben en un mensaje normal de ntfy (12 h) y no como adjunto (3 h).
+export function packMsgs(list, max = 2300) {
+  const out = []; let cur = [], size = 0;
+  for (const m of list) {
+    const n = enc.encode(JSON.stringify(m)).length + 1;
+    if (cur.length && size + n > max) { out.push(cur); cur = []; size = 0; }
+    cur.push(m); size += n;
+  }
+  if (cur.length) out.push(cur);
+  return out.slice(-12);   // como mucho 12 envíos por vez (los más recientes)
+}
+async function repeatMsgs(profileId, opts = {}) {
+  const { link } = await store.loadProfileData(profileId), list = msgsToRepeat(link, opts), now = Date.now();
+  if (!list.length) return;
+  if (opts.since == null && now - Math.max(Date.parse(link.msgsAt || 0), Date.parse(list[0].at)) < MSGS_EVERY) return;
+  await store.updateProfileData(profileId, d => { d.link.msgsAt = new Date(now).toISOString(); });
+  for (const msgs of packMsgs(list)) await emit(profileId, 'msgs', { msgs }, true);
+}
 
 // Envía lo pendiente y recibe lo nuevo de todos los perfiles vinculados de esta tablet.
 export async function syncAll() {
@@ -269,6 +336,7 @@ export async function syncAll() {
         const ntfy = srv.kind === 'ntfy';
         // 0) con ntfy (guarda solo 12 h), reenviar de vez en cuando el estado reciente para quien estuvo desconectado
         if (ntfy && pd.link.members.length && Date.now() - Date.parse(pd.link.stateAt || 0) > STATE_EVERY) await sendState(p.id);
+        if (ntfy && !pd.link.me?.ro) await repeatMsgs(p.id);
         // 1) enviar la cola
         const flush = async () => {
           for (const ev of [...(await store.loadProfileData(p.id)).link.outbox]) {
@@ -278,7 +346,8 @@ export async function syncAll() {
         };
         await flush();
         // 2) recibir
-        const events = [], hellos = [];
+        const events = [], hellos = [], away = ntfy && pd.link.syncedAt && Date.now() - Date.parse(pd.link.syncedAt) > AWAY;
+        let held = 0;   // adjuntos que no se han podido descargar todavía
         let after = pd.link.last || 0, seen = new Set(pd.link.seen || []), rows;
         const take = async (r, payload) => { if (r.sender === me || !payload) return; try {
           const ev = await open(key, payload);
@@ -288,8 +357,18 @@ export async function syncAll() {
         } catch { /* no se puede descifrar: se ignora */ } };
         if (ntfy) {
           rows = await ntfyPull(srv, channel, after);
-          for (const r of rows) { after = Math.max(after, Number(r.time) || 0); if (seen.has(r.id)) continue; seen.add(r.id); await take(r, r.payload ?? (r.sender !== me ? await ntfyAttachment(r.url).catch(() => '') : '')); }
-          await apply(p, events, after, [...seen].slice(-300), notes);
+          let hold = Infinity;
+          for (const r of rows) {
+            const time = Number(r.time) || 0; after = Math.max(after, time);
+            if (seen.has(r.id)) continue;
+            let payload = r.payload ?? '';
+            if (r.url && r.sender !== me) {
+              try { payload = await ntfyAttachment(r.url); }
+              catch { if (Date.now() < (r.expires ? r.expires * 1000 : time * 1000 + ATTACH_MS)) { held++; hold = Math.min(hold, time); continue; } }   // no se da por visto: se reintenta hasta que caduque
+            }
+            seen.add(r.id); await take(r, payload);
+          }
+          await apply(p, events, Math.min(after, hold), [...seen].slice(-600), notes);
         } else do {
           rows = await supaPull(srv, channel, after); events.length = 0;
           for (const r of rows) { after = Math.max(after, Number(r.id) || 0); await take(r, r.payload); }
@@ -300,7 +379,16 @@ export async function syncAll() {
         const gone = (await store.loadProfileData(p.id)).link.members.filter(m => m.until && m.until < today() && m.by === me);
         if (gone.length) { await rotateInner(p.id, gone.map(m => m.device)); notes.push({ profile: p.name, text: '⏳ Ha caducado el acceso de ' + gone.map(m => m.name).join(', ') + '. El vínculo tiene un código nuevo.' }); continue; }
         // 3) alguien nuevo (o que vuelve) se ha presentado: con ntfy, mandarle el estado para que se ponga al día
-        if (hellos.length) { await sendState(p.id); await flush(); }
+        if (hellos.length) {
+          await sendState(p.id);
+          // Las que vuelven tras muchas horas reciben también los mensajes recientes (solo desde que están en el vínculo).
+          const { link } = await store.loadProfileData(p.id), back = link.members.filter(m => hellos.some(e => e.device === m.device && e.data?.back));
+          if (ntfy && back.length) await repeatMsgs(p.id, { since: back.map(m => m.since || m.at).sort()[0] });
+          await flush();
+        }
+        // 4) esta tablet ha estado muchas horas sin sincronizar: pide a las demás lo que se haya perdido
+        if (away) { await sayHello(p.id, true); await flush(); }
+        if (held) { await store.updateProfileData(p.id, d => { d.link.error = 'falta por descargar un envío con fotos o materiales'; }); continue; }
       } catch (e) { errors++; await store.updateProfileData(p.id, d => { d.link.error = String(e?.message || e).slice(0, 120); }); continue; }
       await store.updateProfileData(p.id, d => { d.link.error = ''; });
     }
@@ -320,7 +408,7 @@ async function apply(p, events, after, seen, notes) {
 async function sendState(profileId) {
   const d = await store.loadProfileData(profileId);
   const st = stateOf(d);
-  if (!Object.keys(st.diary).length && !st.agenda.length && !Object.values(st.work).some(v => v.length)) return;
+  if (!Object.keys(st.diary).length && !st.agenda.length && !st.removed.length && !Object.values(st.work).some(v => v.length)) return;
   await store.updateProfileData(profileId, x => { x.link.stateAt = new Date().toISOString(); });
   await emit(profileId, 'state', st, true).catch(() => {});
 }
@@ -344,10 +432,11 @@ export async function joinLink(profileId, code, { name, role, limits = {} }) {
   return c;
 }
 // Se presenta a las demás tablets: nombre, espacio, clave pública y, si los tiene, sus límites.
-async function sayHello(profileId) {
+// back: vuelve tras muchas horas sin conexión y pide los mensajes recientes.
+async function sayHello(profileId, back = false) {
   const pd = await store.loadProfileData(profileId), me = pd.link?.me || {};
   const { pub } = await deviceKeys();
-  const ev = await emit(profileId, 'hello', { name: deviceName() || 'Tablet', role: me.role || '', pub, ro: !!me.ro, until: me.until || '', by: me.by || '' }, true);
+  const ev = await emit(profileId, 'hello', { name: deviceName() || 'Tablet', role: me.role || '', pub, ro: !!me.ro, until: me.until || '', by: me.by || '', ...(back ? { back: true } : {}) }, true);
   if (ev) await store.updateProfileData(profileId, d => { d.link.me = { ...(d.link.me || {}), pubSent: true }; });
   flushSoon();
 }

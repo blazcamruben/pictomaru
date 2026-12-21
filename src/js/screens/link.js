@@ -90,7 +90,7 @@ export function render(root) {
       h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
       h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
-      h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, las demás le reenvían el cuaderno y la agenda recientes.' }));
+      h('p', { class: 'muted', text: '🌐 No hace falta crear ninguna cuenta: por defecto se usa ntfy.sh, un servicio público y libre que guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, al volver las demás le reenvían los mensajes, el cuaderno, la agenda y las tareas recientes, en cuanto abran PICTOMARU. Las fotos y los materiales solo se guardan 3 horas.' }));
   }
 
   // Avisos con la app cerrada (solo en la app de Android y con ntfy).
@@ -133,7 +133,7 @@ export function render(root) {
       canManage ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔐 Cambiar el código', onclick: () => rotate([], 'Úsalo si el código o un QR ha llegado a quien no debía. Las tablets de la lista pasan solas al código nuevo; nadie más podrá entrar con el código o los QR antiguos.') })) : '',
       h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') + ' · Servidor: ' + serverLabel(srv) }),
       link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',
-      h('p', { class: 'muted', text: 'Se sincronizan solas: las notas del cuaderno casa-cole, la agenda (las actividades nuevas o cambiadas) y los mensajes. Las fotos propias de la agenda no viajan; para eso usa «Enviar materiales».' }),
+      h('p', { class: 'muted', text: 'Se sincronizan solas: las notas del cuaderno casa-cole, la agenda (las actividades nuevas, cambiadas o quitadas) y los mensajes. Con ntfy.sh, si una tablet pasa más de 12 horas sin internet, lo que le falte le llega cuando otra tablet del vínculo abra PICTOMARU; las fotos y los materiales de más de 3 horas hay que volver a mandarlos. Las fotos propias de la agenda no viajan; para eso usa «Enviar materiales».' }),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔄 Sincronizar ahora', onclick: async e => {
         e.currentTarget.disabled = true; const r = await syncAll(); toast(r.ok ? 'Sincronizado.' + (r.notes?.length ? ' ' + r.notes.length + ' novedades.' : '') : 'No se pudo sincronizar ahora.', r.ok ? 'ok' : 'warn'); draw(); } })));
   }

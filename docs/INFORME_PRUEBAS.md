@@ -1,6 +1,8 @@
 # Informe de pruebas y limitaciones
 
-Fecha: 27/11/2026 · Versión 1.10.1
+Actualizado: 21/12/2026 · Versión 1.39.0
+
+> **Resultados de la 1.39.0**: 61 pruebas unitarias y 114 de extremo a extremo en Chrome superadas. Las pruebas de la APK en emuladores Android 12 y 16 se ejecutan en GitHub Actions en cada Pull Request; su resultado está en la pestaña «Actions». La lista completa y al día de pruebas es la que escribe `tests/e2e/run_e2e.py`. Las tablas de los apartados 1 a 4 son el detalle histórico de la versión 1.10.1 (27/11/2026).
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
@@ -150,7 +152,8 @@ Hay que hacerla en al menos una tablet (p. ej. Xiaomi Pad 6 Pro) y un móvil:
 
 **Funcionalidad**
 - Actualizaciones: Android no permite que una APK instalada fuera de Google Play se actualice sola; la app avisa y descarga, y la persona confirma. **Mientras el repositorio sea privado, la comprobación automática no puede leer las versiones** (lo indica en pantalla).
-- No hay mensajería entre personas ni sincronización entre dispositivos (el borrador de `supabase/` no está conectado). Para pasar datos de un dispositivo a otro: exportar e importar copia.
+- Vínculo casa-cole: con ntfy.sh, lo que una tablet se pierde tras 12 horas sin conexión le llega cuando otra tablet del vínculo abre la app. Las fotos y los materiales caducan a las 3 horas.
+- En Android 6 a 8 el sistema solo entiende la firma antigua, hecha con la clave de pruebas pública: en esas tablets conviene instalar PICTOMARU solo desde el enlace oficial.
 - La búsqueda de nuevos pictogramas ARASAAC necesita Internet; los 96 iniciales y los descargados funcionan sin conexión.
 - Recordatorios: en Android 12+ el sistema puede retrasar unos minutos las notificaciones (alarmas inexactas). En el navegador solo avisan con la app abierta.
 - La voz depende del motor de voz instalado en el dispositivo (normalmente Google). Si no hay voz española, la app avisa.
