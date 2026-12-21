@@ -1,6 +1,6 @@
-// Generador de códigos QR (modo byte, corrección M, versiones 1-10, máscara 0) sin bibliotecas.
+// Generador de códigos QR (modo byte, corrección M, versiones 1-15, máscara 0) sin bibliotecas.
 // Basado en el estándar ISO/IEC 18004 (estructura como el generador de dominio público de Project Nayuki).
-const ECC = [null, [10, 1], [16, 1], [26, 1], [18, 2], [24, 2], [16, 4], [18, 4], [22, 4], [22, 5], [26, 5]];
+const ECC = [null, [10, 1], [16, 1], [26, 1], [18, 2], [24, 2], [16, 4], [18, 4], [22, 4], [22, 5], [26, 5], [30, 5], [22, 8], [22, 9], [24, 9], [24, 10]];
 function rawModules(v) { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; }
 const dataCodewords = v => Math.floor(rawModules(v) / 8) - ECC[v][0] * ECC[v][1];
 function gfMul(x, y) { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z & 0xff; }
@@ -10,8 +10,8 @@ function alignPos(v) { if (v === 1) return []; const n = Math.floor(v / 7) + 2, 
 
 export function qrMatrix(text) {
   const bytes = [...new TextEncoder().encode(text)];
-  let v = 1; while (v <= 10 && bytes.length + 2 + (v >= 10 ? 1 : 0) > dataCodewords(v)) v++;
-  if (v > 10) throw new Error('Texto demasiado largo para el QR');
+  let v = 1; while (v <= 15 && bytes.length + 2 + (v >= 10 ? 1 : 0) > dataCodewords(v)) v++;
+  if (v > 15) throw new Error('Texto demasiado largo para el QR');
   // Bits de datos
   const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
   put(4, 4); put(bytes.length, v >= 10 ? 16 : 8); for (const b of bytes) put(b, 8);

@@ -2583,6 +2583,50 @@ async def main():
             return ok, f'texto a medias={typed!r}, mensaje nuevo visible={shown}; adjunto con fallo pasajero: {r1} → {r2}; tras el fin de semana: {before} mensajes → {r3}; legible en el servidor={leak}; errores={errs[:2]}'
         await step('Vínculo: un adjunto que falla se reintenta y, tras días sin conexión, llegan mensajes, cambios y borrados', t_link_away())
 
+        async def t_server_share():
+            import urllib.parse as up
+            KEY = 'sb_publishable_ClavePublicaDePruebas_0123'; rows, seen, mode = [], [], {'s': 404}
+            async def supa(route):
+                req = route.request; cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}; hd = req.headers
+                if req.method == 'OPTIONS': return await route.fulfill(status=204, headers=cors)
+                seen.append((hd.get('apikey'), hd.get('authorization')))
+                if mode['s'] != 200: return await route.fulfill(status=mode['s'], headers=cors, body='{}')
+                if req.method == 'POST':
+                    b = json.loads(req.post_data); rows.append({'id': len(rows) + 1, **b}); return await route.fulfill(status=201, headers=cors, body='')
+                q = up.parse_qs(up.urlparse(req.url).query); ch = q['channel'][0][3:]; after = int(q.get('id', ['gt.0'])[0][3:])
+                return await route.fulfill(status=200, headers=cors, content_type='application/json', body=json.dumps([r for r in rows if r['channel'] == ch and r['id'] > after]))
+            async def ntfy(route):   # como ntfy.sh desde el 16/12/2026: se puede leer, pero no enviar
+                if route.request.method == 'GET': return await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, body='')
+                await route.fulfill(status=403, body='{}')
+            ca, A = await new_page(browser); cb, B = await new_page(browser)
+            for c in (ca, cb): await c.route('https://mipruebadevinculo.supabase.co/**', supa); await c.route('https://ntfy.sh/**', ntfy)
+            async def link(P): return await P.evaluate(STORE % "return {srv:store.meta.sync||{},l:store.data.link}")
+            # Las dos estaban unidas con ntfy.sh y lo que escriben no puede salir: se explica y no se pierde
+            await go(A, 'link'); await unlock_family_no_pin(A); await A.get_by_label('Nombre de esta tablet').fill('Mamá')
+            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(A); await A.wait_for_selector('.link-mini')
+            code = (await link(A))['l']['code']
+            await go(B, 'link'); await unlock_family_no_pin(B); await B.get_by_label('Nombre de esta tablet').fill('Tutora'); await B.get_by_label('Código del vínculo').fill(code)
+            await B.get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_selector('.link-mini')
+            await A.get_by_label('Escribe un mensaje').fill('Escrito durante el bloqueo'); await A.get_by_role('button', name='Enviar', exact=True).click(); await A.wait_for_timeout(900)
+            await A.get_by_role('button', name='🔄 Sincronizar ahora').click(); await A.wait_for_timeout(700); why = (await link(A))['l']['error']
+            # En casa se pone el servidor: primero falta la tabla (se explica y no se guarda) y luego va bien
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.locator('summary', has_text='Servidor del vínculo').click()
+            await A.get_by_label('Dirección del servidor').fill('https://mipruebadevinculo.supabase.co'); await A.get_by_label('Clave pública del servidor').fill('sb_secret_' + 'x' * 30)
+            await A.get_by_role('button', name='Guardar servidor').click(); await A.wait_for_timeout(300); t_secret = await A.locator('#toast').inner_text()
+            await A.get_by_label('Clave pública del servidor').fill(KEY); await A.get_by_role('button', name='Guardar servidor').click(); await A.wait_for_timeout(500); t_table = await A.locator('#toast').inner_text(); not_saved = not (await link(A))['srv'].get('url')
+            mode['s'] = 200; await A.get_by_role('button', name='Guardar servidor').click(); await A.wait_for_timeout(1500)
+            # El código que se comparte lleva el servidor; se pega el mensaje entero en la otra tablet
+            await A.evaluate("()=>{window.__shared='';navigator.share=async d=>{window.__shared=d.text}}")
+            await A.get_by_role('button', name='📤 Enviar el código').click(); await A.wait_for_timeout(400); shared = await A.evaluate('window.__shared')
+            await B.evaluate(STORE % "store.data.link.msgs.push({id:'viejo',at:new Date().toISOString(),from:'x',role:'',text:'Mensaje anterior',mine:false});return store.save()")
+            await B.evaluate("async(t)=>{const q=await import('./js/core/qrscan.js'),s=await import('./js/core/sync.js'),{store}=await import('./js/core/store.js');const i=q.parsePayload(t);await q.adoptServer(i.server);await s.joinLink(store.meta.active,i.code,{name:'Tutora',role:'profesor'});await new Promise(r=>setTimeout(r,600));await s.syncAll()}", shared)
+            await B.wait_for_timeout(600); await B.evaluate("import('./js/core/sync.js').then(s=>s.syncAll())"); lb = await link(B)
+            texts = [m['text'] for m in lb['l']['msgs']]; auth_ok = all(k == KEY and not a for k, a in seen if k and k.startswith('sb_publishable'))
+            errs = [e for e in A.errors + B.errors if 'CORS' not in e]; await ca.close(); await cb.close()
+            ok = 'servidor propio' in why and 'secreta' in t_secret and 'vinculo.sql' in t_table and not_saved and 'PICTOMARU:' in shared and lb['srv'].get('key') == KEY and set(texts) == {'Mensaje anterior', 'Escrito durante el bloqueo'} and lb['l']['code'] == code and auth_ok and not errs
+            return ok, f'aviso="{why}"; clave secreta="{t_secret[:45]}"; sin tabla="{t_table[:60]}", guardado={not not_saved}; la otra tablet recibe servidor={lb["srv"].get("url")} y mensajes={texts}; errores={errs[:2]}'
+        await step('Vínculo: servidor propio puesto en una tablet y pasado a la otra con el código, sin perder lo que no pudo salir', t_server_share())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

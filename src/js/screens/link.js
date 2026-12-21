@@ -6,7 +6,8 @@ import { store } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { shareText } from '../core/native.js';
 import { goalsTab, tasksTab, reportTab, photosTab, summaryTab } from './linkwork.js';
-import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName, deviceId, rotateLink, okPub } from '../core/sync.js';
+import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName, deviceId, rotateLink, okPub, packServer, okKey, setServer, testServer } from '../core/sync.js';
+import { parsePayload, adoptServer, linkPayload } from '../core/qrscan.js';
 
 let tab = '';
 const QUICK = {
@@ -84,10 +85,10 @@ export function render(root) {
   function startCard() {
     const name = h('input', { class: 'text', maxlength: 40, value: deviceName() || ROLES[auth.role]?.label || '', 'aria-label': 'Nombre de esta tablet', placeholder: 'Ej.: Mamá, Tutora de 2.º B' });
     name.value = deviceName() || '';
-    const code = h('input', { class: 'text', maxlength: 40, 'aria-label': 'Código del vínculo', placeholder: 'PM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
-    const go = async (c) => {
+    const code = h('input', { class: 'text', maxlength: 2000, 'aria-label': 'Código del vínculo', placeholder: 'PM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+    const go = async (c, info) => {
       if (!name.value.trim()) { name.focus(); return toast('Escribe cómo se llama esta tablet (por ejemplo «Mamá» o «Tutora»).', 'warn'); }
-      try { await joinLink(store.meta.active, c, { name: name.value.trim(), role: auth.role }); toast('Vínculo activado.'); await syncAll(); draw(); }
+      try { await joinLink(store.meta.active, c, { name: name.value.trim(), role: auth.role, limits: { ro: info?.ro, until: info?.until, by: info?.by } }); toast('Vínculo activado.'); await syncAll(); draw(); }
       catch (e) { toast(e.message, 'error'); }
     };
     return h('div', { class: 'card stack' }, h('h2', { text: '🔗 Vincular las tablets de ' + p.name }),
@@ -97,7 +98,11 @@ export function render(root) {
         h('button', { type: 'button', class: 'btn big', text: '➕ Crear un vínculo nuevo', onclick: async () => { await go(newCode()); if (store.data.link) offerQR(); } })),
       h('p', { class: 'muted', text: '📱 Lo más fácil: crea el vínculo en una tablet, pulsa «Mostrar QR» y escanéalo desde las demás. Quedan unidas en la ficha del mismo alumno.' }),
       h('h3', { text: 'O únete con un código' }), field('Código que te han enviado', code),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: () => { const c = normCode(code.value); if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error'); go(c); } })),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn big', text: '🔗 Unirme', onclick: async () => {
+        const info = parsePayload(code.value), c = normCode(info?.code || code.value);
+        if (!c) return toast('El código no es válido. Cópialo entero, con sus guiones.', 'error');
+        if (!name.value.trim()) return go(c);
+        try { if (await adoptServer(info?.server)) await go(c, info); } catch (e) { toast(e.message, 'error'); } } })),
       h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
       h('p', { class: 'muted', text: '⚠️ Desde el 16 de diciembre de 2026, ntfy.sh, el servicio que se usa por defecto, no admite envíos desde apps web como esta. Para que el vínculo funcione, configura antes un servidor propio de Supabase (gratuito) en ⚙️ Vínculo → Servidor del vínculo; los pasos están en la guía de uso.' }),
       h('p', { class: 'muted', text: '🌐 ntfy.sh guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, al volver las demás le reenvían los mensajes, el cuaderno, la agenda y las tareas recientes, en cuanto abran PICTOMARU. Las fotos y los materiales solo se guardan 3 horas.' }));
@@ -218,7 +223,8 @@ export function render(root) {
         h('button', { type: 'button', class: 'btn', text: '👁️ Ver', onclick: async () => { if (!(await requireAdult())) return; shown.textContent = link.code; } }),
         h('button', { type: 'button', class: 'btn primary', text: '📤 Enviar el código', onclick: async () => {
           if (!(await requireAdult())) return;
-          const text = 'Código del vínculo de PICTOMARU para ' + p.name + ': ' + link.code + '\nEn PICTOMARU: perfil de ' + p.name + ' → 🔗 Casa y cole → Vincular → «Únete con un código».';
+          const pack = packServer(server());   // con servidor propio, el código lleva también sus datos
+          const text = 'Código del vínculo de PICTOMARU para ' + p.name + ': ' + (pack ? linkPayload({ code: link.code, server: pack }) : link.code) + '\nEn PICTOMARU: perfil de ' + p.name + ' → 🔗 Casa y cole → Vincular → «Únete con un código». Puedes pegar este mensaje entero.';
           try { if (!(await shareText(text))) { await navigator.clipboard?.writeText(text); toast('Código copiado.'); } } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo compartir.', 'error'); }
         } }),
         h('button', { type: 'button', class: 'btn danger', text: 'Desvincular esta tablet', onclick: async () => {
@@ -231,8 +237,10 @@ export function render(root) {
     const prof = store.profile;
     const me = store.data.link.me || {};
     if (me.ro || me.until) return toast('Esta tablet tiene un acceso limitado: pide el QR a la familia o al profesorado.', 'warn');
-    await showLinkQR({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup, by: deviceId() }, prof.name);
+    await showLinkQR({ code: store.data.link.code, name: prof.name, avatar: prof.avatar, ageGroup: prof.ageGroup, by: deviceId(), server: qrServer() }, prof.name);
   }
+  // La clave antigua que no se pueda acortar no cabe en el QR: entonces hay que usar «Enviar el código».
+  const qrServer = () => { const s = packServer(server()); if (s.length <= 96) return s; toast('La clave de este servidor no cabe en el QR. Usa «Enviar el código» para unir las demás tablets.', 'warn'); return ''; };
   // Escanear el QR de otra tablet: se une la ficha del mismo alumno, en el espacio que indique el QR.
   async function joinByQR(nameInput) {
     const { joinFromQR } = await import('../core/qrscan.js');
@@ -244,20 +252,19 @@ export function render(root) {
   function serverCard() {
     const m = store.meta.sync || {};
     const url = h('input', { class: 'text', value: m.url || '', placeholder: 'https://xxxxxxxx.supabase.co', 'aria-label': 'Dirección del servidor' }); url.value = m.url || '';
-    const key = h('input', { class: 'text', value: m.key || '', placeholder: 'Clave pública (anon)', 'aria-label': 'Clave pública del servidor' }); key.value = m.key || '';
+    const key = h('input', { class: 'text', value: m.key || '', placeholder: 'sb_publishable_… o anon', 'aria-label': 'Clave pública del servidor' }); key.value = m.key || '';
     const body = h('div', { class: 'stack' },
       h('p', { text: 'Ahora se usa: ' + serverLabel(server()) + '.' }),
-      h('p', { class: 'muted', text: 'ntfy.sh (sin cuenta) dejó de admitir envíos desde apps web el 16 de diciembre de 2026. Usa un proyecto gratuito de Supabase (instrucciones en la guía de uso), que además guarda los mensajes más tiempo. Lo que estaba pendiente de enviar saldrá al cambiar de servidor. Todas las tablets del vínculo deben usar el mismo servidor. Deja los campos vacíos para volver a ntfy.sh.' }),
-      field('Dirección del proyecto de Supabase', url), field('Clave pública (anon public)', key, 'Nunca pongas la clave secreta (service_role).'),
+      h('p', { class: 'muted', text: 'ntfy.sh (sin cuenta) dejó de admitir envíos desde apps web el 16 de diciembre de 2026. Usa un proyecto gratuito de Supabase (instrucciones en la guía de uso), que además guarda los mensajes más tiempo. Lo que estaba pendiente de enviar saldrá al cambiar de servidor. Solo hay que escribirlo en una tablet: el QR y el código del vínculo se lo pasan a las demás (las que ya estaban unidas deben escanearlo otra vez; no pierden nada). Deja los campos vacíos para volver a ntfy.sh.' }),
+      field('Dirección del proyecto de Supabase', url), field('Clave pública (publishable o anon)', key, 'Nunca pongas la clave secreta (sb_secret_… o service_role).'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: 'Guardar servidor', onclick: async () => {
         if (!(await requireAdult())) return;
         const u = url.value.trim().replace(/\/+$/, ''), k = key.value.trim();
         if (u && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)) return toast('La dirección debe ser como https://xxxx.supabase.co', 'error');
-        if (u && k.length <= 20) return toast('Falta la clave pública del proyecto.', 'error');
-        if (/service_role/.test(atobSafe(k.split('.')[1] || '')) || /^sb_secret_/.test(k)) return toast('Esa es la clave secreta. Usa la clave pública (anon).', 'error');
-        store.meta.sync = { ...m, url: u, key: u ? k : '' }; await store.saveMeta();
-        if (store.data.link) { store.data.link.last = 0; store.data.link.seen = []; store.save(); }   // otro servidor: se empieza a leer desde el principio
-        toast(u ? 'Servidor guardado.' : 'Se usará ntfy.sh.'); draw();
+        if (u && !okKey(k)) return toast(/^sb_secret_/.test(k) || /service_role/.test(atobSafe(k.split('.')[1] || '')) ? 'Esa es la clave secreta. Usa la clave pública (publishable o anon).' : 'Falta la clave pública del proyecto, o no está completa.', 'error');
+        if (u) { const problem = await testServer({ url: u, key: k }); if (problem) return toast(problem, 'error'); }
+        await setServer(u, k); syncAll().catch(() => {});
+        toast(u ? 'Servidor comprobado y guardado.' + (store.data.link ? ' Ahora enseña el QR a las demás tablets: les pasa también el servidor.' : '') : 'Se usará ntfy.sh.'); draw();
       } })));
     return h('details', { class: 'card' }, h('summary', { text: '🖧 Servidor del vínculo' }), body);
   }

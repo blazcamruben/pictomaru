@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.40.0 (22/12/2026)
+- **🖧 Servidor propio mucho más fácil**: se configura en una sola tablet y el QR y el código del vínculo se lo pasan a las demás. Al guardarlo se comprueba que funciona y, si no, se dice qué falta (la tabla, la clave, el proyecto en pausa…).
+- Admite las claves nuevas de Supabase (`sb_publishable_…`).
+- Al cambiar de servidor o volver a escanear el QR del mismo vínculo no se pierden mensajes ni lo pendiente de enviar, y se actualizan todos los alumnos de la tablet, no solo el que está abierto.
+
 ## 1.39.0 (21/12/2026)
 - **🔐 Proteger los datos con contraseña, sin riesgo**: si la app se cerraba mientras cifraba los datos, no se podían volver a abrir ni con la contraseña correcta. Ahora se puede cerrar en cualquier momento: al abrir se pide la contraseña y termina sola. Si falta espacio, se queda todo como estaba. Además, los nombres de los perfiles y las aulas también se guardan cifrados.
 - **🔗 Casa y cole, tras un fin de semana sin conexión**: cuando una tablet vuelve después de muchas horas, las demás le reenvían también los mensajes (hasta 2 semanas) y los cambios y borrados de la agenda, que antes se perdían. Los mensajes que alguien aún no ha visto se repiten solos.

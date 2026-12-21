@@ -247,8 +247,11 @@ En la otra tablet: en la primera pantalla «¿Quién va a usar PICTOMARU?» → 
 **Servidor propio (necesario ahora)**: si el centro quiere que los mensajes se guarden más tiempo, puede usar un proyecto de Supabase (tiene plan gratuito):
 1. Entra en supabase.com, crea una cuenta y un proyecto nuevo (región **Europa**, por ejemplo Frankfurt).
 2. En **SQL Editor**, pega el contenido de `supabase/vinculo.sql` de este repositorio y pulsa **Run**.
-3. En **Project Settings → API** copia la **Project URL** y la clave **anon public**. Nunca uses la clave secreta (service_role).
-4. Ponlas en Casa y cole → ⚙️ Vínculo → Servidor del vínculo (o en `src/js/core/sync-config.js` para que la app las lleve ya puestas). Todas las tablets del vínculo deben usar el mismo servidor.
+3. En los ajustes del proyecto, apartado de API, copia la **Project URL** y la clave pública: **publishable** (`sb_publishable_…`) o, en proyectos antiguos, **anon**. Nunca uses la clave secreta (`sb_secret_…` o service_role).
+4. Ponlas en Casa y cole → ⚙️ Vínculo → Servidor del vínculo **en una sola tablet** y pulsa **Guardar servidor**: la app comprueba que funciona. (También se pueden dejar puestas para todos en `src/js/core/sync-config.js`.)
+5. Enseña el **QR** a las demás tablets, o usa **Enviar el código**: les pasa también el servidor. Las que ya estaban unidas deben escanearlo otra vez; no pierden mensajes ni lo pendiente de enviar.
+
+Los proyectos gratuitos de Supabase [se pausan si apenas se usan durante 7 días](https://supabase.com/docs/guides/platform/free-plan-pausing) (en vacaciones, por ejemplo): se reactivan desde supabase.com. Los avisos con la app cerrada todavía solo funcionan con ntfy.sh.
 
 ## 📦 Pasar a otra tablet (sin internet)
 
