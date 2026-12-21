@@ -19,7 +19,16 @@ export function render(root) {
   const p = store.profile;
   const area = h('div', { class: 'stack' });
   root.append(pageHeader('Casa y cole', 'Familia y profesorado de ' + p.name + ' trabajando juntos: mensajes, tareas, parte del día, objetivos y fotos'));
-  const off = onSync(() => { if (document.body.contains(area)) draw(); });
+  // La sincronización en segundo plano (cada minuto) no debe borrar lo que se está escribiendo: si hay algo a medias, solo
+  // se actualiza la lista de mensajes; el resto se verá al enviar, guardar o cambiar de pestaña.
+  let typing = false;
+  area.addEventListener('input', () => { typing = true; });
+  const off = onSync(() => {
+    if (!document.body.contains(area)) return;
+    if (!typing) return draw();
+    const old = area.querySelector('.link-msgs'), link = store.data.link;
+    if (old && link && !link.revoked) { const fresh = msgList(link); old.replaceWith(fresh); fresh.scrollTop = fresh.scrollHeight; if (link.unread) { link.unread = 0; store.save(); } sendRead(link); }
+  });
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Secciones del vínculo' });
   root.append(tabs, h('div', { style: { height: '12px' } }), area);
   async function draw() {
@@ -30,7 +39,7 @@ export function render(root) {
       ...(link ? [['materiales', '📦 Materiales'], ['ajustes', '⚙️ Vínculo']] : [])];
     if (!list.some(([k]) => k === tab)) tab = list[0][0];
     tabs.replaceChildren(...list.map(([k, l]) => h('button', { type: 'button', role: 'tab', id: 'linktab-' + k, 'aria-selected': String(tab === k), text: l, onclick: () => { tab = k; draw(); } })));
-    area.replaceChildren();
+    typing = false; area.replaceChildren();
     area.setAttribute('role', 'tabpanel'); area.setAttribute('aria-labelledby', 'linktab-' + tab);
     if (link?.revoked) return area.replaceChildren(revokedCard(link));
     if (link && tab !== 'ajustes') area.append(miniStatus(link));
@@ -139,12 +148,17 @@ export function render(root) {
         e.currentTarget.disabled = true; const r = await syncAll(); toast(r.ok ? 'Sincronizado.' + (r.notes?.length ? ' ' + r.notes.length + ' novedades.' : '') : 'No se pudo sincronizar ahora.', r.ok ? 'ok' : 'warn'); draw(); } })));
   }
 
-  function messagesCard(link) {
+  function msgList(link) {
     const list = h('div', { class: 'link-msgs', role: 'log', 'aria-label': 'Mensajes' }, link.msgs.length ? link.msgs.slice(-50).map(m => h('div', { class: 'link-msg' + (m.mine ? ' mine' : '') },
       h('div', { class: 'muted', text: (m.mine ? 'Tú' : (ROLE_LABEL[m.role] || '') + ' ' + m.from) + ' · ' + fmtDate(m.at) }), h('div', { text: m.text }))) : h('p', { class: 'muted', text: 'Sin mensajes todavía.' }));
     const lastMine = link.msgs.filter(m => m.mine).slice(-1)[0];
     const seenBy = lastMine ? link.members.filter(m => (link.reads || {})[m.device] >= lastMine.at).map(m => m.name) : [];
     if (lastMine && list.lastElementChild) list.append(h('p', { class: 'muted link-seen', text: seenBy.length ? '✓✓ Visto por ' + seenBy.join(', ') : '✓ Enviado' }));
+    return list;
+  }
+
+  function messagesCard(link) {
+    const list = msgList(link);
     const ta = h('textarea', { rows: 2, maxlength: 1000, 'aria-label': 'Escribe un mensaje', placeholder: 'Ej.: Hoy ha dormido poco. / Mañana hay excursión, traed gorra.' });
     const quick = h('div', { class: 'row quick-msgs', role: 'group', 'aria-label': 'Mensajes rápidos' }, QUICK[auth.role === 'familia' ? 'casa' : 'cole'].map(q => h('button', { type: 'button', class: 'btn small', text: q, onclick: () => { ta.value = q; ta.focus(); } })));
     const send = async () => {

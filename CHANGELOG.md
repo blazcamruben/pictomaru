@@ -4,6 +4,7 @@
 - **🔐 Proteger los datos con contraseña, sin riesgo**: si la app se cerraba mientras cifraba los datos, no se podían volver a abrir ni con la contraseña correcta. Ahora se puede cerrar en cualquier momento: al abrir se pide la contraseña y termina sola. Si falta espacio, se queda todo como estaba. Además, los nombres de los perfiles y las aulas también se guardan cifrados.
 - **🔗 Casa y cole, tras un fin de semana sin conexión**: cuando una tablet vuelve después de muchas horas, las demás le reenvían también los mensajes (hasta 2 semanas) y los cambios y borrados de la agenda, que antes se perdían. Los mensajes que alguien aún no ha visto se repiten solos.
 - **⚠️ ntfy.sh ya no admite envíos desde apps web** (desde el 16/12/2026), así que el vínculo casa-cole necesita un servidor propio (Supabase). La app ahora lo explica, en vez de decir solo que no hay conexión, y conserva lo pendiente para enviarlo al cambiar de servidor.
+- **✍️ Casa y cole ya no borra lo que se está escribiendo**: al sincronizar en segundo plano, cada minuto, la pantalla se redibujaba y se perdían el mensaje, el parte del día o la tarea a medio escribir.
 - **📷 Fotos y materiales**: si falla la descarga un momento, se reintenta; antes se perdían.
 - **💾 Restaurar una copia** es ahora todo o nada: si falla, los datos de antes siguen ahí. Ya no quedan vídeos antiguos ocupando espacio.
 - **🧹 Restablecer**: se puede elegir eliminar también las copias internas, y hay un botón para quitarlas en Ajustes → Copias y descargas.

@@ -2561,6 +2561,11 @@ async def main():
             async def ev(P, js, arg=None): return await P.evaluate("async(arg)=>{const {store}=await import('./js/core/store.js');const S=await import('./js/core/sync.js');const id=store.meta.active;const sync=async()=>{for(let i=0;i<40;i++){const r=await S.syncAll();if(r.reason!=='busy')return r;await new Promise(x=>setTimeout(x,100))}};" + js + "}", arg)
             code = await ev(A, "const c=await S.joinLink(id,S.newCode(),{name:'Casa',role:'familia'});await sync();return c")
             await ev(B, "await S.joinLink(id,arg,{name:'Cole',role:'profesor'});await sync()", code); await ev(A, "await sync()"); await ev(B, "await sync()")
+            # Una sincronización en segundo plano no borra el mensaje a medio escribir, y lo que llega sí se ve
+            await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
+            await B.get_by_label('Escribe un mensaje').fill('A medio escribir'); await ev(A, "await S.emit(id,'msg',{text:'Llega mientras escribes',role:'familia'});await sync()"); await ev(B, "await sync()")
+            typed = await B.get_by_label('Escribe un mensaje').input_value(); shown = 'Llega mientras escribes' in await B.locator('.link-msgs').inner_text()
+            await ev(B, "store.data.link.msgs=[];store.save()")
             # Un adjunto falla un momento: se reintenta y llega una sola vez
             await ev(A, "await S.emit(id,'materials',{materials:{format:'pictomaru-materiales',items:[],pad:'x'.repeat(9000)}});await sync()")
             r1 = await ev(B, "await sync();return [store.data.link.pending.length,store.data.link.error]"); state['fail'] = False
@@ -2574,8 +2579,8 @@ async def main():
             r3 = await ev(B, "return {msgs:store.data.link.msgs.map(m=>m.text),titulo:store.data.agenda.find(a=>a.id===arg[0])?.title,borrada:!store.data.agenda.some(a=>a.id===arg[1])}", ids)
             leak = any(w in json.dumps(msgs) + json.dumps(files) for w in ('lunes', 'Cambiada')); errs = A.errors + B.errors
             await ca.close(); await cb.close()
-            ok = r1[0] == 0 and 'sin' not in r1[1][:3] and r1[1] and r2 == [1, ''] and before == 0 and r3 == {'msgs': ['El lunes no va al cole'], 'titulo': 'Cambiada en casa', 'borrada': True} and not leak and not errs
-            return ok, f'adjunto con fallo pasajero: {r1} → {r2}; tras el fin de semana: {before} mensajes → {r3}; legible en el servidor={leak}; errores={errs[:2]}'
+            ok = typed == 'A medio escribir' and shown and r1[0] == 0 and r1[1] and r2 == [1, ''] and before == 0 and r3 == {'msgs': ['El lunes no va al cole'], 'titulo': 'Cambiada en casa', 'borrada': True} and not leak and not errs
+            return ok, f'texto a medias={typed!r}, mensaje nuevo visible={shown}; adjunto con fallo pasajero: {r1} → {r2}; tras el fin de semana: {before} mensajes → {r3}; legible en el servidor={leak}; errores={errs[:2]}'
         await step('Vínculo: un adjunto que falla se reintenta y, tras días sin conexión, llegan mensajes, cambios y borrados', t_link_away())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
