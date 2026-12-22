@@ -34,7 +34,7 @@ Hacen falta dos tablets (o una tablet y un móvil) con PICTOMARU 1.28 o posterio
 ## Si algo falla
 - Anota en qué paso, qué tablet y qué mensaje sale (o haz una captura).
 - Comprueba que las dos tienen internet y vuelve a pulsar **🔄 Sincronizar ahora** en las dos.
-- Si una tablet pasó más de 12 horas sin internet, los mensajes del chat de ese tiempo se pierden, pero el cuaderno, la agenda, las tareas, los partes y los objetivos se recuperan solos.
+- Si una tablet pasó más de 12 horas sin internet, los mensajes, el cuaderno, la agenda (también lo cambiado o quitado), las tareas, los partes y los objetivos se recuperan solos en cuanto otra tablet del vínculo abra PICTOMARU con la 1.39 o posterior. Las fotos y los materiales de más de 3 horas hay que volver a mandarlos.
 
 ## Quitar una tablet y accesos temporales (1.32)
 - [ ] En casa: ⚙️ Vínculo → 📱 Mostrar QR → 🧑‍🏫 Profesorado → «Solo ver» y «1 semana». Escanéalo con una tercera tablet.

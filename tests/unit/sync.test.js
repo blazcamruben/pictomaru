@@ -92,6 +92,9 @@ test('vínculo: transporte ntfy (mensaje corto en línea, largo como adjunto, so
   assert.equal((await op(key, rows[0].payload)).data.text, 'hola');
   assert.equal((await op(key, await ntfy.attachment(rows[1].url))).data.blob.length, 20000);
   assert.equal(await ntfy.attachment('https://malo.example/file/x.txt'), '');
+  assert.equal(await ntfy.attachment('https://ntfy.sh/file/caducado.txt'), '');   // ya no existe: definitivo
+  const f0 = globalThis.fetch; globalThis.fetch = async () => new Response('', { status: 503 });
+  await assert.rejects(ntfy.attachment('https://ntfy.sh/file/x.txt')); globalThis.fetch = f0;   // fallo pasajero: se reintentará
   assert.equal((await ntfy.pull(srv, channel, rows[1].time + 5)).length, 2);     // margen de 2 minutos: se vuelven a pedir (y se descartan por id)
   assert.equal((await ntfy.pull(srv, channel, rows[1].time + 200)).length, 0);
   assert.ok(!JSON.stringify(msgs).includes('hola'));
@@ -120,4 +123,48 @@ test('vínculo seguro: lo de una tablet de «solo ver» no se aplica; el cambio 
   const d5 = structuredClone(d);
   assert.equal(applyEvent(d5, { type: 'rekey', device: 'dS', me: 'dB', _code: 'PM-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE', data: { out: ['dA'] } }), '');
   assert.equal(d5.link.code, undefined); assert.equal(d5.link.members.length, 2);
+});
+
+test('vínculo: la agenda se pone al día tras muchas horas (cambios y borrados), sin perder la foto propia ni lo más nuevo', async () => {
+  const { stateOf } = await import('../../src/js/core/sync.js');
+  const item = (id, title, updatedAt = '', extra = {}) => ({ id, title, days: [1], time: '10:00', updatedAt, ...extra });
+  const cole = blank(); cole.link.removed = ['borrada', 'g1'];
+  cole.agenda = [item('a1', 'Piscina a las 11', '2026-12-20T10:00:00.000Z'), item('a2', 'Vieja en el cole', '2026-12-18T10:00:00.000Z')];
+  const casa = { ...blank(), goals: [{ id: 'g1' }], tasks: [], photos: [], observations: [] };
+  casa.agenda = [item('a1', 'Piscina', '', { img: 'img:p.foto' }), item('a2', 'Nueva en casa', '2026-12-19T10:00:00.000Z'), item('borrada', 'Excursión')];
+  const st = JSON.parse(JSON.stringify(stateOf(cole)));
+  assert.match(applyEvent(casa, { type: 'state', at: '2026-12-21T08:00:00.000Z', data: st }), /Recuperadas 3/);
+  assert.deepEqual(casa.agenda.map(a => a.title), ['Piscina a las 11', 'Nueva en casa']);
+  assert.equal(casa.agenda[0].img, 'img:p.foto'); assert.equal(casa.goals.length, 0);
+  assert.equal(applyEvent(casa, { type: 'state', at: '2026-12-21T08:00:00.000Z', data: st }), '');
+  assert.equal(applyEvent(casa, { type: 'agenda', at: '2026-12-21T09:00:00.000Z', data: { item: item('borrada', 'Excursión') } }), '');   // lo quitado no vuelve
+  assert.equal(applyEvent(casa, { type: 'agenda', at: '2026-12-21T09:00:00.000Z', data: { item: item('a2', 'Atrasada', '2026-12-18T09:00:00.000Z') } }), '');
+  assert.equal(casa.agenda[1].title, 'Nueva en casa');
+});
+test('vínculo: los mensajes sin ver se repiten, sin duplicarse y sin mandar los anteriores a quien acaba de entrar', async () => {
+  const { msgsToRepeat, packMsgs } = await import('../../src/js/core/sync.js');
+  const now = Date.now(), ago = h => new Date(now - h * 3600e3).toISOString();
+  const link = { reads: { dA: ago(30) }, members: [{ device: 'dA', at: ago(1), since: ago(500) }],
+    msgs: [{ id: 'm0', at: ago(400), text: 'de hace más de 2 semanas', mine: true }, { id: 'm1', at: ago(40), text: 'visto', mine: true }, { id: 'm2', at: ago(20), text: 'sin ver', mine: true }, { id: 'm3', at: ago(10), text: 'de otra', mine: false }] };
+  assert.deepEqual(msgsToRepeat(link).map(m => m.id), ['m2']);
+  assert.deepEqual(msgsToRepeat(link, { since: ago(25) }).map(m => m.id), ['m2', 'm3']);
+  assert.deepEqual(msgsToRepeat({ ...link, reads: {}, members: [{ device: 'dN', at: ago(1), since: ago(2) }] }), []);   // acaba de entrar
+  const d = blank(), ev = { type: 'msgs', at: ago(0), from: 'Mamá', data: { msgs: msgsToRepeat(link, { since: ago(25) }) } };
+  assert.match(applyEvent(d, ev), /2 mensajes/); assert.equal(applyEvent(d, ev), '');
+  assert.deepEqual(d.link.msgs.map(m => m.id), ['m2', 'm3']); assert.equal(d.link.unread, 2);
+  assert.equal(applyEvent(d, { type: 'msgs', data: { msgs: [null, { id: 'x' }, { id: 'y', text: 'sin fecha' }] } }), '');
+  const packs = packMsgs(Array.from({ length: 30 }, (_, i) => ({ id: 'p' + i, text: 'ñ'.repeat(500) })));
+  assert.ok(packs.length <= 12 && packs.at(-1).at(-1).id === 'p29');
+  const { key } = await deriveLink(newCode());
+  for (const msgs of packs) assert.ok((await seal(key, { id: 'x'.repeat(36), type: 'msgs', at: ago(0), from: 'x'.repeat(40), device: 'x'.repeat(13), data: { msgs } })).length < 3850, 'cabe en un mensaje normal de ntfy');
+});
+
+test('vínculo: si ntfy.sh bloquea los envíos se explica; si no hay conexión, no se confunde', async () => {
+  const { ntfy, NTFY_BLOCKED } = await import('../../src/js/core/sync.js');
+  const f0 = globalThis.fetch, srv = { kind: 'ntfy', url: 'https://ntfy.sh' };
+  globalThis.fetch = async (u, o = {}) => { if (o.method) throw new TypeError('Failed to fetch'); return new Response(''); };
+  await assert.rejects(ntfy.post(srv, 'c'.repeat(64), 'dA', 'v1.a.b'), { message: NTFY_BLOCKED });
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(ntfy.post(srv, 'c'.repeat(64), 'dA', 'v1.a.b'), /Failed to fetch/);
+  globalThis.fetch = f0;
 });

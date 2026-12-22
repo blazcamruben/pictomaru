@@ -1,14 +1,14 @@
 // Almacén local por perfiles sobre IndexedDB.
 // Cada perfil guarda sus datos bajo su propia clave ("p:<id>") y sus fotos/audios bajo "img:<id>.*" / "aud:<id>.*",
 // de modo que borrar, exportar o cambiar de perfil nunca mezcla información entre personas.
-import { db } from './db.js';
+import { db, vaultKey } from './db.js';
 import { normProfileData, normProfileMeta, normRoutine, normStory, normTale, normAgendaItem, normBoard, validateBackup, normClasses, refOk, isImageDataURL, isAudioDataURL, mediaOk, LIMITS } from './validate.js';
 import { AGE_PRESETS, AGE_CONTENT } from '../data/defaults.js';
 import { migrateLegacy, legacyBackupToProfiles } from './legacy.js';
 import { uid } from './ui.js';
 
-export const APP_VERSION = '1.38.1';
-const META = 'meta', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
+export const APP_VERSION = '1.39.0';
+const META = 'meta', META_X = 'meta-x', SNAP_PREFIX = 'snap:', MAX_SNAPS = 4;
 const listeners = new Set();
 const mediaCache = new Map();
 let saveTimer = null, pending = false;
@@ -20,6 +20,11 @@ export const store = {
 
   async init() {
     let meta = await db.get(META);
+    if (meta?.private) {   // con contraseña: los nombres y ajustes generales van cifrados aparte
+      const full = await db.get(META_X);
+      if (!full) throw new Error('Faltan los datos generales cifrados.');
+      meta = { ...full, vault: meta.vault };
+    }
     if (!meta) {
       meta = { schema: 1, active: null, profiles: [], pins: {}, legacyMigrated: false, lastSnapshot: null, createdAt: new Date().toISOString() };
     }
@@ -39,7 +44,7 @@ export const store = {
     }
     if (!meta.profiles.some(p => p.id === meta.active)) meta.active = meta.profiles[0].id;
     meta.classes = normClasses(meta.classes, meta.profiles.map(p => p.id));
-    await db.set(META, meta);
+    await this.saveMeta();
     await this._loadActive();
     this.ready = true;
     try { await navigator.storage?.persist?.(); } catch { /* opcional */ }
@@ -50,16 +55,21 @@ export const store = {
     const raw = await db.get('p:' + this.meta.active);
     this.data = normProfileData(raw || {});
   },
-  async _writeNewProfile(meta, data, media = {}) {
+  // Prepara lo que hay que guardar de un perfil nuevo, sin escribir nada todavía.
+  _prepareProfile(meta, data, media = {}, existing = this.meta.profiles) {
     meta = normProfileMeta(meta);
-    if (this.meta.profiles.some(p => p.id === meta.id)) meta.id = uid();
+    if (existing.some(p => p.id === meta.id)) meta.id = uid();
     // Las referencias de medios se reescriben con el id del perfil nuevo.
     const { data: d2, media: m2 } = rekeyMedia(meta.id, data, media, meta);
     const puts = { ['p:' + meta.id]: normProfileData(d2) };
     for (const [k, v] of Object.entries(m2)) puts[k] = v;
-    await db.batch(puts);
-    this.meta.profiles.push(meta);
-    return meta;
+    return { meta, puts };
+  },
+  async _writeNewProfile(meta, data, media = {}) {
+    const p = this._prepareProfile(meta, data, media);
+    await db.batch(p.puts);
+    this.meta.profiles.push(p.meta);
+    return p.meta;
   },
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   emit() { for (const fn of listeners) try { fn(); } catch (e) { console.error(e); } },
@@ -73,7 +83,13 @@ export const store = {
     try { await db.set('p:' + this.meta.active, this.data); return true; }
     catch (e) { this.error = e; pending = true; document.dispatchEvent(new CustomEvent('pictomaru:save-error', { detail: e })); return false; }
   },
-  async saveMeta() { await db.set(META, this.meta); },
+  // Con la protección por contraseña, «meta» solo lleva lo necesario para pedirla; todo lo demás va cifrado en «meta-x».
+  metaWrite(meta = this.meta) {
+    if (!meta.vault || !vaultKey.active) return { puts: { [META]: meta }, dels: [META_X] };
+    const { vault, ...rest } = meta;
+    return { puts: { [META]: { schema: 1, private: true, vault }, [META_X]: rest }, dels: [] };
+  },
+  async saveMeta() { const { puts, dels } = this.metaWrite(); await db.batch(puts, dels); },
 
   async switchProfile(id) {
     if (!this.meta.profiles.some(p => p.id === id)) throw new Error('Perfil inexistente');
@@ -267,27 +283,25 @@ export const store = {
     if (!parsed?.ok) throw new Error('Copia no válida');
     await this.snapshot('antes de importar una copia');
     await this.flush();
-    if (mode === 'replace') {
-      const keys = await db.keys();
-      const dels = keys.filter(k => typeof k === 'string' && (k.startsWith('p:') || k.startsWith('img:') || k.startsWith('aud:')));
-      await db.batch({}, dels);
-      this.meta.profiles = []; this.meta.classes = [];
-    }
-    const idMap = {};
-    const added = [];
+    // Se prepara todo en memoria y se escribe (y se borra lo anterior) en una sola operación: o se importa la copia
+    // entera o, si algo falla (por ejemplo, falta espacio), se queda todo como estaba.
+    const replace = mode === 'replace', profiles = replace ? [] : [...this.meta.profiles], puts = {}, idMap = {}, added = [];
     for (const p of parsed.data.profiles) {
-      if (this.meta.profiles.length >= LIMITS.profiles) break;
-      const media = await mediaFor(p, parsed.data.media);
-      const m = await this._writeNewProfile({ ...p.meta, id: mode === 'replace' ? p.meta.id : uid(), name: p.meta.name }, p.data, media);
-      added.push(m); idMap[p.meta.id] = m.id;
+      if (profiles.length >= LIMITS.profiles) break;
+      const n = this._prepareProfile({ ...p.meta, id: replace ? p.meta.id : uid() }, p.data, await mediaFor(p, parsed.data.media), profiles);
+      Object.assign(puts, n.puts); profiles.push(n.meta); added.push(n.meta); idMap[p.meta.id] = n.meta.id;
     }
-    if (!this.meta.profiles.length) throw new Error('No se importó ningún perfil');
+    if (!added.length) throw new Error('No se importó ningún perfil');
     // Las aulas de la copia se recuperan apuntando a los perfiles importados.
-    for (const c of parsed.data.classes || []) this.meta.classes.push({ ...c, id: mode === 'replace' ? c.id : uid(), students: c.students.map(s => idMap[s]).filter(Boolean) });
-    this.meta.classes = normClasses(this.meta.classes, this.meta.profiles.map(p => p.id));
-    if (mode === 'replace' || !this.meta.profiles.some(p => p.id === this.meta.active)) this.meta.active = this.meta.profiles[0].id;
-    this.meta.onboarded = true; delete this.meta.firstRun;
-    await this.saveMeta(); mediaCache.clear(); await this._loadActive(); this.emit();
+    const classes = normClasses([...(replace ? [] : this.meta.classes), ...(parsed.data.classes || []).map(c => ({ ...c, id: replace ? c.id : uid(), students: c.students.map(s => idMap[s]).filter(Boolean) }))], profiles.map(p => p.id));
+    const active = replace || !profiles.some(p => p.id === this.meta.active) ? profiles[0].id : this.meta.active;
+    const change = { profiles, classes, active, onboarded: true };
+    const dels = replace ? (await db.keys()).filter(k => typeof k === 'string' && ['p:', 'img:', 'aud:', 'vid:'].some(pre => k.startsWith(pre))) : [];
+    const { firstRun, ...kept } = this.meta, m = this.metaWrite({ ...kept, ...change });
+    if (replace) { clearTimeout(saveTimer); pending = false; }   // lo que había en memoria ya no debe escribirse encima
+    await db.batch({ ...puts, ...m.puts }, [...dels, ...m.dels]);
+    Object.assign(this.meta, change); delete this.meta.firstRun;
+    mediaCache.clear(); if (replace) await this._loadActive(); this.emit();
     return added;
   },
   async snapshot(reason = '') {
@@ -315,13 +329,24 @@ export const store = {
   async storageEstimate() {
     try { const e = await navigator.storage?.estimate?.(); return e || null; } catch { return null; }
   },
-  async resetAll() {
-    await this.snapshot('antes de restablecer la aplicación');
-    const keepVault = this.meta.vault;   // si los datos están protegidos, la protección se mantiene
-    const keys = (await db.keys()).filter(k => typeof k === 'string' && !k.startsWith(SNAP_PREFIX));
-    await db.batch({}, keys);
+  // Borra las copias internas de este dispositivo. Devuelve cuántas había.
+  async deleteSnapshots() {
+    const snaps = (await db.keys()).filter(k => typeof k === 'string' && k.startsWith(SNAP_PREFIX));
+    if (snaps.length) await db.batch({}, snaps);
+    return snaps.length;
+  },
+  // Restablece la app. Con wipe no queda nada: ni copias internas, ni contraseña, ni los datos de la primera versión.
+  async resetAll({ wipe = false } = {}) {
+    if (!wipe) await this.snapshot('antes de restablecer la aplicación');
+    const vault = wipe ? null : this.meta.vault;   // si se guardan copias internas cifradas, su protección se mantiene
+    const keys = (await db.keys()).filter(k => typeof k === 'string' && (wipe || !k.startsWith(SNAP_PREFIX)));
+    const fresh = { schema: 1, active: null, profiles: [], pins: {}, legacyMigrated: true, lastSnapshot: null, createdAt: new Date().toISOString(), ...(vault ? { vault } : {}) };
+    clearTimeout(saveTimer); pending = false;
+    await db.batch(this.metaWrite(fresh).puts, keys);
+    if (!vault) vaultKey.set(null);
+    if (wipe) try { for (const k of Object.keys(localStorage)) if (k.startsWith('pictomaru')) localStorage.removeItem(k); } catch { /* sin almacenamiento local */ }
     this.meta = null; this.data = null; mediaCache.clear();
-    await this.init(); this.meta.legacyMigrated = true; if (keepVault) this.meta.vault = keepVault; await this.saveMeta(); this.emit();
+    await this.init(); this.emit();
   }
 };
 

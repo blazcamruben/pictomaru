@@ -25,6 +25,9 @@ const origin = { headers: { Origin: 'https://localhost' } };
 for (const [what, url, o] of [['recoger', 'https://ntfy.sh/' + t + '/json?poll=1&since=all', origin], ['adjunto', file.url, origin],
   ['publicar', 'https://ntfy.sh/' + t + '?firebase=no', { method: 'POST', body: 'PM1 dPRUEBA cors', headers: { Origin: 'https://localhost' } }]]) {
   const r = await fetch(url, o), a = r.headers.get('access-control-allow-origin');
+  // ntfy.sh bloquea los envíos desde páginas web desde el 16/12/2026. La app lo explica y pide un servidor propio; aquí se
+  // deja constancia para enterarse si vuelve a admitirlos. Leer sí debe funcionar.
+  if (what === 'publicar' && r.status === 403) { console.log('::warning::ntfy.sh sigue bloqueando los envíos desde la app (403): el vínculo necesita un servidor propio'); continue; }
   if (!r.ok || !(a === '*' || a === 'https://localhost')) fail('CORS en ' + what + ': ' + r.status + ' ' + a);
   console.log('CORS ' + what + ': ' + a);
 }

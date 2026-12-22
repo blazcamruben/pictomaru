@@ -883,8 +883,8 @@ async def main():
             await p5.get_by_role('button', name='🔐 Activar protección con contraseña').click()
             await p5.locator('dialog input[name=va]').fill('clave-tablet-1'); await p5.locator('dialog input[name=vb]').fill('clave-tablet-1')
             await p5.locator('dialog button[type=submit]').click(); await p5.wait_for_timeout(4000)
-            raw = await p5.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.get('p:'+m.result.active);g.onsuccess=()=>r(JSON.stringify(g.result)+'|'+String(!!g.result.__enc))}}})")
-            plain_leak = 'Secreto de prueba' in raw or 'Núcleo' in raw
+            raw = await p5.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.getAll(IDBKeyRange.bound('p:','p:~'));g.onsuccess=()=>r(JSON.stringify(m.result)+JSON.stringify(g.result)+'|'+String(g.result.every(x=>x.__enc)))}}})")
+            plain_leak = 'Secreto de prueba' in raw or 'Núcleo' in raw or 'Principal' in raw   # tampoco el nombre del perfil
             await p5.reload(); await p5.wait_for_timeout(1000)
             locked = await p5.get_by_role('heading', name='Datos protegidos').count()
             await p5.get_by_label('Contraseña').fill('otra-clave-9'); await p5.get_by_role('button', name='Abrir').click(); await p5.wait_for_timeout(2500)
@@ -900,6 +900,41 @@ async def main():
             ok = raw.endswith('|true') and not plain_leak and locked == 1 and 'incorrecta' in err and fav == 1 and 'Secreto de prueba' in raw2
             return ok, f'cifrado={raw.endswith("|true")}, texto visible={plain_leak}, pide contraseña={locked == 1}, errónea="{err}", datos tras abrir={fav == 1}, descifrado al quitar={"Secreto de prueba" in raw2}'
         await step('Protección de datos en el dispositivo: cifrado, desbloqueo y descifrado', t_vault())
+
+        async def t_robust():
+            IMP = "const {store}=await import('./js/core/store.js');const {db}=await import('./js/core/db.js');const {vault}=await import('./js/core/vault.js');"
+            enc = "const enc=async()=>{const o={};for(const k of await db.keys())if(k!=='meta')o[k]=(await db.getRaw(k))?.__enc===1;return o};"
+            async def ev(P, js): return await P.evaluate("async()=>{" + IMP + enc + js + "}")
+            async def unlock(P):
+                await P.reload(); await P.get_by_label('Contraseña').fill('clave-tablet-1'); await P.get_by_role('button', name='Abrir').click()
+                await P.wait_for_selector('#main[data-screen]', timeout=20000); await P.wait_for_timeout(1500)
+            # Se cierra la app a mitad del cifrado y, después, a mitad del descifrado: siempre se puede abrir y se termina solo
+            HALF = "const o=db.convert;let n=0;db.convert=(k,f)=>++n>1?new Promise(()=>{}):o(k,f);"
+            c, P = await new_page(browser); CURRENT['page'] = P
+            await ev(P, "store.data.favorites.unshift({id:'v2',text:'Sigue aquí'});store.save();await store.flush();await store.snapshot('x')")
+            half = await ev(P, HALF + "vault.enable(store,'clave-tablet-1');await new Promise(r=>setTimeout(r,2500));return Object.values(await enc())")
+            await unlock(P)
+            r1 = await ev(P, "return {todo:Object.values(await enc()).every(Boolean),estado:store.meta.vault.state||'',fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            half2 = await ev(P, HALF + "vault.disable(store).catch(()=>{});await new Promise(r=>setTimeout(r,1500));return Object.values(await enc())")
+            await unlock(P)
+            r2 = await ev(P, "return {nada:!Object.values(await enc()).some(Boolean),vault:!!store.meta.vault,fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            # Sin espacio al cifrar: se deja como estaba
+            r3 = await ev(P, "const o=db.convert;let n=0;db.convert=(k,f)=>{if(++n===2)return Promise.reject(new Error('sin espacio'));return o(k,f)};let e='';try{await vault.enable(store,'clave-tablet-1')}catch(x){e=x.message}db.convert=o;return {e,vault:!!store.meta.vault,cifrado:Object.values(await enc()).some(Boolean)}")
+            # Restaurar una copia: si falla no se pierde nada; si va bien no quedan vídeos huérfanos
+            r4 = await ev(P, "const b=store.parseBackup(JSON.stringify(await store.exportBackup()));await db.set('vid:'+store.meta.active+'.viejo','data:video/mp4;base64,AAAA');const antes=(await db.keys()).filter(k=>!k.startsWith('snap:')).sort().join();"
+                "const o=db.batch;db.batch=(p={},d=[])=>Object.keys(p).some(k=>k.startsWith('p:'))?Promise.reject(new Error('sin espacio')):o(p,d);let e='';try{await store.importBackup(b,'replace')}catch(x){e=x.message}db.batch=o;"
+                "const igual=antes===(await db.keys()).filter(k=>!k.startsWith('snap:')).sort().join();await store.importBackup(b,'replace');return {e,igual,huerfanos:(await db.keys()).filter(k=>k.includes('viejo')).length,fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            await P.reload(); await P.wait_for_selector('#main[data-screen]'); fav = await ev(P, "return store.data.favorites.some(f=>f.text==='Sigue aquí')")
+            # Restablecer sin dejar copias internas
+            await go(P, 'settings'); await unlock_family_no_pin(P); await P.get_by_role('tab', name='💾 Copias').click()
+            await P.get_by_role('button', name='⚠️ Restablecer la aplicación').click(); await P.get_by_role('button', name='Continuar').click()
+            await P.locator('dialog input[name=wipe]').check(); await P.get_by_role('button', name='Borrar todo').click(); await P.wait_for_timeout(1500)
+            left = await ev(P, "let t='';for(const k of await db.keys())t+=JSON.stringify(await db.getRaw(k));return t.includes('Sigue aquí')")
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            ok = (True in half and False in half and r1 == {'todo': True, 'estado': '', 'fav': True} and True in half2 and False in half2 and r2 == {'nada': True, 'vault': False, 'fav': True}
+                  and r3 == {'e': 'sin espacio', 'vault': False, 'cifrado': False} and r4 == {'e': 'sin espacio', 'igual': True, 'huerfanos': 0, 'fav': True} and fav and not left and not errs)
+            return ok, f'cifrado a medias → {r1}; descifrado a medias → {r2}; sin espacio al cifrar → {r3}; restaurar → {r4}; tras restablecer del todo queda algo={left}; errores={errs[:2]}'
+        await step('Datos a salvo: cifrar, descifrar o restaurar a medias no pierde nada; restablecer del todo no deja copias', t_robust())
 
         async def t_welcome():
             c4, p4 = await new_page(browser, skip_welcome=False)
@@ -2506,6 +2541,47 @@ async def main():
                   and photo_alt == 'Hemos plantado semillas' and 'Visto por Mamá' in seen and 'Le ha encantado' in done_txt and '1 hechas de 1' in summary and '🏡 Casa: 1' in summary and '🏫 Cole: 1' in summary and pdf == b'%PDF-' and not plain)
             return ok, f'mensaje rápido={got_msg}; tarea en casa={task_txt.splitlines()[0][:40]!r}; registro del cole en casa={"🏫 Cole" in goal_txt}; parte={"Muy contento" in rep_txt}; foto={photo_alt!r}; «visto»={seen!r}; tarea hecha en el cole={"Le ha encantado" in done_txt}; resumen casa/cole={"🏡 Casa: 1" in summary}/{"🏫 Cole: 1" in summary}; PDF={pdf!r}; texto legible en ntfy={plain}'
         await step('Casa y cole: objetivos compartidos, tareas para casa, parte del día, fotos, mensajes rápidos, «visto» y resumen semanal', t_link_work())
+
+        async def t_link_away():
+            import urllib.parse as up
+            msgs, files, state = [], {}, {'fail': True}
+            async def ntfy(route):
+                req = route.request; u = up.urlparse(req.url); q = up.parse_qs(u.query); cors = {'Access-Control-Allow-Origin': '*'}
+                if u.path.startswith('/file/'): return await route.fulfill(status=503 if state['fail'] else 200 if u.path in files else 404, headers=cors, body='' if state['fail'] else files.get(u.path, ''))
+                topic = u.path.strip('/').split('/')[0]
+                if req.method in ('POST', 'PUT'):
+                    body = req.post_data or ''; mid = 'z%d' % (len(msgs) + 1000 * state.get('n', 0))
+                    m = {'id': mid, 'time': int(time.time()), 'event': 'message', 'topic': topic, 'message': q['message'][0] if 'filename' in q else body}
+                    if 'filename' in q: files['/file/' + mid + '.txt'] = body; m['attachment'] = {'url': 'https://ntfy.sh/file/' + mid + '.txt', 'expires': int(time.time()) + 10800}
+                    msgs.append(m); return await route.fulfill(status=200, headers=cors, body=json.dumps(m))
+                since = q.get('since', ['all'])[0]
+                return await route.fulfill(status=200, headers=cors, body=''.join(json.dumps(m) + '\n' for m in msgs if m['topic'] == topic and (since == 'all' or m['time'] >= int(since))))
+            ca, A = await new_page(browser); cb, B = await new_page(browser)
+            for c in (ca, cb): await c.route('https://ntfy.sh/**', ntfy)
+            async def ev(P, js, arg=None): return await P.evaluate("async(arg)=>{const {store}=await import('./js/core/store.js');const S=await import('./js/core/sync.js');const id=store.meta.active;const sync=async()=>{for(let i=0;i<40;i++){const r=await S.syncAll();if(r.reason!=='busy')return r;await new Promise(x=>setTimeout(x,100))}};" + js + "}", arg)
+            code = await ev(A, "const c=await S.joinLink(id,S.newCode(),{name:'Casa',role:'familia'});await sync();return c")
+            await ev(B, "await S.joinLink(id,arg,{name:'Cole',role:'profesor'});await sync()", code); await ev(A, "await sync()"); await ev(B, "await sync()")
+            # Una sincronización en segundo plano no borra el mensaje a medio escribir, y lo que llega sí se ve
+            await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
+            await B.get_by_label('Escribe un mensaje').fill('A medio escribir'); await ev(A, "await S.emit(id,'msg',{text:'Llega mientras escribes',role:'familia'});await sync()"); await ev(B, "await sync()")
+            typed = await B.get_by_label('Escribe un mensaje').input_value(); shown = 'Llega mientras escribes' in await B.locator('.link-msgs').inner_text()
+            await ev(B, "store.data.link.msgs=[];store.save()")
+            # Un adjunto falla un momento: se reintenta y llega una sola vez
+            await ev(A, "await S.emit(id,'materials',{materials:{format:'pictomaru-materiales',items:[],pad:'x'.repeat(9000)}});await sync()")
+            r1 = await ev(B, "await sync();return [store.data.link.pending.length,store.data.link.error]"); state['fail'] = False
+            r2 = await ev(B, "await sync();await sync();return [store.data.link.pending.length,store.data.link.error]")
+            # Fin de semana: casa escribe, cambia y quita cosas; ntfy lo borra todo antes de que el cole vuelva
+            ids = await ev(A, "const [x,y]=store.data.agenda;const at=new Date().toISOString();const ev=await S.emit(id,'msg',{text:'El lunes no va al cole',role:'familia'});store.data.link.msgs.push({id:ev.id,at:ev.at,from:'Casa',role:'familia',text:'El lunes no va al cole',mine:true});"
+                "Object.assign(x,{title:'Cambiada en casa',updatedAt:at});await S.emit(id,'agenda',{item:{...x,img:''}});store.data.agenda=store.data.agenda.filter(z=>z.id!==y.id);store.save();await S.emit(id,'agenda-del',{id:y.id});await sync();return [x.id,y.id]")
+            msgs.clear(); files.clear(); state['n'] = 1
+            await ev(B, "store.data.link.syncedAt=new Date(Date.now()-60*3600e3).toISOString();store.data.link.last-=200;await store.save();await store.flush();await sync()")
+            before = await ev(B, "return store.data.link.msgs.length"); await ev(A, "await sync();await sync()"); await ev(B, "await sync();await sync()")
+            r3 = await ev(B, "return {msgs:store.data.link.msgs.map(m=>m.text),titulo:store.data.agenda.find(a=>a.id===arg[0])?.title,borrada:!store.data.agenda.some(a=>a.id===arg[1])}", ids)
+            leak = any(w in json.dumps(msgs) + json.dumps(files) for w in ('lunes', 'Cambiada')); errs = A.errors + B.errors
+            await ca.close(); await cb.close()
+            ok = typed == 'A medio escribir' and shown and r1[0] == 0 and r1[1] and r2 == [1, ''] and before == 0 and r3 == {'msgs': ['El lunes no va al cole'], 'titulo': 'Cambiada en casa', 'borrada': True} and not leak and not errs
+            return ok, f'texto a medias={typed!r}, mensaje nuevo visible={shown}; adjunto con fallo pasajero: {r1} → {r2}; tras el fin de semana: {before} mensajes → {r3}; legible en el servidor={leak}; errores={errs[:2]}'
+        await step('Vínculo: un adjunto que falla se reintenta y, tras días sin conexión, llegan mensajes, cambios y borrados', t_link_away())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

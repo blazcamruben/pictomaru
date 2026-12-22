@@ -31,6 +31,27 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then echo "publicar=no" >> $GITHUB_OUTPUT
           elif gh release view "$T" >/dev/null 2>&1; then echo "publicar=ya" >> $GITHUB_OUTPUT; echo "La versión $T ya está publicada."
           else echo "publicar=si" >> $GITHUB_OUTPUT; fi
+  pruebas:
+    # Las mismas pruebas de la app en Chrome que en los Pull Requests: si fallan, no se publica.
+    needs: comprobar
+    if: needs.comprobar.outputs.publicar != 'ya'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm run check && npm test
+      - uses: ./.github/actions/espeak
+      - uses: ./.github/actions/piper
+      - uses: ./.github/actions/wllama
+      - uses: ./.github/actions/transformers
+      - run: npm run android:prepare
+      - name: Pruebas de extremo a extremo y auditoría (Chrome)
+        run: |
+          pip install --quiet playwright opencv-python-headless pillow
+          python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
+          python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
   release:
     needs: comprobar
     if: needs.comprobar.outputs.publicar != 'ya'
@@ -42,7 +63,7 @@ jobs:
         with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run check && npm test
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
@@ -224,7 +245,7 @@ jobs:
         if: always()
         run: cat emulador/actualizacion.txt >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
   publicar:
-    needs: [comprobar, probar]
+    needs: [comprobar, probar, pruebas]
     if: needs.comprobar.outputs.publicar == 'si'
     runs-on: ubuntu-latest
     steps:

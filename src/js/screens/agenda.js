@@ -195,7 +195,7 @@ export function render(root) {
     const r = await pictoEditor({ label: st.title, emoji: st.emoji, kw: st.kw, img: st.img }, { title: it ? 'Editar actividad' : 'Nueva actividad', withText: false, withAudio: false, extra, labelMax: 80, labelText: 'Actividad' });
     if (!r) return;
     const days = [...dayBtns.querySelectorAll('button')].map((b, i) => b.getAttribute('aria-pressed') === 'true' ? [1, 2, 3, 4, 5, 6, 0][i] : null).filter(x => x !== null);
-    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, warn: Number(warn.value), routine: routine.value };
+    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, warn: Number(warn.value), routine: routine.value, updatedAt: new Date().toISOString() };
     if (!out.date && !out.days.length) return toast('Elige al menos un día o una fecha.', 'warn');
     if ((out.reminder || out.warn) && !out.time) return toast('Para el recordatorio o el aviso hace falta una hora.', 'warn');
     if (it) Object.assign(it, out); else { if (d.agenda.length >= 150) return toast('Máximo de 150 actividades.'); d.agenda.push(out); }

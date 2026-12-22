@@ -217,6 +217,8 @@ async function boot() {
     const rawMeta = await db.get('meta');
     if (vault.enabled(rawMeta)) await unlockScreen(rawMeta);
     await store.init();
+    // Si la app se cerró mientras cifraba o descifraba los datos, se termina ahora en segundo plano.
+    vault.resume(store).then(done => { if (done) toast('Se ha terminado el cambio de protección que quedó a medias.'); }).catch(e => { console.warn(e); toast('No se pudo terminar el cambio de protección. Se intentará otra vez al volver a abrir.', 'warn'); });
   } catch (e) {
     console.error(e);
     $('#main').replaceChildren(h('div', { class: 'card error-card' }, h('h1', { text: 'No se pudo abrir el almacenamiento' }),

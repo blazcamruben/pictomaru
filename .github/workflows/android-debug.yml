@@ -21,8 +21,6 @@ jobs:
         run: npm run check
       - name: Pruebas unitarias
         run: npm test
-      - name: Vínculo con el ntfy.sh real (sin cuenta)
-        run: node tests/net/ntfy_real.mjs
       - name: QR comparado con la biblioteca de referencia
         run: |
           pip install --quiet qrcode
@@ -50,6 +48,10 @@ jobs:
           python3 tests/net/dictation_real.py --chrome "$(which google-chrome || which chromium)" --wav "$RUNNER_TEMP/frase.wav"
       - name: Auditoría de accesibilidad y rendimiento
         run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
+      # Va al final para que un cambio en ntfy.sh (servicio ajeno) no impida ejecutar las demás pruebas. Sigue siendo obligatoria.
+      - name: Vínculo con el ntfy.sh real (sin cuenta)
+        if: always()
+        run: node tests/net/ntfy_real.mjs
       - name: Guardar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,7 +71,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       # ubuntu-latest ya incluye Android SDK (ANDROID_HOME). No se usa setup-android: fallaba con el paquete obsoleto "tools".
       - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
       - uses: ./.github/actions/wllama
