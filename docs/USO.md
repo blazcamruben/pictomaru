@@ -251,7 +251,7 @@ En la otra tablet: en la primera pantalla «¿Quién va a usar PICTOMARU?» → 
 4. Ponlas en Casa y cole → ⚙️ Vínculo → Servidor del vínculo **en una sola tablet** y pulsa **Guardar servidor**: la app comprueba que funciona. (También se pueden dejar puestas para todos en `src/js/core/sync-config.js`.)
 5. Enseña el **QR** a las demás tablets, o usa **Enviar el código**: les pasa también el servidor. Las que ya estaban unidas deben escanearlo otra vez; no pierden mensajes ni lo pendiente de enviar.
 
-Los proyectos gratuitos de Supabase [se pausan si apenas se usan durante 7 días](https://supabase.com/docs/guides/platform/free-plan-pausing) (en vacaciones, por ejemplo): se reactivan desde supabase.com. Los avisos con la app cerrada todavía solo funcionan con ntfy.sh.
+Los proyectos gratuitos de Supabase [se pausan si apenas se usan durante 7 días](https://supabase.com/docs/guides/platform/free-plan-pausing) (en vacaciones, por ejemplo): se reactivan desde supabase.com. Los avisos con la app cerrada funcionan también con este servidor desde la 1.41.0.
 
 ## 📦 Pasar a otra tablet (sin internet)
 

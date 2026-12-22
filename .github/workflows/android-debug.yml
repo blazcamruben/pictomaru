@@ -76,6 +76,8 @@ jobs:
       - uses: ./.github/actions/piper
       - uses: ./.github/actions/wllama
       - uses: ./.github/actions/transformers
+      - name: Avisos con servidor propio (lectura de Supabase, en Java)
+        run: bash tests/java/run.sh
       - name: Preparar proyecto Android
         env:
           PICTOMARU_DEBUG_BUILD: '1'

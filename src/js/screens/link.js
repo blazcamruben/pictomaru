@@ -108,12 +108,11 @@ export function render(root) {
       h('p', { class: 'muted', text: '🌐 ntfy.sh guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, al volver las demás le reenvían los mensajes, el cuaderno, la agenda y las tareas recientes, en cuanto abran PICTOMARU. Las fotos y los materiales solo se guardan 3 horas.' }));
   }
 
-  // Avisos con la app cerrada (solo en la app de Android y con ntfy).
-  function notifyBox(srv) {
+  // Avisos con la app cerrada (solo en la app de Android).
+  function notifyBox() {
     const box = h('div', { class: 'stack notify-box' });
     import('../core/linknotify.js').then(async ln => {
       if (!ln.available()) return box.replaceChildren(h('p', { class: 'muted', text: '🔔 Los avisos con la app cerrada solo funcionan en la app de Android.' }));
-      if (srv.kind !== 'ntfy') return box.replaceChildren(h('p', { class: 'muted', text: '🔔 Los avisos con la app cerrada funcionan con el servidor sin cuenta (ntfy).' }));
       const sw = (label, checked, onchange) => { const c = h('input', { type: 'checkbox', onchange }); c.checked = checked; return h('label', { class: 'switch' }, c, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: label })); };
       const paint = () => box.replaceChildren(
         h('h3', { text: '🔔 Avisos' }),
@@ -144,7 +143,7 @@ export function render(root) {
       canManage ? h('button', { type: 'button', class: 'btn small danger', 'aria-label': 'Quitar ' + m.name + ' del vínculo', text: 'Quitar', onclick: () => rotate([m.device], 'El vínculo cambiará de código y ' + m.name + ' dejará de recibir y enviar cosas de ' + p.name + '. Las demás tablets pasan solas al código nuevo. Lo que ' + m.name + ' ya tenía se queda en su tablet.') }) : ''))) : h('p', { text: 'Todavía no se ha unido ninguna otra tablet.' });
     return h('section', { class: 'card stack', 'aria-label': 'Detalles del vínculo' }, h('h2', { text: '✅ Vínculo activo' }),
       h('h3', { text: 'Tablets vinculadas' }), list,
-      notifyBox(srv),
+      notifyBox(),
       canManage ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🔐 Cambiar el código', onclick: () => rotate([], 'Úsalo si el código o un QR ha llegado a quien no debía. Las tablets de la lista pasan solas al código nuevo; nadie más podrá entrar con el código o los QR antiguos.') })) : '',
       h('p', { class: 'muted', text: (link.syncedAt ? 'Última sincronización: ' + fmtDate(link.syncedAt) : 'Aún no se ha sincronizado.') + (link.outbox.length ? ' · Pendientes de enviar: ' + link.outbox.length : '') + ' · Servidor: ' + serverLabel(srv) }),
       link.error ? h('p', { class: 'error', text: 'No se pudo sincronizar: ' + link.error + '. Se volverá a intentar solo.' }) : '',

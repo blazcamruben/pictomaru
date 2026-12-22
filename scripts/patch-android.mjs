@@ -42,7 +42,7 @@ await writeFile(manifestPath, manifest);
 const javaDir = join(app, 'src', 'main', 'java', 'es', 'pictomaru', 'app');
 await cp(join(root, 'resources', 'android', 'java', 'ApkInstallerPlugin.java'), join(javaDir, 'ApkInstallerPlugin.java'));
 // Avisos del vínculo con la app cerrada (WorkManager)
-for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java', 'PictoWidgetProvider.java', 'PictoWidgetPlugin.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
+for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java', 'LinkServer.java', 'PictoWidgetProvider.java', 'PictoWidgetPlugin.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
 const mainPath = join(javaDir, 'MainActivity.java');
 let mainAct = await readFile(mainPath, 'utf8');
 if (!mainAct.includes('ApkInstallerPlugin')) {

@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Avisos del vínculo casa-cole con la app cerrada. La página le pasa, por cada alumno vinculado, el tema de ntfy,
+ * Avisos del vínculo casa-cole con la app cerrada. La página le pasa, por cada alumno vinculado, el tema de ntfy (o el canal de Supabase),
  * la clave AES del vínculo (ya derivada) y el nombre; Android revisa cada 15 minutos (WorkManager, con internet)
  * si hay novedades de las otras tablets, las descifra en la propia tablet y enseña un aviso. Nada sale de la tablet
  * salvo la consulta al servidor, que ya hacía la app.
@@ -37,7 +37,7 @@ public class LinkNotifyPlugin extends Plugin {
         boolean enabled = call.getBoolean("enabled", false);
         JSArray links = call.getArray("links", new JSArray());
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        LinkNotifyWorker.mergeConfig(p, enabled, call.getString("server", "https://ntfy.sh"), call.getString("me", ""), call.getBoolean("showText", true), links.toString());
+        LinkNotifyWorker.mergeConfig(p, enabled, call.getString("server", "https://ntfy.sh"), call.getString("apikey", ""), call.getString("me", ""), call.getBoolean("showText", true), links.toString());
         WorkManager wm = WorkManager.getInstance(ctx);
         if (enabled && links.length() > 0) {
             Constraints c = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();

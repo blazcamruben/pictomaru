@@ -1,4 +1,4 @@
-// Avisos del vínculo casa-cole con la app cerrada (solo en la app de Android, con el servidor ntfy).
+// Avisos del vínculo casa-cole con la app cerrada (solo en la app de Android), con ntfy o con el servidor propio de Supabase.
 // Android revisa cada 15 minutos si las otras tablets han mandado algo y enseña un aviso. Para poder leerlo, la app le
 // pasa la clave del vínculo ya derivada; se guarda solo en el almacenamiento privado de la app, como el resto de datos.
 import { store } from './store.js';
@@ -19,14 +19,15 @@ async function rawKey(code) {
 export async function configure() {
   if (!available()) return null;
   const sync = await import('./sync.js');
-  const srv = sync.server(), on = isOn() && srv.kind === 'ntfy', links = [];
+  const srv = sync.server(), on = isOn(), own = srv.kind === 'supabase', links = [];
   if (on) for (const p of store.meta.profiles) {
     const d = p.id === store.meta.active ? store.data : await store.loadProfileData(p.id), l = d.link;
     if (!l?.code || l.revoked) continue;
     const { channel } = await sync.deriveLink(l.code);
-    links.push({ topic: sync.ntfy.topic(channel), key: await rawKey(l.code), name: p.name, since: l.last ? Math.floor(l.last) : Math.floor(Date.now() / 1000) });
+    // «since» es la hora del último mensaje (ntfy) o su número (Supabase; -1 = desde ahora, sin avisar de lo antiguo).
+    links.push({ topic: own ? channel : sync.ntfy.topic(channel), key: await rawKey(l.code), name: p.name, since: l.last ? Math.floor(l.last) : own ? -1 : Math.floor(Date.now() / 1000) });
   }
-  return plugin('LinkNotify').configure({ enabled: on, links, server: srv.url, me: sync.deviceId(), showText: store.meta.linkNotify?.text !== false });
+  return plugin('LinkNotify').configure({ enabled: on, links, server: srv.url, apikey: own ? srv.key : '', me: sync.deviceId(), showText: store.meta.linkNotify?.text !== false });
 }
 export async function setOn(on, showText = store.meta.linkNotify?.text !== false) {
   if (on && notifications.available() && !(await notifications.ensurePermission())) return false;

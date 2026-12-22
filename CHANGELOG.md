@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.41.0 (22/12/2026)
+- **🔔 Avisos con la app cerrada también con el servidor propio (Supabase)**: Android revisa cada 15 minutos más o menos y avisa de mensajes, tareas, fotos o partes del día nuevos. Se activan en Casa y cole → ⚙️ Vínculo → Avisos. Al activarlos no avisa de lo antiguo, y si falla la conexión sigue por donde iba.
+
 ## 1.40.0 (22/12/2026)
 - **🖧 Servidor propio mucho más fácil**: se configura en una sola tablet y el QR y el código del vínculo se lo pasan a las demás. Al guardarlo se comprueba que funciona y, si no, se dice qué falta (la tabla, la clave, el proyecto en pausa…).
 - **👥 Varios alumnos en una tablet**: dos cambios a la vez en un alumno que no está abierto (por ejemplo, al sincronizar y al apuntar algo en el panel de clase) ya no se pisan.
