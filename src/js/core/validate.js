@@ -126,11 +126,14 @@ export function normTale(t) {
   return { id: id(t.id, gen), title: str(t.title, 60) || 'Cuento', shared: shared(t.shared), ...pic(t), pages: pages.length ? pages : [{ text: '', emoji: '📖', kw: '', img: '' }] };
 }
 export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', shared: shared(r?.shared), steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
+const DAY1 = /^\d{4}-\d{2}-\d{2}$/, day1 = v => (DAY1.test(v) ? v : '');
 export function normAgendaItem(a) {
   const days = arr(a?.days, 7).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
   return { id: id(a?.id, gen), title: str(a?.title, 80) || 'Actividad', emoji: emoji(a?.emoji) || '📌', kw: str(a?.kw, 60), img: ref(a?.img),
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(a?.time) ? a.time : '', days: [...new Set(days)].sort(),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared), updatedAt: isoOr(a?.updatedAt) };
+    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared), updatedAt: isoOr(a?.updatedAt),
+    // Varios días seguidos o final de lo que se repite, principio, días sueltos sin ella y actividades que quita (días sin cole).
+    until: day1(a?.until), from: day1(a?.from), skip: arr(a?.skip, 60).filter(k => DAY1.test(k)), hides: arr(a?.hides, 60).filter(idOk) };
 }
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
 export const PLACES = ['casa', 'cole', 'terapia'];

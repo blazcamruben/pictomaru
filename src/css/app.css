@@ -230,6 +230,12 @@ dialog.modal form { display: grid; gap: 14px; padding: 22px; }
 .preview-img { width: 96px; height: 96px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface-2); }
 table.data { width: 100%; border-collapse: collapse; font-size: .92rem; }
 table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+dialog.modal.scan-open { max-height: calc(100vh - 100px); margin-bottom: 86px; }
+.cal-list { max-height: 44vh; overflow: auto; }
+.cal-list input[type=checkbox], .cal-off input { width: 26px; height: 26px; flex: none; }
+.cal-pic { width: 48px; height: 48px; display: block; flex: none; }
+.cal-off { border: 2px solid var(--line); border-radius: 14px; padding: 12px; }
+
 /* Control con la cara y los ojos */
 .face-ui { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .face-dot { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: #ffd400cc; border: 3px solid #0b1d2a; box-shadow: 0 0 0 3px #fff; }

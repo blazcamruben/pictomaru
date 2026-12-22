@@ -464,6 +464,11 @@ async function apply(p, events, after, seen, notes) {
     d.link.syncedAt = new Date().toISOString();
   });
 }
+// Muchos cambios de golpe en la agenda (importar un calendario): van juntos en un solo envío.
+export async function shareAgenda(profileId) {
+  const { link } = await store.loadProfileData(profileId); if (!link?.code || link.revoked || link.me?.ro) return;
+  await sendState(profileId); await syncAll();
+}
 async function sendState(profileId) {
   const d = await store.loadProfileData(profileId);
   const st = stateOf(d);
