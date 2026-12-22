@@ -53,22 +53,23 @@ public class LinkNotifyWorker extends Worker {
     }
 
     /** Guarda la configuración que manda la página sin perder lo que ya se había visto ("since" e identificadores). */
-    static synchronized void mergeConfig(SharedPreferences p, boolean enabled, String server, String me, boolean showText, String linksJson) {
+    static synchronized void mergeConfig(SharedPreferences p, boolean enabled, String server, String apikey, String me, boolean showText, String linksJson) {
         try {
-            JSONObject old = new JSONObject(p.getString("state", "{}"));
+            // Cada servidor numera a su manera: al cambiar de servidor no vale lo que se había visto en el anterior.
+            JSONObject old = server.equals(p.getString("server", server)) ? new JSONObject(p.getString("state", "{}")) : new JSONObject();
             JSONArray links = new JSONArray(linksJson);
             JSONObject state = new JSONObject();
             for (int i = 0; i < links.length(); i++) {
                 JSONObject l = links.getJSONObject(i);
                 String topic = l.optString("topic");
                 JSONObject prev = old.optJSONObject(topic);
-                long since = Math.max(l.optLong("since", 0), prev == null ? 0 : prev.optLong("since", 0));
+                long since = prev == null ? l.optLong("since", 0) : Math.max(l.optLong("since", 0), prev.optLong("since", 0));
                 JSONObject s = new JSONObject();
                 s.put("since", since);
                 s.put("seen", prev == null ? new JSONArray() : prev.optJSONArray("seen"));
                 state.put(topic, s);
             }
-            p.edit().putBoolean("enabled", enabled).putString("server", server).putString("me", me).putBoolean("showText", showText)
+            p.edit().putBoolean("enabled", enabled).putString("server", server).putString("apikey", apikey).putString("me", me).putBoolean("showText", showText)
                 .putString("links", linksJson).putString("state", state.toString()).apply();
         } catch (Exception e) {
             p.edit().putBoolean("enabled", enabled).putString("links", linksJson).apply();
@@ -82,6 +83,7 @@ public class LinkNotifyWorker extends Worker {
         // Con la app abierta ya avisa la propia app: no se repite.
         boolean fg = p.getBoolean("fg", false) && System.currentTimeMillis() - p.getLong("fgAt", 0) < 30 * 60 * 1000L;
         String server = p.getString("server", "https://ntfy.sh");
+        String apikey = p.getString("apikey", "");   // solo con servidor propio (Supabase)
         String me = p.getString("me", "");
         boolean showText = p.getBoolean("showText", true);
         JSONArray links = new JSONArray(p.getString("links", "[]"));
@@ -99,7 +101,18 @@ public class LinkNotifyWorker extends Worker {
             List<String> lines = new ArrayList<>();
             Map<String, Boolean> who = new LinkedHashMap<>();
             long maxTime = since;
-            try {
+            if (!apikey.isEmpty()) {
+                long[] cursor = { since };
+                try {
+                    LinkServer.read(LinkNotifyWorker::get, server, apikey, topic, me, cursor, payload -> {
+                        JSONObject ev; try { ev = new JSONObject(open(key, payload)); } catch (Exception e) { return; }
+                        String line = me.equals(ev.optString("device")) ? null : describe(ev, showText);
+                        if (line == null) return;
+                        res.found++; lines.add(line); who.put(ev.optString("from", "Otra tablet"), true);
+                    });
+                } catch (Exception e) { res.errors.add(e.getMessage() == null ? e.toString() : e.getMessage()); }
+                maxTime = cursor[0];
+            } else try {
                 String body = get(server + "/" + topic + "/json?poll=1&since=" + (since > 0 ? since : "all"), 4_000_000);
                 for (String ln : body.split("\n")) {
                     if (ln.trim().isEmpty()) continue;
@@ -191,15 +204,18 @@ public class LinkNotifyWorker extends Worker {
         return new String(c.doFinal(ct), StandardCharsets.UTF_8);
     }
 
-    static String get(String url, int max) throws Exception {
+    static String get(String url, int max) throws Exception { return get(url, new LinkedHashMap<>(), max); }
+
+    static String get(String url, Map<String, String> headers, int max) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(30000);
         c.setRequestProperty("User-Agent", "PICTOMARU");
+        for (Map.Entry<String, String> h : headers.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
         int code = c.getResponseCode();
         if (code < 200 || code >= 300) throw new Exception("El servidor respondió " + code);
         try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[16384]; int n, total = 0;
-            while ((n = in.read(buf)) > 0) { total += n; if (total > max) throw new Exception("Respuesta demasiado grande"); out.write(buf, 0, n); }
+            while ((n = in.read(buf)) > 0) { total += n; if (total > max) throw new LinkServer.TooBig(); out.write(buf, 0, n); }
             return out.toString("UTF-8");
         } finally { c.disconnect(); }
     }

@@ -84,6 +84,15 @@ check('Avisos del vínculo: con la app cerrada, Android lee un mensaje cifrado d
         await ln.setOn(false); const off=await ln.status(); await s.leaveLink(store.meta.active);
         return {{texts:c.texts, posted:c.posted, errors:c.errors, repeated:again.found, scheduled:st.scheduled, allowed:st.notificationsAllowed, afterOff:off.scheduled}};}})()""",
       lambda v: isinstance(sent, dict) and sent.get('enabled') and isinstance(v, dict) and v.get('texts') == ['💬 Tutora: Hola desde el cole'] and v.get('posted') and v.get('repeated') == 0 and v.get('scheduled') and v.get('afterOff') is False)
+# Servidor propio: aquí no hay un Supabase real; se comprueba que los avisos se activan, que Android consulta ese servidor
+# (y cuenta el fallo sin cerrarse ni avisar de nada) y que se apagan. La lectura se prueba en tests/java.
+check('Avisos del vínculo con servidor propio (Supabase): se programan y un servidor que no responde no da avisos falsos',
+      f"""(async()=>{{const s=await import('./js/core/sync.js'), {{store}}=await import('./js/core/store.js'), ln=await import('./js/core/linknotify.js');
+        await s.setServer('https://pictomaru-no-existe-prueba.supabase.co','sb_publishable_prueba_0123456789abcdef'); await s.joinLink(store.meta.active, s.newCode(), {{name:'Tablet de prueba', role:'familia'}});
+        await ln.setOn(true); const st=await ln.status(), c=await ln.checkNow(); await ln.setOn(false); const off=await ln.status();
+        await s.leaveLink(store.meta.active); await s.setServer('','');
+        return {{on:st.enabled&&st.scheduled, found:c.found, errors:c.errors.length, off:off.scheduled}};}})()""",
+      lambda v: v == {'on': True, 'found': 0, 'errors': 1, 'off': False})
 check('Complemento de actualización: descarga la versión publicada y abre el instalador', "fetch('https://api.github.com/repos/blazcamruben/pictomaru/releases/latest').then(r=>r.json()).then(j=>j.assets.find(a=>/instalable\\.apk$/.test(a.name)).browser_download_url).then(u=>Capacitor.Plugins.ApkInstaller.downloadAndInstall({url:u})).then(r=>r.bytes>1000000)")
 ws.close()
 sys.exit(0 if ok_all else 1)

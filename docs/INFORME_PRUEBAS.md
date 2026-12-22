@@ -1,8 +1,8 @@
 # Informe de pruebas y limitaciones
 
-Actualizado: 21/12/2026 · Versión 1.40.0
+Actualizado: 21/12/2026 · Versión 1.41.0
 
-> **Resultados de la 1.40.0**: 63 pruebas unitarias y 115 de extremo a extremo en Chrome superadas. Las pruebas de la APK en emuladores Android 12 y 16 se ejecutan en GitHub Actions en cada Pull Request; su resultado está en la pestaña «Actions». La lista completa y al día de pruebas es la que escribe `tests/e2e/run_e2e.py`. Las tablas de los apartados 1 a 4 son el detalle histórico de la versión 1.10.1 (27/11/2026).
+> **Resultados de la 1.41.0**: 63 pruebas unitarias y 115 de extremo a extremo en Chrome superadas. Las pruebas de la APK en emuladores Android 12 y 16 se ejecutan en GitHub Actions en cada Pull Request; su resultado está en la pestaña «Actions». La lista completa y al día de pruebas es la que escribe `tests/e2e/run_e2e.py`. Las tablas de los apartados 1 a 4 son el detalle histórico de la versión 1.10.1 (27/11/2026).
 
 Este informe distingue entre lo **verificado de forma automática**, lo **verificado en emulador Android** y lo que **queda pendiente de comprobar en un dispositivo físico**. No se da por bueno nada que no se haya ejecutado.
 
