@@ -2700,7 +2700,7 @@ async def main():
             async def on(k): return await P.evaluate("k=>import('./js/screens/agenda.js').then(m=>m.itemsForDate(new Date(k+'T12:00:00')).map(i=>(i.time||'-')+' '+i.title))", k)
             await load('cole.ical.zip', zb.getvalue()); dlg = P.locator('dialog.modal'); prev = await dlg.inner_text()
             unticked = not await dlg.get_by_label('Importar Reunión de padres').is_checked(); school = await dlg.locator('.cal-off').get_by_label('Colegio o trabajo').is_checked()
-            await P.screenshot(path=os.path.join(OUT, '89-calendario.png')) if 'OUT' in globals() else None
+            await P.set_viewport_size({'width': 412, 'height': 860}); await P.wait_for_timeout(200); await shot(P, '89-calendario'); await P.set_viewport_size({'width': 1100, 'height': 820})
             await dlg.get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400)
             hol, tue, trip, nxt = await on(K(0)), await on(K(1)), await on(K(3)), await on(K(8))
             # Otra vez, con la excursión a otra hora: se actualiza y no se repite. Un archivo que no es un calendario no rompe nada
