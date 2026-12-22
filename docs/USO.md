@@ -55,6 +55,20 @@ Al editar un pictograma se puede elegir **su idioma** (por ejemplo inglés en un
 
 También se le puede añadir su **signo**: grabar un vídeo o elegir un vídeo o foto de la galería. Con **Ajustes → Voz y tablero → Mostrar signos** activado, al tocar ese pictograma aparece el signo en una esquina (el vídeo en bucle y sin sonido; se cierra solo a los 10 s). Conviene grabar el signo como lo usa la persona, porque cambian según la zona.
 
+## 🙂 Control con la cara y los ojos (Ajustes → Accesibilidad)
+
+Para quien no puede tocar la pantalla. Usa la cámara delantera y funciona sin internet: la imagen se analiza en la tablet, no se guarda ni se envía. Se activa para cada alumno y solo funciona en las pantallas del alumno, no en las de adultos.
+
+- **🙂 Mover la cabeza** (recomendado): un puntero amarillo sigue la cabeza y el botón al que apunta se rodea. La **sensibilidad** se ajusta para quien hace movimientos muy pequeños. Al llegar arriba o abajo del todo, la pantalla se desplaza.
+- **👀 Mover los ojos** (experimental): primero hay que **calibrar** mirando 9 puntos; la app mide la precisión y dice si es buena, justa o mala. Con la cámara de una tablet es poco precisa: pocos botones, grandes, tablet fija y buena luz. No sustituye a un lector ocular.
+- **😌 Un gesto como pulsador**: los botones se resaltan uno a uno (barrido) y el gesto elige.
+
+**Cómo elige**: quedándose quieto encima (de 0,8 a 4 segundos) o con un gesto que se mantiene: cerrar los ojos, abrir la boca, sonreír o subir las cejas. Los gestos se comparan con la cara en reposo.
+
+Con **🧪 Probar** se ensaya con seis dibujos grandes. En la pantalla se ve siempre un cartel con la cámara activa, para **pausar** (⏸) o **volver a centrar** (🎯). Si deja de verse la cara no se elige nada, y al volver se centra solo. Con la cara no se puede cambiar de alumno ni entrar en los espacios de adultos.
+
+Consejos: tablet fija a la altura de la cara, a unos 40-60 cm, con la luz delante. Gasta más batería. Conviene ajustarlo con un terapeuta ocupacional o logopeda. La versión **ligera** no lo trae.
+
 ## 🤝 Tablero según el apoyo (Ajustes → Accesibilidad)
 
 Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila, el nivel de lenguaje y las opciones de Comunicar: **Muchísimo apoyo** (2 por fila, 5 palabras, modo sencillo y pulsación sostenida), **Bastante apoyo** (3 por fila), **Algo de apoyo** (4 por fila) y **Poco apoyo** (6 por fila, todo el vocabulario y teclado). Inspiradas en las intensidades de apoyo de la AAIDD (generalizado, extenso, limitado, intermitente). Son orientativas, no un diagnóstico; cada ajuste se puede cambiar después.

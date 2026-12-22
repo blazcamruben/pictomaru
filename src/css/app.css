@@ -230,8 +230,25 @@ dialog.modal form { display: grid; gap: 14px; padding: 22px; }
 .preview-img { width: 96px; height: 96px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface-2); }
 table.data { width: 100%; border-collapse: collapse; font-size: .92rem; }
 table.data th, table.data td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+/* Control con la cara y los ojos */
+.face-ui { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.face-dot { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: #ffd400cc; border: 3px solid #0b1d2a; box-shadow: 0 0 0 3px #fff; }
+.face-ring { position: absolute; border-radius: 20px; border: 6px solid var(--focus); overflow: hidden; }
+.face-ring::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--p, 0%); background: #ffd40066; }
+.face-ring.hit { animation: face-hit .35s; }
+@keyframes face-hit { from { box-shadow: 0 0 0 14px #ffd400; } to { box-shadow: 0 0 0 0 #ffd40000; } }
+.face-chip { position: absolute; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: .85rem; pointer-events: auto; }
+.face-btn { min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.face-trial { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.face-trial .btn { min-height: 96px; font-size: 2.6rem; justify-content: center; }
+dialog.cal { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); }
+.cal-dot { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle, #0b1d2a 0 6px, #ffd400 7px 100%); border: 3px solid #0b1d2a; }
+.cal-dot.go { animation: cal-go .7s; }
+@keyframes cal-go { from { transform: scale(1.9); } to { transform: scale(1); } }
+.cal-msg { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-weight: 700; padding: 0 20px; }
+.cal-stop { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); }
 @media print {
-  .topbar, .appfoot, .no-print, .toast, .scan-bar { display: none !important; }
+  .topbar, .appfoot, .no-print, .toast, .scan-bar, .face-ui { display: none !important; }
   body, main { background: #fff; color: #000; padding: 0; }
   .card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
 }

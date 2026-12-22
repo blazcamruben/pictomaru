@@ -30,7 +30,7 @@ Las copias de seguridad, los informes, las frases y los materiales solo salen de
 
 ## 4. Permisos de Android
 
-- **Cámara:** para escanear el QR del vínculo, para hacer fotos de los pasos de las rutinas y para «Apunta y aprende». La imagen se analiza en el propio dispositivo y no se envía.
+- **Cámara:** para escanear el QR del vínculo, para hacer fotos de los pasos de las rutinas, para «Apunta y aprende» y, si un adulto lo activa, para el control con la cara y los ojos. La imagen se analiza en el propio dispositivo y no se envía. En el control con la cara tampoco se guarda: solo se calcula hacia dónde apunta y qué gesto hace, no sirve para identificar a nadie, y un cartel avisa mientras la cámara está activa. De la calibración de la mirada se guardan en el dispositivo unos números de ajuste, sin imágenes.
 - **Micrófono:** para grabar mensajes y narraciones, y para el dictado por voz. El dictado se procesa en el propio dispositivo.
 - **Notificaciones:** recordatorios de la agenda y avisos del vínculo casa-cole.
 - **Internet:** para los usos del apartado 2.

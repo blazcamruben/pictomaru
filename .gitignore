@@ -17,3 +17,4 @@ src/vendor/piper/
 src/vendor/ort/
 src/vendor/wllama/
 src/vendor/transformers/
+src/vendor/mediapipe/

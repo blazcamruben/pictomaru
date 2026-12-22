@@ -1,4 +1,5 @@
 import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtDate, todayKey } from '../core/ui.js';
+import { calQuality } from '../core/facemath.js';
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { startSpace, setStartSpace } from '../core/spaces.js';
@@ -17,6 +18,7 @@ import { POS, SUPPORT_PRESETS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
 
 let tab = 'accesibilidad';
+const calText = err => ({ buena: '✅ Precisión buena.', justa: '🟡 Precisión justa: usa pocos botones y grandes.', mala: '🔴 Precisión mala: mejor mover la cabeza, o repetir con más luz y la tablet fija.' })[calQuality(err)];
 export function render(root, [initialTab]) {
   if (initialTab) tab = initialTab;
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Secciones de ajustes' });
@@ -58,10 +60,43 @@ export function render(root, [initialTab]) {
         toggle('Barrido automático', s.scan, v => set('scan', v)),
         field('Velocidad del barrido', select([['800', 'Rápido (0,8 s)'], ['1500', 'Normal (1,5 s)'], ['2500', 'Lento (2,5 s)'], ['4000', 'Muy lento (4 s)']], s.scanMs, { onchange: e => set('scanMs', Number(e.target.value)) }),
           'Los botones se resaltan uno a uno. Pulsa Espacio, Intro, la barra inferior o un pulsador adaptado para elegir.')),
+      faceCard(),
       h('div', { class: 'card stack' }, h('h2', { text: 'Audición' }),
         toggle('Subtítulos: mostrar en grande lo que dice la voz', s.captions, v => set('captions', v)),
         h('p', { class: 'muted', text: 'Útil si la persona usuaria o su interlocutor no oyen bien, o en sitios con ruido. Los avisos del temporizador y los recordatorios también vibran.' })),
       h('p', { class: 'muted', text: 'Compatible con lectores de pantalla (TalkBack): todos los botones tienen nombre accesible y las pantallas anuncian su título.' }));
+  }
+  // Control con la cara y los ojos (cámara delantera). Se usa en las pantallas del alumno, no en las de adultos.
+  function faceCard() {
+    const box = h('section', { class: 'card stack', 'aria-label': 'Control con la cara y los ojos' }), F = () => import('../core/facecontrol.js');
+    const put = (k, v) => { set('face', { ...s.face, [k]: v }); paint(); };
+    const run = fn => async e => { const b = e.currentTarget; b.disabled = true; try { await fn(await F()); } catch (er) { toast(er.message, 'error'); } b.disabled = false; };
+    const secs = l => l.map(v => [String(v), (v / 1000).toLocaleString('es') + (v === 1000 ? ' segundo' : ' segundos')]);
+    function paint() {
+      const f = s.face, cal = store.meta.faceCal?.[store.meta.active], pointer = f.mode !== 'switch';
+      const gestures = [['blink', '😌 Cerrar los ojos un momento'], ['mouth', '😮 Abrir la boca'], ['smile', '😄 Sonreír'], ['brows', '🤨 Subir las cejas']];
+      box.replaceChildren(h('h2', { text: '🙂 Control con la cara y los ojos' }),
+        h('p', { class: 'muted', text: 'Para quien no puede tocar la pantalla. Usa la cámara delantera: la imagen se analiza en la tablet, no se guarda ni se envía. Funciona sin internet.' }),
+        toggle('Usar la cara para manejar PICTOMARU', f.on, async v => {
+          if (v) try { await (await F()).check(); } catch (e) { toast(e.message, 'error'); return paint(); }
+          put('on', v); if (v) toast('Activado. Empieza a funcionar al volver a las pantallas del alumno.');
+        }),
+        f.on ? h('div', { class: 'stack' },
+          field('Cómo se maneja', select([['head', '🙂 Mover la cabeza (recomendado)'], ['eyes', '👀 Mover los ojos (experimental)'], ['switch', '😌 Un gesto como pulsador, con el barrido']], f.mode, { onchange: e => put('mode', e.target.value) }),
+            f.mode === 'head' ? 'Un puntero sigue la cabeza. Basta con movimientos pequeños.' : f.mode === 'eyes' ? 'Un puntero sigue la mirada. Con la cámara de una tablet es poco preciso: va mejor con pocos botones y grandes, la tablet fija y buena luz. No sustituye a un lector ocular.' : 'Los botones se resaltan uno a uno y el gesto elige. Es lo que menos movimiento pide.'),
+          f.mode === 'eyes' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn' + (cal ? '' : ' primary'), text: cal ? '🎯 Calibrar otra vez' : '🎯 Calibrar la mirada', onclick: run(async m => {
+            const r = await m.calibrateGaze(); if (r) toast(calText(r.err)); paint(); }) }), h('span', { class: cal ? 'muted' : 'error', text: cal ? calText(cal.err) : 'Falta calibrar: mientras tanto se usa la cabeza.' })) : '',
+          field('Cómo elige', select(pointer ? [['dwell', '⏱️ Quedarse quieto encima'], ...gestures] : gestures, pointer ? f.select : f.select === 'dwell' ? 'blink' : f.select, { onchange: e => put('select', e.target.value) })),
+          pointer && f.select === 'dwell' ? field('Tiempo quieto para elegir', select(secs([800, 1000, 1500, 2000, 3000, 4000]), f.dwell, { onchange: e => put('dwell', Number(e.target.value)) }), 'Si elige sin querer, sube el tiempo.')
+            : field('Tiempo que hay que mantener el gesto', select(secs([400, 600, 1000, 1500, 2000]), f.hold, { onchange: e => put('hold', Number(e.target.value)) }), 'Un parpadeo normal dura unas décimas y no cuenta.'),
+          f.mode === 'head' ? field('Sensibilidad', select([['1', 'Muy baja (movimientos amplios)'], ['2', 'Baja'], ['3', 'Normal'], ['4', 'Alta'], ['5', 'Muy alta (movimientos muy pequeños)']], f.sens, { onchange: e => put('sens', Number(e.target.value)) })) : '',
+          pointer ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '🧪 Probar', onclick: run(m => m.trial(s.face, () => {
+            let n = 0; const out = h('p', { role: 'status', 'data-noface': '', text: 'Mira al centro un segundo y ve a cada dibujo.' });
+            return modal('Probar el control con la cara', h('div', { class: 'stack' }, out, h('div', { class: 'face-trial' }, ['🍎', '🐶', '🚗', '⚽', '🌞', '🎵'].map(x => h('button', { type: 'button', class: 'btn', 'aria-label': 'Dibujo ' + x, text: x, onclick: () => { out.textContent = x + ' Elegido. Llevas ' + ++n + '.'; } })))), [{ label: 'Cerrar', value: null }]);
+          })) })) : '',
+          h('p', { class: 'muted', text: 'Consejos: tablet fija a la altura de la cara, a unos 40-60 cm, y la luz delante, no detrás. Abajo se ve siempre un cartel con la cámara activa, para pausar o volver a centrar. Gasta más batería. Es una ayuda de acceso que conviene ajustar con un terapeuta ocupacional o logopeda.' })) : '');
+    }
+    paint(); return box;
   }
   function voz() {
     const rate = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.rate, 'aria-label': 'Velocidad de la voz', onchange: e => set('rate', Number(e.target.value)) });
