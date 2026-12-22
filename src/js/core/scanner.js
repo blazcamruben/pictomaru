@@ -24,6 +24,8 @@ export function startScanner(container, ms = 1500) {
   const bar = document.getElementById('scan-bar');
   if (bar) { bar.hidden = false; onTap = () => onKey({ key: 'Enter', target: document.body, preventDefault() {} }); bar.addEventListener('click', onTap); }
 }
+// Elegir lo que está resaltado, como si se pulsara el pulsador (gestos con la cara).
+export const scannerPress = () => { onKey?.({ key: 'Enter', target: document.body, preventDefault() {} }); };
 export function stopScanner() {
   clearInterval(timer); timer = null;
   if (onKey) document.removeEventListener('keydown', onKey);

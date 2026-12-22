@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.42.0 (22/12/2026)
+- **🙂 Control con la cara y los ojos** (Ajustes → Accesibilidad), para quien no puede tocar la pantalla: un puntero que se mueve con la **cabeza**, con la **mirada** (experimental, con calibración que mide su precisión) o un **gesto como pulsador** del barrido. Se elige quedándose quieto encima o cerrando los ojos, abriendo la boca, sonriendo o subiendo las cejas.
+- Funciona sin internet con la cámara delantera: la imagen se analiza en la tablet y ni se guarda ni se envía. Un cartel avisa siempre de que la cámara está activa.
+- Con la cara no se puede entrar en los espacios de adultos ni cambiar de alumno. La versión ligera no lo trae.
+
 ## 1.41.0 (22/12/2026)
 - **🔔 Avisos con la app cerrada también con el servidor propio (Supabase)**: Android revisa cada 15 minutos más o menos y avisa de mensajes, tareas, fotos o partes del día nuevos. Se activan en Casa y cole → ⚙️ Vínculo → Avisos. Al activarlos no avisa de lo antiguo, y si falla la conexión sigue por donde iba.
 

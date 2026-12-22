@@ -2630,6 +2630,58 @@ async def main():
             return ok, f'aviso="{why}"; clave secreta="{t_secret[:45]}"; sin tabla="{t_table[:60]}", guardado={not not_saved}; la otra tablet recibe servidor={lb["srv"].get("url")} y mensajes={texts}; errores={errs[:2]}'
         await step('Vínculo: servidor propio puesto en una tablet y pasado a la otra con el código, sin perder lo que no pudo salir', t_server_share())
 
+        async def t_face():
+            # La cara es de mentira (mock): se le dice hacia dónde apunta la nariz; el resto es el código real. La cara de verdad, en tests/net/face_real.py
+            MOCK = "window.__pictomaruFaceMock={f:{yaw:0,pitch:0,eyeH:0,eyeV:0,lookV:0,blink:0,mouth:0,smile:0,brows:0},see:true,next(){return this.see?{...this.f}:null}};"
+            c, P = await new_page(browser); CURRENT['page'] = P
+            await P.add_init_script(MOCK); await P.reload(); await P.wait_for_selector('#main[data-screen]')
+            async def cfg(**k): await P.evaluate("async(k)=>{const {store}=await import('./js/core/store.js');store.settings.face={...store.settings.face,...k};await store.save();await store.flush()}", k); await P.reload(); await P.wait_for_selector('#main[data-screen]')
+            async def f(**k): await P.evaluate("k=>Object.assign(window.__pictomaruFaceMock.f,k)", k)
+            async def aim(loc, sens=3.2):   # lleva la nariz a donde hace falta para apuntar a ese botón
+                b = await loc.bounding_box(); s = P.viewport_size
+                await f(yaw=-((b['x'] + b['width'] / 2) / s['width'] - .5) / sens, pitch=((b['y'] + b['height'] / 2) / s['height'] - .5) / (sens * 1.25))
+            async def screen(): return await P.evaluate("document.querySelector('#main').dataset.screen")
+            await go(P, 'home'); off = await P.locator('.face-ui').count()
+            # 1) Con la cabeza y quedándose quieto encima
+            await cfg(on=True, mode='head', select='dwell', dwell=1000); await go(P, 'home'); await P.wait_for_timeout(1700)
+            chip = await P.locator('.face-chip').inner_text(); tile = P.locator('#main .tile.hero').first
+            await aim(tile); await P.wait_for_timeout(600); early = await screen(); await P.wait_for_timeout(1500); s1 = await screen()
+            # Si deja de verse la cara, no se elige nada
+            await go(P, 'home'); await f(yaw=0, pitch=0); await P.evaluate('window.__pictomaruFaceMock.see=false'); await P.wait_for_timeout(1500)
+            lost = [await screen(), 'No veo la cara' in await P.locator('.face-chip').inner_text(), await P.locator('.face-dot').is_hidden()]
+            await P.evaluate('window.__pictomaruFaceMock.see=true')
+            # 2) Con la cabeza y cerrando los ojos: un parpadeo no cuenta y el puntero no se mueve durante el gesto
+            await cfg(select='blink', hold=600); await go(P, 'home'); await P.wait_for_timeout(1700); await aim(P.locator('#main .tile.hero').first); await P.wait_for_timeout(1500)
+            await f(blink=.9); await P.wait_for_timeout(200); await f(blink=0); await P.wait_for_timeout(300); s2a = await screen()
+            await f(blink=.9, pitch=.3); await P.wait_for_timeout(900); s2 = await screen(); await f(blink=0, yaw=0, pitch=0)
+            # 3) Un gesto como pulsador del barrido
+            await cfg(mode='switch', select='mouth', hold=400); await P.evaluate("import('./js/core/store.js').then(({store})=>{store.settings.scanMs=1200;return store.save()})")
+            await go(P, 'emotions'); await go(P, 'home'); await P.wait_for_timeout(1500)
+            for _ in range(80):
+                if await P.locator('#main .tile.hero.scan-hl').count(): break
+                await P.wait_for_timeout(100)
+            await f(mouth=.9); await P.wait_for_timeout(800); s3 = await screen(); await f(mouth=0)
+            # 4) Mirada: se calibra mirando los puntos y se elige; en Ajustes no está activa
+            # Con la cara no se entra en el espacio de los adultos, aunque se apunte a su botón
+            await cfg(mode='head', select='dwell', dwell=800); await go(P, 'spaces'); await P.wait_for_timeout(1500); await aim(P.locator('.space-familia')); await P.wait_for_timeout(2300); adults = [await screen(), await P.locator('dialog[open]').count()]; await f(yaw=0, pitch=0)
+            await cfg(mode='eyes', select='dwell', dwell=1000); await go(P, 'home')
+            await P.evaluate("""()=>{const m=window.__pictomaruFaceMock;m.see=true;m.look=[.5,.5];m.next=function(){const d=document.querySelector('.cal-dot');if(d)this.look=[parseFloat(d.style.left)/100,parseFloat(d.style.top)/100];
+                const n=()=>(Math.random()-.5)*.004;return {...this.f,eyeH:(.5-this.look[0])*.18+n(),eyeV:(this.look[1]-.5)*.1+n(),yaw:n(),pitch:n()}}}""")
+            b = await P.locator('#main .tile.hero').first.bounding_box(); s = P.viewport_size
+            err = await P.evaluate("import('./js/core/facecontrol.js').then(m=>m.calibrateGaze(700)).then(r=>r.err)")
+            await P.evaluate("l=>{window.__pictomaruFaceMock.look=l}", [(b['x'] + b['width'] / 2) / s['width'], (b['y'] + b['height'] / 2) / s['height']]); await P.wait_for_timeout(3200); s4 = await screen()
+            await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_selector('#main[data-screen=settings]'); await P.wait_for_timeout(400); adult = await P.locator('.face-ui').count()
+            card = P.locator('[aria-label="Control con la cara y los ojos"]'); txt = await card.inner_text()
+            # 5) Probar desde Ajustes: el puntero se ve por encima del diálogo
+            await card.get_by_label('Cómo se maneja').select_option('head'); await P.evaluate(MOCK); await card.get_by_role('button', name='🧪 Probar').click(); await P.wait_for_timeout(1800)
+            await aim(P.get_by_role('button', name='Dibujo 🚗')); await P.wait_for_timeout(2300); trial = await P.locator('dialog [role=status]').first.inner_text(); inside = await P.locator('dialog .face-ui').count()
+            await P.get_by_role('button', name='Cerrar').click(); await P.wait_for_timeout(300); after = await P.locator('.face-ui').count()
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            ok = (off == 0 and 'Cámara activa' in chip and early == 'home' and s1 == 'communicate' and lost == ['home', True, True] and s2a == 'home' and s2 == 'communicate' and s3 == 'communicate'
+                  and adults == ['spaces', 0] and err < .1 and s4 == 'communicate' and adult == 0 and 'Precisión buena' in txt and '🚗' in trial and inside == 1 and after == 0 and not errs)
+            return ok, f'apagado={off}; cabeza: {early}→{s1}; sin cara={lost}; ojos cerrados: parpadeo→{s2a}, mantener→{s2}; boca con barrido→{s3}; espacio de adultos={adults}; mirada: error {err}→{s4}; en Ajustes={adult}; probar="{trial}" encima={inside}, al cerrar={after}; errores={errs[:2]}'
+        await step('Control con la cara: cabeza, gestos, barrido y mirada; sin cara no elige y en Ajustes se apaga', t_face())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

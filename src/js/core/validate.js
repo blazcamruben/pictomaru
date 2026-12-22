@@ -29,7 +29,11 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false, gamesLimit: 0, gamesFrom: '', gamesTo: '' };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false, gamesLimit: 0, gamesFrom: '', gamesTo: '',
+  face: { on: false, mode: 'head', select: 'dwell', dwell: 1500, hold: 600, sens: 3 } };
+// Control con la cara: mover con la cabeza, con la mirada o usar un gesto como pulsador.
+export const normFace = f => ({ on: bool(f?.on), mode: ['head', 'eyes', 'switch'].includes(f?.mode) ? f.mode : 'head', select: ['dwell', 'blink', 'mouth', 'smile', 'brows'].includes(f?.select) ? f.select : 'dwell',
+  dwell: Math.round(num(f?.dwell, 700, 5000, 1500)), hold: Math.round(num(f?.hold, 300, 3000, 600)), sens: Math.round(num(f?.sens, 1, 5, 3)) });
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -46,7 +50,7 @@ export function normSettings(s = {}) {
     lang: ['es', 'ca', 'gl', 'eu', 'en', 'fr', 'pt', 'ro', 'ar', 'uk'].includes(s.lang) ? s.lang : 'es',
     fitzgerald: bool(s.fitzgerald, true), showSigns: bool(s.showSigns), gamesLimit: [0, 10, 15, 20, 30, 45, 60, 90, 120].includes(Number(s.gamesLimit)) ? Number(s.gamesLimit) : 0,
     gamesFrom: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesFrom) ? s.gamesFrom : '', gamesTo: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesTo) ? s.gamesTo : '', langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
-    coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
+    coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true), face: normFace(s.face)
   };
 }
 // Contenido repartido a un aula: guarda el id de origen para actualizarlo si se vuelve a repartir.

@@ -118,7 +118,16 @@ async function route() {
   // Foco al título para lectores de pantalla tras cambiar de pantalla.
   requestAnimationFrame(() => (main.querySelector('.page-title') || $('#screen-title')).focus({ preventScroll: true }));
   main.scrollTop = 0; window.scrollTo(0, 0);
-  if (store.settings.scan) startScanner(main, store.settings.scanMs);
+  const face = store.settings.face;
+  if (store.settings.scan || (face.on && face.mode === 'switch' && !perm)) startScanner(main, store.settings.scanMs);
+  syncFace({ screen: name, adult: !!perm });
+}
+
+// Control con la cara y los ojos: solo se carga si el perfil lo usa.
+let faceMod = null;
+function syncFace(where) {
+  if (faceMod) return void faceMod.then(m => m.sync(where));
+  if (store.settings?.face?.on) { faceMod = import('./core/facecontrol.js'); faceMod.then(m => m.sync(where)).catch(e => { console.warn(e); faceMod = null; }); }
 }
 
 // Accesos directos de Android («Pedir ayuda», «Comunicar»): al abrir la app desde uno se va a esa pantalla.
