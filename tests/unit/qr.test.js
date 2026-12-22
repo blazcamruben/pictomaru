@@ -18,4 +18,4 @@ test('qr: las dos copias de la información de formato coinciden', () => {
   const b = Array.from({ length: 8 }, (_, i) => !!m[8][n - 1 - i]).concat(Array.from({ length: 7 }, (_, i) => !!m[n - 7 + i][8]));
   assert.deepEqual(a, b);
 });
-test('qr: texto demasiado largo da error', () => assert.throws(() => qrMatrix('x'.repeat(400))));
+test('qr: texto demasiado largo da error', () => assert.throws(() => qrMatrix('x'.repeat(420))));

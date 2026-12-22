@@ -63,8 +63,57 @@ export function server() {
   return { kind: 'ntfy', url: NTFY_URL };
 }
 export const serverLabel = srv => srv.kind === 'supabase' ? 'Supabase (' + srv.url.replace('https://', '') + ')' : 'ntfy.sh (sin cuenta)';
-const headers = (srv, channel) => ({ apikey: srv.key, Authorization: 'Bearer ' + srv.key, 'Content-Type': 'application/json', 'x-pictomaru-channel': channel });
+// Las claves públicas nuevas (sb_publishable_…) no son un JWT y van solo en «apikey».
+const headers = (srv, channel) => ({ apikey: srv.key, ...(srv.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + srv.key } : {}), 'Content-Type': 'application/json', 'x-pictomaru-channel': channel });
 const topic = channel => 'pm_' + channel.slice(0, 48);
+
+// Datos del servidor propio para el QR y el código, en corto. La clave «anon» antigua es un JWT de unos 210 caracteres
+// que no cabe en el QR: como solo cambian la referencia (que ya va en la dirección), las fechas y la firma, se mandan
+// esas partes y se reconstruye igual. Si no se puede reconstruir exacta, va entera (solo en el código de texto).
+const JWT_HEAD = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9';
+const b64url = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const anonJwt = (ref, iat, exp, sig) => JWT_HEAD + '.' + b64url(JSON.stringify({ iss: 'supabase', ref, role: 'anon', iat: Number(iat), exp: Number(exp) })) + '.' + sig;
+export function packServer(srv) {
+  const ref = String(srv?.url || '').match(/^https:\/\/([a-z0-9-]+)\.supabase\.co$/)?.[1], key = String(srv?.key || '');
+  if (!ref || !key) return '';
+  if (key.startsWith('eyJ')) try {
+    const [, body, sig] = key.split('.'), p = JSON.parse(atob(body.replace(/-/g, '+').replace(/_/g, '/')));
+    if (anonJwt(ref, p.iat, p.exp, sig) === key) return [ref, 'j', p.iat, p.exp, sig].join('~');
+  } catch { /* va entera */ }
+  return ref + '~k~' + key;
+}
+export function unpackServer(text) {
+  const [ref, kind, ...r] = String(text || '').split('~');
+  if (!/^[a-z0-9-]{1,60}$/.test(ref)) return null;
+  const key = kind === 'j' && r.length === 3 && /^\d+$/.test(r[0]) && /^\d+$/.test(r[1]) ? anonJwt(ref, ...r) : kind === 'k' ? r.join('~') : '';
+  return okKey(key) ? { url: 'https://' + ref + '.supabase.co', key } : null;
+}
+// Solo se admite la clave pública: la secreta daría acceso a toda la base de datos.
+export function okKey(key) {
+  if (!/^[\w.-]{21,600}$/.test(key) || key.startsWith('sb_secret_')) return false;
+  if (!key.startsWith('eyJ')) return true;
+  try { return JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'anon'; } catch { return false; }
+}
+// Comprueba que el servidor responde, que la clave vale y que se ejecutó supabase/vinculo.sql. Devuelve '' o el problema.
+export async function testServer(srv) {
+  const channel = hex(crypto.getRandomValues(new Uint8Array(32)));
+  let r;
+  try { r = await fetch(srv.url + '/rest/v1/' + TABLE + '?select=id&channel=eq.' + channel + '&limit=1', { headers: headers(srv, channel) }); }
+  catch { return 'No se puede conectar con ' + srv.url + '. Revisa la dirección y la conexión. Si el proyecto lleva días sin usarse, puede estar en pausa: ábrelo en supabase.com y reactívalo.'; }
+  if (r.ok) return '';
+  if (r.status === 404) return 'El proyecto responde, pero falta la tabla: ejecuta supabase/vinculo.sql en el SQL Editor.';
+  if (r.status === 401 || r.status === 403) return 'El proyecto no acepta esa clave. Copia la clave pública (publishable o anon) del mismo proyecto.';
+  return 'El servidor respondió ' + r.status + '. Si el proyecto está en pausa, reactívalo en supabase.com.';
+}
+// Cambia el servidor de esta tablet (url vacía: ntfy.sh). Cada servidor numera a su manera, así que todos los alumnos
+// vinculados empiezan a leer desde el principio y se presentan otra vez; lo pendiente de enviar sale por el nuevo.
+export async function setServer(url, key) {
+  const cur = server();
+  store.meta.sync = { ...(store.meta.sync || {}), url: url || '', key: url ? key : '' }; await store.saveMeta();
+  const now = server();
+  if (now.url === cur.url) return;
+  for (const p of store.meta.profiles) await store.updateProfileData(p.id, d => { if (d.link) { d.link.last = 0; d.link.seen = []; d.link.stateAt = ''; d.link.error = ''; if (d.link.me) d.link.me.pubSent = false; } });
+}
 
 // Supabase: tabla con identificador creciente.
 async function supaPost(srv, channel, sender, payload) {
@@ -436,7 +485,11 @@ export async function joinLink(profileId, code, { name, role, limits = {} }) {
   const until = /^\d{4}-\d{2}-\d{2}$/.test(limits.until) ? limits.until : '';
   if (until && until < today()) throw new Error('Este acceso temporal ya ha caducado. Pide un QR nuevo.');
   const me = { role: String(role || '').slice(0, 20), ro: !!limits.ro, until, by: String(limits.by || '').slice(0, 40), pubSent: false };
-  await store.updateProfileData(profileId, d => { d.link = { code: c, joinedAt: new Date().toISOString(), last: 0, seen: [], removed: [], stateAt: '', members: [], msgs: [], outbox: [], pending: [], unread: 0, syncedAt: '', error: '', me, revoked: '' }; });
+  await store.updateProfileData(profileId, d => {
+    // Volver a escanear el QR del mismo vínculo (por ejemplo, al cambiar de servidor) no borra mensajes ni lo pendiente.
+    if (d.link?.code === c && !d.link.revoked) { Object.assign(d.link, { me, last: 0, seen: [], stateAt: '', error: '' }); return; }
+    d.link = { code: c, joinedAt: new Date().toISOString(), last: 0, seen: [], removed: [], stateAt: '', members: [], msgs: [], outbox: [], pending: [], unread: 0, syncedAt: '', error: '', me, revoked: '' };
+  });
   await setDeviceName(name);
   await sayHello(profileId);
   return c;

@@ -11,20 +11,22 @@ const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g
 export const QR_ROLES = { alumno: '🧒 Tablet del alumno', familia: '🏡 Familia', profesor: '🧑‍🏫 Profesorado' };
 // ro: solo ver; until: 'AAAA-MM-DD' (acceso temporal); by: tablet que da el acceso (es la que lo retira al caducar).
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export function linkPayload({ code, name, avatar, ageGroup, role = '', ro = false, until = '', by = '' }) {
+export function linkPayload({ code, name, avatar, ageGroup, role = '', ro = false, until = '', by = '', server = '' }) {
   const o = { v: 1, c: code, n: String(name || '').slice(0, 40), a: String(avatar || '').slice(0, 8), g: ageGroup || '', r: QR_ROLES[role] ? role : '' };
   if (role !== 'alumno') { if (ro) o.o = 1; if (DAY.test(until)) o.x = until; if ((ro || o.x) && by) o.b = String(by).slice(0, 40); }
+  if (server) o.s = String(server).slice(0, 700);   // servidor propio del vínculo (packServer)
   return PREFIX + b64u(JSON.stringify(o));
 }
 // Acepta el QR de PICTOMARU o un código del vínculo escrito tal cual.
 export function parsePayload(text) {
   text = String(text || '').trim();
+  const full = text.match(/PICTOMARU:[A-Za-z0-9_-]{20,}/); if (full) text = full[0];   // aunque venga dentro de un mensaje
   if (text.startsWith(PREFIX)) {
-    try { const o = JSON.parse(unb64u(text.slice(PREFIX.length))); if (o?.v === 1 && typeof o.c === 'string') return { code: o.c, name: String(o.n || '').slice(0, 40), avatar: String(o.a || '').slice(0, 8), ageGroup: String(o.g || ''), role: QR_ROLES[o.r] ? o.r : '', ro: o.o === 1, until: DAY.test(o.x) ? o.x : '', by: typeof o.b === 'string' ? o.b.slice(0, 40) : '' }; } catch { /* nada */ }
+    try { const o = JSON.parse(unb64u(text.slice(PREFIX.length))); if (o?.v === 1 && typeof o.c === 'string') return { code: o.c, name: String(o.n || '').slice(0, 40), avatar: String(o.a || '').slice(0, 8), ageGroup: String(o.g || ''), role: QR_ROLES[o.r] ? o.r : '', ro: o.o === 1, until: DAY.test(o.x) ? o.x : '', by: typeof o.b === 'string' ? o.b.slice(0, 40) : '', server: typeof o.s === 'string' ? o.s : '' }; } catch { /* nada */ }
     return null;
   }
   const m = text.toUpperCase().match(/PM-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}/);
-  return m ? { code: m[0], name: '', avatar: '', ageGroup: '', role: '', ro: false, until: '', by: '' } : null;
+  return m ? { code: m[0], name: '', avatar: '', ageGroup: '', role: '', ro: false, until: '', by: '', server: '' } : null;
 }
 
 let jsqr = null;
@@ -120,6 +122,21 @@ export async function showLinkQR(base, name) {
     [{ label: 'Cerrar', value: null, kind: 'primary' }]);
 }
 
+// Pone en esta tablet el servidor propio que venga en el QR o en el código. Devuelve false si la persona no quiere.
+export async function adoptServer(packed) {
+  if (!packed) return true;
+  const sync = await import('./sync.js'), { store } = await import('./store.js'), srv = sync.unpackServer(packed), cur = sync.server();
+  if (!srv) throw new Error('Los datos del servidor de este QR no son válidos. Pide uno nuevo.');
+  if (srv.url === cur.url && srv.key === cur.key) return true;
+  const others = store.meta.profiles.length > 1 && (await Promise.all(store.meta.profiles.map(async p => (await store.loadProfileData(p.id)).link))).filter(Boolean).length;
+  if (cur.kind === 'supabase' && srv.url !== cur.url && others) {
+    const { confirmDialog } = await import('./ui.js');
+    if (!(await confirmDialog('Este vínculo usa otro servidor', 'Esta tablet ya usa ' + sync.serverLabel(cur) + '. Si sigues, usará ' + sync.serverLabel({ kind: 'supabase', ...srv }) + ' para todos sus alumnos, y los vínculos que sigan en el servidor anterior dejarán de sincronizarse aquí.', 'Cambiar de servidor', true))) return false;
+  }
+  await sync.setServer(srv.url, srv.key);
+  return true;
+}
+
 // Escanea un QR de vínculo y une esta tablet a la ficha del alumno, en el espacio que indique el QR.
 export async function joinFromQR({ defaultName = '' } = {}) {
   const { store } = await import('./store.js');
@@ -156,6 +173,7 @@ export async function joinFromQR({ defaultName = '' } = {}) {
     const spaces = await import('../screens/spaces.js');
     if (role === 'alumno') { if (auth.role !== 'usuario') auth.lock(); const { setStartSpace } = await import('./spaces.js'); await setStartSpace('alumno'); }
     else if (role === 'familia' || role === 'profesor') { if (!(await spaces.enter(role))) { toast('Sin entrar en el espacio no se puede terminar. Vuelve a escanear cuando quieras.', 'warn'); return false; } }
+    if (!(await adoptServer(info.server))) return false;
     await sync.joinLink(id, info.code, { name: dev.value.trim(), role: auth.role, limits: { ro: info.ro, until: info.until, by: info.by } });
     toast('Unida a ' + who + (QR_ROLES[role] ? ' · ' + QR_ROLES[role] : '') + '. Ya se sincronizan.');
     sync.syncAll().catch(() => {});
