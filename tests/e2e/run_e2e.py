@@ -791,6 +791,20 @@ async def main():
             return 'perdido' in msg and fin == 1, f'mensaje="{msg}", práctica completada={fin}'
         await step('Historias sociales, pedir ayuda y practicar situaciones', t_story_help())
 
+        async def t_story_library():
+            cl, P = await new_page(browser); CURRENT['page'] = P
+            await go(P, 'stories'); hidden = await P.locator('details[data-lib="stories"]').count() == 0
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await go(P, 'home'); await go(P, 'stories')
+            await P.locator('summary', has_text='Historias ya escritas').click()
+            await P.get_by_role('button', name='Añadir Voy al dentista').click(); await P.wait_for_timeout(400)
+            badge = await P.locator('details[data-lib="stories"] .list-item', has_text='Voy al dentista').locator('.badge').count(); await shot(P, '16b-historias-escritas')
+            n = await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.stories.length)")
+            await P.locator('.tiles .card', has_text='Voy al dentista').get_by_role('link', name='📖 Leer').click(); await P.wait_for_timeout(300)
+            text = await P.locator('.story-page p[aria-live]').inner_text(); errs = P.errors
+            await cl.close(); CURRENT['page'] = page
+            return hidden and badge == 1 and n == 5 and 'dentista' in text and not errs, f'oculta al alumno={hidden}, añadida={badge == 1}, historias={n}, primera página="{text}", errores={errs[:2]}'
+        await step('Historias ya escritas: ocultas al alumno, añadir una y leerla', t_story_library())
+
         async def t_backup():
             await go(page, 'settings')
             await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
@@ -1357,6 +1371,12 @@ async def main():
             await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
             status = await P.locator('section[aria-label="Estado de la IA"]').inner_text()
             S = P.locator('section[aria-label="Historia social"]')
+            await S.locator('textarea').first.fill('mudanza'); none = await S.locator('.ready').is_visible()
+            await S.locator('textarea').first.fill('ir al dentista'); offer = await S.locator('.ready').inner_text()
+            await S.get_by_role('button', name='📚 Usar la que ya está escrita').click(); await P.wait_for_timeout(500)
+            used = await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.stories.at(-1).id)")
+            ready_ok = not none and 'Voy al dentista' in offer and used == 'sl-dentista'
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
             await S.locator('textarea').first.fill('ir al dentista'); await S.get_by_role('button', name='✨ Generar').click()
             await S.get_by_role('button', name='💾 Guardar como historia social').click(); await P.wait_for_timeout(600)
             story = await P.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories[store.data.stories.length-1];return {t:s.title,n:s.steps.length,first:s.steps[0].text,pic:s.steps.filter(x=>x.kw||x.emoji||x.img).length}})")
@@ -1401,7 +1421,7 @@ async def main():
                   and rout['steps'] == ['Coger el cepillo', 'Poner pasta', 'Cepillar los dientes', 'Enjuagar la boca'] and goal[1].startswith('4 de 5') and 'Pide ayuda' in goal[0]
                   and t2p == ['textpicto', 'Mañana vamos al museo. Traed el almuerzo.'] and msg == 'Texto de prueba.' and kid == 1
                   and board['n'] == 'Excursión al zoo' and len(board['items']) == 4 and board['pics'] >= 2 and screen_b == 'communicate' and before >= 1 and after < before)
-            return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
+            return ready_ok and ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
         await step('Asistente IA del profesorado (IA simulada): historia social, rutina, objetivo, lectura fácil y mensaje', t_ai_mock())
 
         async def t_dictation():

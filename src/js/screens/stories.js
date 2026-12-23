@@ -4,6 +4,9 @@ import { speech } from '../core/speech.js';
 import { pictoImage } from '../core/picto.js';
 import { pictoEditor } from '../core/editor.js';
 import { requestRole, go } from '../main.js';
+import { auth } from '../core/auth.js';
+import { normStory } from '../core/validate.js';
+import { storyLibrary, GROUPS } from '../data/stories.js';
 
 export function render(root, [mode, id]) {
   const d = store.data;
@@ -23,6 +26,29 @@ export function render(root, [mode, id]) {
     h('div', { class: 'row' }, h('span', { style: { fontSize: '2.4rem' }, 'aria-hidden': 'true', text: st.emoji }), h('div', {}, h('h2', { text: st.title }), h('span', { class: 'muted', text: st.steps.length + ' páginas' }))),
     h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/stories/read/' + st.id, text: '📖 Leer' }),
       h('button', { type: 'button', class: 'btn', text: '✏️ Editar', onclick: async () => { if (await requestRole('edit-content')) go('stories/edit/' + st.id); } }))))));
+  if (auth.role !== 'usuario') root.append(library(d));
+}
+
+// Biblioteca de historias ya escritas: solo la ven los adultos; añadir una no cambia las que ya hay.
+export const hasStory = (d, s) => d.stories.find(x => x.id === s.id || x.shared === s.id);
+export function addStory(d, s) {
+  if (hasStory(d, s)) return hasStory(d, s);
+  if (d.stories.length >= 60) { toast('Máximo de 60 historias.', 'warn'); return null; }
+  const n = normStory(s); d.stories.push(n); store.save(); return n;
+}
+let libOpen = false;
+function library(d) {
+  const all = storyLibrary(), box = h('details', { class: 'card', 'data-lib': 'stories', style: { marginTop: '18px' }, ontoggle: e => { libOpen = e.target.open; } });
+  box.open = libOpen;
+  box.append(h('summary', { style: { fontWeight: 700, cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }, text: '📚 Historias ya escritas (' + all.length + ')' }),
+    h('p', { class: 'muted', text: 'Para situaciones habituales. Léelas antes y cámbialas para que cuenten lo que va a pasar de verdad: pon fotos del sitio y el nombre de quien acompaña.' }),
+    ...GROUPS.map((g, i) => h('section', { class: 'stack', style: { marginTop: '14px' }, 'aria-label': g }, h('h3', { text: g }), all.filter(s => s.group === i).map(s => h('div', { class: 'list-item' },
+      h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: s.emoji }),
+      h('div', { class: 'grow' }, h('strong', { text: s.title }), h('div', { class: 'muted', text: s.steps.map(x => x.text).join(' ') })),
+      hasStory(d, s) ? h('span', { class: 'badge ok', text: '✔ Añadida' }) : h('button', { type: 'button', class: 'btn small', text: '➕ Añadir', 'aria-label': 'Añadir ' + s.title, onclick: async () => {
+        if (!(await requestRole('edit-content')) || !addStory(d, s)) return;
+        store.emit(); toast('Historia añadida.'); } }))))));
+  return box;
 }
 
 function read(root, st) {

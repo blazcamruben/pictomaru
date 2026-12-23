@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.45.0 (23/12/2026)
+- **📚 20 historias ya escritas** (Historias sociales → Historias ya escritas, en los espacios de familia y profesorado): dentista, vacuna, simulacro, excursión, otro profe, piscina, supermercado, si me pierdo, petardos, cumpleaños, si alguien me molesta… Con pictogramas, y se pueden cambiar.
+- **🤖 Asistente IA**: si el tema ya tiene una historia o una rutina escrita, la ofrece antes de inventar otra.
+
 ## 1.44.0 (23/12/2026)
 - **🎉 Festivos de tu comunidad** (Agenda → Editar → Añadir festivos): los nacionales, los autonómicos y los de cada isla de Canarias hasta diciembre de 2027, según el BOE. Esos días no salen en la agenda las actividades del cole.
 - **🤖 Asistente IA**: las historias y las rutinas ya no traen frases sueltas de otro tema. A veces el modelo copiaba los ejemplos con los que aprende (un churro de piscina en la visita al dentista).
