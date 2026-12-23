@@ -1,5 +1,6 @@
 // Normalización y validación de datos. Se aplica al cargar, al importar copias y al migrar
 // datos antiguos: cualquier valor inesperado se descarta o se recorta a límites seguros.
+import { SPOTS, KINDS } from '../data/body.js';
 import { defaultBoard, defaultRoutines, defaultAgenda, defaultStories, defaultCore, defaultDrills, defaultSituations, defaultTales, defaultLists, defaultCalm, POS } from '../data/defaults.js';
 
 export const LIMITS = { categories: 40, items: 120, favorites: 100, agenda: 150, routines: 60, steps: 30, goals: 100, logs: 400,
@@ -27,7 +28,7 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 
 // Módulos que se pueden ocultar por perfil.
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
-export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm'];
+export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm', 'pain'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
   holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false, gamesLimit: 0, gamesFrom: '', gamesTo: '',
   face: { on: false, mode: 'head', select: 'dwell', dwell: 1500, hold: 600, sens: 3 } };
@@ -206,6 +207,7 @@ export function normProfileData(p = {}) {
     photos: arr(p.photos, 40).map(normPhoto).filter(Boolean),
     activity: arr(p.activity, LIMITS.activity).map(a => ({ at: iso(a?.at), type: str(a?.type, 30), detail: str(a?.detail, 200), ok: typeof a?.ok === 'boolean' ? a.ok : undefined })).filter(a => a.type),
     moods: arr(p.moods, LIMITS.moods).map(m => ({ at: iso(m?.at), emotion: str(m?.emotion, 30), level: Math.round(num(m?.level, 1, 5, 3)), need: str(m?.need, 120), note: str(m?.note, 500) })),
+    pains: arr(p.pains, 1000).map(x => ({ at: iso(x?.at), spots: [...new Set(arr(x?.spots, 60).filter(k => Object.hasOwn(SPOTS, k)))], level: Math.round(num(x?.level, 0, 5, 0)), kind: KINDS.some(k => k[0] === x?.kind) ? x.kind : '', note: str(x?.note, 300) })).filter(x => x.spots.length),
     stories: Array.isArray(p.stories) ? p.stories.slice(0, LIMITS.stories).map(normStory) : defaultStories(),
     tales: Array.isArray(p.tales) ? p.tales.slice(0, 30).filter(t => t && typeof t === 'object').map(normTale) : defaultTales(),
     card: normCard(p.card),

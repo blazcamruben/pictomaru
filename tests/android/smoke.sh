@@ -81,6 +81,16 @@ adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW -d pictomaru://help >/dev/null 2>&1
 wait_text "Necesito ayuda" && log "OK: el acceso directo «Pedir ayuda» abre la ayuda al arrancar la app" || { log "FALLO: el acceso directo no abrió la ayuda en frío"; fail=1; }
 adb exec-out screencap -p > "$OUT/07-acceso-ayuda.png"
+log "== Etiquetas NFC (el emulador no tiene lector: se manda el mismo aviso que manda Android al leer una)"
+tag() { adb shell am start -a android.nfc.action.NDEF_DISCOVERED -d "$1" -p $PKG >/dev/null 2>&1; }
+tag pictomaru://etiqueta/open/pain
+wait_text "Toca en el dibujo" && log "OK: una etiqueta abre su pantalla con la app abierta" || { log "FALLO: la etiqueta no abrió la pantalla"; fail=1; }
+tag pictomaru://etiqueta/open/settings; sleep 4
+wait_text "Toca en el dibujo" && log "OK: una etiqueta que pide Ajustes no abre nada" || { log "FALLO: la etiqueta ha cambiado de pantalla"; fail=1; }
+adb shell am force-stop $PKG; sleep 2
+tag pictomaru://etiqueta/routine/r-manos
+wait_text "Paso 1\\|pasos" && log "OK: una etiqueta abre su rutina al arrancar la app" || { log "FALLO: la etiqueta no abrió la rutina en frío"; fail=1; }
+adb exec-out screencap -p > "$OUT/08-etiqueta-rutina.png"
 log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
 adb logcat -d > "$OUT/logcat.txt"
 # Solo cuenta un cierre de PICTOMARU: a veces falla la propia herramienta de pruebas (UiAutomation) u otro proceso del sistema.

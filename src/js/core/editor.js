@@ -21,7 +21,7 @@ export function pictoEditor(initial = {}, { title = 'Pictograma', withText = tru
     const text = h('input', { maxlength: 200, value: st.text, name: 'text', autocomplete: 'off', placeholder: 'Igual que el nombre' });
     const seconds = h('input', { type: 'number', min: 0, max: 120, value: Math.round((st.seconds || 0) / 60 * 10) / 10, name: 'sec', inputmode: 'decimal' });
     const emojiRow = h('div', { class: 'emoji-pick', role: 'group', 'aria-label': 'Emoji' }, EMOJIS.map(e => h('button', { type: 'button', text: e, 'aria-pressed': String(st.emoji === e), 'aria-label': 'Emoji ' + e,
-      onclick: ev => { st.emoji = e; emojiRow.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); refreshPreview(); } })));
+      onclick: ev => { st.emoji = e; st.kw = ''; emojiRow.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); refreshPreview(); } })));
     const status = h('p', { class: 'muted', role: 'status' });
     // Tipo de palabra (color Fitzgerald) y nivel de lenguaje progresivo.
     const posSel = h('select', { name: 'pos' }, h('option', { value: '', text: '— Sin tipo —' }), Object.entries(POS).map(([k, v]) => h('option', { value: k, text: v.label })));

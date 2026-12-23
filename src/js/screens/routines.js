@@ -33,7 +33,7 @@ export function render(root, [mode, id]) {
         h('button', { type: 'button', class: 'btn', text: '✏️ Editar', onclick: async () => { if (await requestRole('edit-content')) go('routines/edit/' + r.id); } }))));
   }
   root.append(grid);
-  if (auth.role !== 'usuario') root.append(templates(d, homeRoutines(), '🏡 Rutinas de casa', 'Rutinas del día a día con pictogramas: lavarse los dientes, vestirse, ir al baño… Añádelas y ponles tus fotos con «📷» en cada paso.', 'home'), templates(d));
+  if (auth.role !== 'usuario') root.append(h('div', { class: 'row', style: { marginTop: '18px' } }, h('a', { class: 'btn', href: '#/tags', text: '🏷️ Etiquetas NFC' })), templates(d, homeRoutines(), '🏡 Rutinas de casa', 'Rutinas del día a día con pictogramas: lavarse los dientes, vestirse, ir al baño… Añádelas y ponles tus fotos con «📷» en cada paso.', 'home'), templates(d));
 }
 // Plantillas de clase: solo las ven los adultos; añadirlas no cambia nada de lo que ya hay.
 const tplOpen = {};

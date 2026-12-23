@@ -631,3 +631,21 @@ textarea { width: 100%; }
 .pack-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .pack-row { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
 .pack-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; }
+
+/* ¿Dónde me duele? */
+.pain-box { display: flex; justify-content: center; }
+.pain-fig { position: relative; width: 100%; max-width: 330px; }
+.pain-fig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pain-skin { fill: #e9b48c; } .pain-hair { fill: #5b4636; } .pain-shirt { fill: #7fb8d8; } .pain-pants { fill: #4a6785; } .pain-white { fill: #fff; } .pain-dark { fill: #2b2b2b; } .pain-mouth { fill: #b3404a; }
+.pain-limb { stroke: #e9b48c; fill: none; stroke-linecap: round; } .pain-line { stroke: #7a5640; fill: none; stroke-linecap: round; }
+.pain-spot { position: absolute; padding: 0; background: rgb(255 255 255 / .12); border: 2px dashed rgb(0 0 0 / .4); border-radius: 14px; cursor: pointer; }
+.pain-spot[aria-pressed="true"], .pain-spot.on { background: rgb(214 20 40 / .5); border: 4px solid #b00020; }
+.pain-spot[aria-pressed="true"]::after { content: '✕'; color: #fff; font-weight: 800; font-size: 1.3rem; text-shadow: 0 0 4px #000; }
+:root.contrast .pain-spot { border-color: #000; } :root.contrast .pain-spot[aria-pressed="true"] { border: 5px solid #ff0; }
+.pain-opt { aspect-ratio: auto; } .pain-opt .pemoji { font-size: 2.2rem; } .pain-opt[aria-pressed="true"] { border-width: 6px; border-color: var(--brand); }
+.pain-say { position: sticky; bottom: 0; z-index: 3; margin-top: 14px; padding: 10px; background: var(--surface); border-radius: 16px; box-shadow: 0 -4px 18px rgb(0 0 0 / .15); }
+.pain-say .help-message { font-size: clamp(1.15rem, 3vw, 1.7rem); margin: 0 0 8px; padding: 10px; } .pain-after { font-size: 1.15rem; font-weight: 750; text-align: center; margin: 0 0 8px; }
+.pain-mini { display: flex; gap: 4px; } .pain-mini .pain-fig { width: 62px; flex: none; } .pain-mini .pain-spot { border-width: 2px; border-radius: 6px; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.check-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; font: inherit; color: inherit; background: var(--surface-2); border: 2px solid transparent; border-radius: 14px; }
+button.check-item { cursor: pointer; border-color: var(--brand); } .check-img { width: 96px; height: 96px; display: block; }

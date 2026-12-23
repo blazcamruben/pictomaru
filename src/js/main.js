@@ -30,13 +30,15 @@ const SCREENS = {
   games: { title: 'Juegos', load: () => import('./screens/games.js') },
   look: { title: 'Apunta y aprende', load: () => import('./screens/look.js') },
   emotions: { title: 'Emociones', load: () => import('./screens/emotions.js') },
-  stories: { title: 'Historias sociales', sub: { edit: 'edit-content' }, load: () => import('./screens/stories.js') },
+  stories: { title: 'Historias sociales', sub: { edit: 'edit-content', check: 'edit-content' }, load: () => import('./screens/stories.js') },
   practice: { title: 'Practicar situaciones', load: () => import('./screens/practice.js') },
+  pain: { title: '¿Dónde me duele?', load: () => import('./screens/pain.js') },
   help: { title: 'Pedir ayuda', load: () => import('./screens/help.js') },
   choices: { title: 'Elegir', load: () => import('./screens/choices.js') },
   motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
   welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
   assistant: { title: 'Asistente IA', perm: 'edit-content', load: () => import('./screens/assistant.js') },
+  tags: { title: 'Etiquetas NFC', perm: 'edit-content', load: () => import('./screens/tags.js') },
   spaces: { title: '¿Quién usa PICTOMARU?', load: () => import('./screens/spaces.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
   diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },
@@ -86,9 +88,9 @@ function renderShell() {
   chip.disabled = locked;
   if (locked) rb.setAttribute('aria-label', 'Modo bloqueado. Introduce el PIN para salir');
 }
-// Modo bloqueado: la persona usuaria solo puede usar Comunicar y Pedir ayuda; un adulto sale con PIN.
+// Modo bloqueado: la persona usuaria solo puede usar Comunicar, Pedir ayuda y ¿Dónde me duele?; un adulto sale con PIN.
 const isLocked = () => !!store.settings?.locked && auth.role === 'usuario';
-const LOCKED_ALLOWED = ['communicate', 'help', 'spaces'];
+const LOCKED_ALLOWED = ['communicate', 'help', 'pain', 'spaces'];
 
 async function route() {
   const token = ++renderToken;
@@ -138,6 +140,23 @@ function installShortcuts() {
   const open = r => { if (SHORTCUT_ROUTES.includes(r) && store.meta?.profiles?.length) location.hash = '#/' + r; };
   P.getLaunchRoute?.().then(r => open(r?.route)).catch(() => {});
   P.addListener?.('route', e => open(e?.route));
+}
+
+// Etiquetas NFC: abren una pantalla del alumno o dicen una frase (ver core/nfctags.js). Las secciones ocultas y el modo
+// bloqueado se respetan, porque se entra por la misma ruta que tocando el botón.
+export async function openTag(uri) {
+  const { parseTag, tagRoute } = await import('./core/nfctags.js'), tag = parseTag(uri);
+  if (!tag || !store.meta?.profiles?.length || !store.data) return false;
+  if (tag.kind === 'say') { speech.speak(tag.text, store.settings); toast('🔊 ' + tag.text); store.log('etiqueta', tag.text); return true; }
+  const to = tagRoute(tag, store.data); if (!to) { toast('Esta etiqueta abre «' + (tag.name || 'algo') + '», que no está en el perfil de ' + store.profile.name + '.', 'warn'); return false; }
+  if (location.hash === '#/' + to) route(); else go(to);
+  return true;
+}
+function installTags() {
+  if (!(isNative() && hasPlugin('NfcTags'))) return;
+  const P = plugin('NfcTags');
+  P.getLaunchTag?.().then(r => r?.uri && openTag(r.uri)).catch(() => {});
+  P.addListener?.('tag', e => openTag(e?.uri));
 }
 
 // Pide entrar como familia/profesional cuando una acción lo requiere.
@@ -305,7 +324,7 @@ async function boot() {
     finally { bar.remove(); }
   };
   installAudioUnlock();
-  installShortcuts();
+  installShortcuts(); installTags();
   import('./core/linknotify.js').then(m => m.init()).catch(() => {});
   import('./core/widget.js').then(m => m.init()).catch(() => {});
   // Desde la 1.33 la voz natural no va dentro de la APK (para que instalar y actualizar sea rápido). Quien la usaba

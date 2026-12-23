@@ -22,3 +22,5 @@ PICTOMARU es una app gratuita de comunicación aumentativa y alternativa (CAA) c
 <b>Privacidad</b>: sin anuncios, sin rastreadores y sin cuentas. Los datos se quedan en el dispositivo; lo que se comparte entre casa y cole va cifrado de extremo a extremo.
 
 Software libre (GPL-3.0). Pictogramas: autor Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).
+
+PICTOMARU no es un producto sanitario: no diagnostica ni sustituye a un profesional. «¿Dónde me duele?» solo ayuda a contar un dolor. En una emergencia, llama al 112.
