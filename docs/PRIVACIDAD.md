@@ -8,7 +8,7 @@ PICTOMARU es una aplicación gratuita y de software libre (GPL-3.0) de comunicac
 
 ## 1. Qué datos guarda y dónde
 
-En el propio dispositivo (almacenamiento privado de la app) se guarda lo que la familia, el profesorado o la persona usuaria introducen: perfiles (nombre, avatar, grupo de edad), tableros y pictogramas, fotos, vídeos y grabaciones de voz añadidos, agenda, rutinas, cuentos, registros emocionales, objetivos, observaciones, mensajes del vínculo casa-cole, actividad de uso de la app y ajustes.
+En el propio dispositivo (almacenamiento privado de la app) se guarda lo que la familia, el profesorado o la persona usuaria introducen: registros de dolor (qué parte, cuánto, cuándo y notas), perfiles (nombre, avatar, grupo de edad), tableros y pictogramas, fotos, vídeos y grabaciones de voz añadidos, agenda, rutinas, cuentos, registros emocionales, objetivos, observaciones, mensajes del vínculo casa-cole, actividad de uso de la app y ajustes.
 
 Estos datos **no salen del dispositivo**, salvo en los casos de los apartados 2 y 3, que siempre los activa la persona usuaria.
 

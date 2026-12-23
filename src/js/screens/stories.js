@@ -13,6 +13,7 @@ export function render(root, [mode, id]) {
   const story = d.stories.find(x => x.id === id);
   if (mode === 'read' && story) return read(root, story);
   if (mode === 'edit' && story) return edit(root, story);
+  if (mode === 'check') return check(root);
   root.append(pageHeader('Historias sociales', 'Explican paso a paso qué va a pasar y cómo puedo actuar',
     h('button', { type: 'button', class: 'btn primary', text: '➕ Nueva historia', onclick: async () => {
       if (!(await requestRole('edit-content'))) return;
@@ -26,7 +27,23 @@ export function render(root, [mode, id]) {
     h('div', { class: 'row' }, h('span', { style: { fontSize: '2.4rem' }, 'aria-hidden': 'true', text: st.emoji }), h('div', {}, h('h2', { text: st.title }), h('span', { class: 'muted', text: st.steps.length + ' páginas' }))),
     h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/stories/read/' + st.id, text: '📖 Leer' }),
       h('button', { type: 'button', class: 'btn', text: '✏️ Editar', onclick: async () => { if (await requestRole('edit-content')) go('stories/edit/' + st.id); } }))))));
-  if (auth.role !== 'usuario') root.append(library(d));
+  if (auth.role !== 'usuario') root.append(h('div', { class: 'row', style: { marginTop: '18px' } }, h('a', { class: 'btn', href: '#/stories/check', text: '🖼️ Repasar pictogramas' })), library(d));
+}
+
+// Repaso: cada historia con todos sus pictogramas a la vista, para cambiar de un toque el que no pegue con su frase.
+function check(root) {
+  const d = store.data, box = h('div', { class: 'stack' });
+  root.append(pageHeader('Repasar pictogramas', 'Mira si cada dibujo pega con su frase. Toca uno para cambiarlo.', h('a', { class: 'btn', href: '#/stories', text: 'Hecho' })), box);
+  const card = (st, mine) => h('section', { class: 'card stack', 'aria-label': st.title }, h('div', { class: 'row' }, h('h2', { class: 'grow', text: st.emoji + ' ' + st.title }),
+    mine ? '' : h('button', { type: 'button', class: 'btn small', text: '➕ Añadir para cambiarla', 'aria-label': 'Añadir ' + st.title + ' para cambiarla', onclick: () => { if (addStory(d, st)) { store.emit(); toast('Añadida. Ya puedes cambiar sus dibujos.'); draw(); } } })),
+    h('div', { class: 'check-grid' }, st.steps.map((p, i) => h(mine ? 'button' : 'div', { class: 'check-item', ...(mine ? { type: 'button', 'aria-label': 'Página ' + (i + 1) + ': ' + p.text + ' Cambiar', onclick: async () => {
+      const r = await pictoEditor({ label: p.text, emoji: p.emoji, kw: p.kw, img: p.img, audio: p.audio }, { title: 'Cambiar pictograma', withText: false, withAudio: true, labelMax: 300, labelText: 'Texto de la página' });
+      if (r) { Object.assign(p, { text: r.label, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio }); store.save(); draw(); } } } : {}) }, h('span', { class: 'check-img' }, pictoImage(p)), h('span', { text: p.text })))));
+  function draw() {
+    const rest = storyLibrary().filter(x => !hasStory(d, x));
+    box.replaceChildren(h('h2', { text: 'Tus historias (' + d.stories.length + ')' }), ...d.stories.map(x => card(x, true)), rest.length ? h('h2', { text: '📚 Sin añadir (' + rest.length + ')' }) : '', ...rest.map(x => card(x, false)));
+  }
+  draw();
 }
 
 // Biblioteca de historias ya escritas: solo la ven los adultos; añadir una no cambia las que ya hay.
@@ -84,7 +101,7 @@ function edit(root, st) {
       h('button', { type: 'button', class: 'btn primary', text: '➕ Añadir página', onclick: async () => {
         if (st.steps.length >= 30) return toast('Máximo de 30 páginas.');
         const r = await pictoEditor({}, { title: 'Nueva página', withText: false, withAudio: true, labelMax: 300, labelText: 'Texto de la página' });
-        if (r) { st.steps.push({ text: r.label, emoji: r.emoji, img: r.img, audio: r.audio }); store.save(); draw(); } } }),
+        if (r) { st.steps.push({ text: r.label, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio }); store.save(); draw(); } } }),
       h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar historia', onclick: async () => {
         if (await confirmDialog('Eliminar historia', '¿Eliminar «' + st.title + '»?', 'Eliminar', true)) { d.stories = d.stories.filter(x => x !== st); store.save(); go('stories'); } } }))),
     h('p', { class: 'muted', text: 'Consejo: escribe frases cortas en primera persona, describe lo que pasará y qué puedo hacer si me siento mal.' }));
@@ -94,8 +111,8 @@ function edit(root, st) {
       h('div', { class: 'grow', text: (i + 1) + '. ' + p.text + (p.audio ? ' 🎙️' : '') }),
       h('button', { type: 'button', class: 'btn small', text: '▲', 'aria-label': 'Subir página', disabled: i === 0, onclick: () => { [st.steps[i - 1], st.steps[i]] = [st.steps[i], st.steps[i - 1]]; store.save(); draw(); } }),
       h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: async () => {
-        const r = await pictoEditor({ label: p.text, emoji: p.emoji, img: p.img, audio: p.audio }, { title: 'Editar página', withText: false, withAudio: true, labelMax: 300, labelText: 'Texto de la página' });
-        if (r) { Object.assign(p, { text: r.label, emoji: r.emoji, img: r.img, audio: r.audio }); store.save(); draw(); } } }),
+        const r = await pictoEditor({ label: p.text, emoji: p.emoji, kw: p.kw, img: p.img, audio: p.audio }, { title: 'Editar página', withText: false, withAudio: true, labelMax: 300, labelText: 'Texto de la página' });
+        if (r) { Object.assign(p, { text: r.label, emoji: r.emoji, kw: r.kw, img: r.img, audio: r.audio }); store.save(); draw(); } } }),
       h('button', { type: 'button', class: 'btn small danger', text: '✕', 'aria-label': 'Eliminar página', onclick: () => { st.steps.splice(i, 1); store.save(); draw(); } }))));
     if (!st.steps.length) list.append(h('li', { class: 'empty', text: 'Añade la primera página.' }));
   }

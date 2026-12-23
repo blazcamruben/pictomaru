@@ -20,6 +20,7 @@ export function render(root) {
     h('div', { class: 'board', style: { '--cols': Math.min(4, Math.max(2, s.columns)) } }, HELP_MESSAGES.map(m => h('button', { type: 'button', class: 'picto', 'aria-label': m.label + ': ' + m.text, onclick: () => {
       current = m.text; msg.textContent = m.text; sayIt(); store.log('ayuda', m.label);
     } }, h('span', { class: 'pimg' }, h('span', { class: 'pemoji', text: m.emoji })), h('span', { class: 'plabel', text: m.label })))),
+    s.hiddenModules.includes('pain') ? '' : h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '14px' } }, h('a', { class: 'btn big', href: '#/pain', text: '🤕 Señalar dónde me duele' })),
     cardView(store.data.card),
     h('p', { class: 'muted', style: { marginTop: '16px' }, text: 'Importante: esta pantalla no avisa automáticamente a nadie. En una emergencia llama al 112.' }));
   setTimeout(sayIt, 300);

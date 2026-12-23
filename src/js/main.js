@@ -30,8 +30,9 @@ const SCREENS = {
   games: { title: 'Juegos', load: () => import('./screens/games.js') },
   look: { title: 'Apunta y aprende', load: () => import('./screens/look.js') },
   emotions: { title: 'Emociones', load: () => import('./screens/emotions.js') },
-  stories: { title: 'Historias sociales', sub: { edit: 'edit-content' }, load: () => import('./screens/stories.js') },
+  stories: { title: 'Historias sociales', sub: { edit: 'edit-content', check: 'edit-content' }, load: () => import('./screens/stories.js') },
   practice: { title: 'Practicar situaciones', load: () => import('./screens/practice.js') },
+  pain: { title: '¿Dónde me duele?', load: () => import('./screens/pain.js') },
   help: { title: 'Pedir ayuda', load: () => import('./screens/help.js') },
   choices: { title: 'Elegir', load: () => import('./screens/choices.js') },
   motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
@@ -86,9 +87,9 @@ function renderShell() {
   chip.disabled = locked;
   if (locked) rb.setAttribute('aria-label', 'Modo bloqueado. Introduce el PIN para salir');
 }
-// Modo bloqueado: la persona usuaria solo puede usar Comunicar y Pedir ayuda; un adulto sale con PIN.
+// Modo bloqueado: la persona usuaria solo puede usar Comunicar, Pedir ayuda y ¿Dónde me duele?; un adulto sale con PIN.
 const isLocked = () => !!store.settings?.locked && auth.role === 'usuario';
-const LOCKED_ALLOWED = ['communicate', 'help', 'spaces'];
+const LOCKED_ALLOWED = ['communicate', 'help', 'pain', 'spaces'];
 
 async function route() {
   const token = ++renderToken;

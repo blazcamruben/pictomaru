@@ -1091,6 +1091,37 @@ async def main():
             return ok, f'pictogramas={n}, voz="{said[:90]}", nota="{note[:60]}", PNG={len(png)} B, PDF={pdf[:5]!r}, reparto="{t1}"/"{t2}", copias en Leo={cnt} de {total} historias, título igual={same}, cuaderno de otro alumno="{leo_title}", errores={errs7[:2]}'
         await step('Cuaderno casa-colegio (pictogramas, voz, nota, imagen y PDF) y repartir al aula sin duplicar', t_diary())
 
+        async def t_pain():
+            cl, P = await new_page(browser); CURRENT['page'] = P
+            data = "import('./js/core/store.js').then(({store})=>store.data.pains.map(p=>[p.spots,p.level,p.kind,p.note]))"
+            await go(P, 'help'); await P.get_by_role('link', name='🤕 Señalar dónde me duele').click(); await P.wait_for_selector('.pain-fig')
+            await P.get_by_role('button', name='🔊 Decirlo').click(); empty = await P.evaluate(data)
+            await P.locator('[data-spot="barriga"]').click(); await P.locator('[data-spot="brazo1"]').click(); await P.locator('[data-spot="brazo1"]').click()
+            small = await P.evaluate("[...document.querySelectorAll('.pain-spot')].filter(b=>{const r=b.getBoundingClientRect();return r.width<40||r.height<40}).length")
+            await P.get_by_role('button', name='Mucho', exact=True).click(); await P.get_by_role('button', name='Pinchazos').click()
+            await P.get_by_role('button', name='🔊 Decirlo').click(); await shot(P, '16c-dolor')
+            await P.get_by_role('button', name='🙂 Cara').click(); await P.locator('[data-spot="ojo2"]').click(); await shot(P, '16d-dolor-cara'); await P.locator('[data-spot="ojo2"]').click()
+            await P.get_by_role('button', name='🔙 Espalda').click(); await shot(P, '16e-dolor-espalda')
+            await P.get_by_role('button', name='🔊 Decirlo').click(); said = await P.locator('.help-message').inner_text(); one = await P.evaluate(data); kid = await P.get_by_role('tab', name='📋 Registro').count()
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('familia'))"); await go(P, 'home'); await go(P, 'pain'); await P.get_by_role('tab', name='📋 Registro').click()
+            await P.get_by_role('button', name='📝 Nota').click(); await P.locator('dialog textarea').fill('Lado derecho'); await P.locator('dialog').get_by_role('button', name='Aceptar').click(); await P.wait_for_timeout(200)
+            row = await P.locator('.list-item').first.inner_text(); await shot(P, '16f-dolor-registro'); await P.wait_for_timeout(500); await P.reload(); await P.wait_for_selector('#main[data-screen]'); kept = await P.evaluate(data)
+            errs = P.errors; await cl.close(); CURRENT['page'] = page
+            return empty == [] and said == 'Me duele mucho la barriga. Siento pinchazos.' and one == [[['barriga'], 4, 'pinchazos', '']] and kid == 0 and small == 0 and 'Lado derecho' in row and kept == [[['barriga'], 4, 'pinchazos', 'Lado derecho']] and not errs, f'frase="{said}"; apuntado={one}; registro para el alumno={kid}; puntos pequeños={small}; tras recargar={kept}; errores={errs[:2]}'
+        await step('¿Dónde me duele?: señalar, decirlo una sola vez, registro solo para adultos y nota', t_pain())
+
+        async def t_story_check():
+            cl, P = await new_page(browser); CURRENT['page'] = P
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await go(P, 'home'); await go(P, 'stories/check')
+            n = await P.locator('section.card').count(); await P.get_by_role('button', name='Añadir Voy al dentista para cambiarla').click(); await P.wait_for_timeout(300)
+            # Con el pictograma puesto por palabra clave, elegir otro dibujo tiene que verse
+            await P.locator('section[aria-label="Voy al dentista"] button.check-item').first.click(); await P.locator('dialog .emoji-pick button').first.click()
+            await P.locator('dialog').get_by_role('button', name='Guardar').click(); await P.wait_for_timeout(300)
+            st = await P.evaluate("import('./js/core/store.js').then(({store})=>{const x=store.data.stories.at(-1).steps[0];return [x.emoji,x.kw,x.text]})"); await shot(P, '16g-repaso')
+            errs = P.errors; await cl.close(); CURRENT['page'] = page
+            return n == 24 and st[0] != '🦷' and st[1] == '' and 'dentista' in st[2] and not errs, f'historias={n}; tras cambiar el dibujo={st}; errores={errs[:2]}'
+        await step('Repasar pictogramas: todas a la vista y cambiar uno se nota', t_story_check())
+
         async def t_class_routines():
             c8, p8 = await new_page(browser)
             CURRENT['page'] = p8

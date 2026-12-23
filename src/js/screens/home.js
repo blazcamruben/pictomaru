@@ -60,7 +60,8 @@ export function render(root) {
     tile('practice', '🛒', 'Practicar', 'Situaciones reales', 'var(--orange)'),
     tile('choices', '↔️', 'Elegir', 'Entre dos o más opciones', 'var(--purple)'),
     tile('motivation', '🏅', 'Motivación', 'Primero/después y fichas', 'var(--yellow)'),
-    tile('diary', '📒', 'Hoy he…', 'Mi cuaderno para casa y el cole', 'var(--green)')
+    tile('diary', '📒', 'Hoy he…', 'Mi cuaderno para casa y el cole', 'var(--green)'),
+    tile('pain', '🤕', '¿Dónde me duele?', 'Señalarlo en el cuerpo', 'var(--red)')
   ].map(show)));
   const pend = store.data.tasks.filter(t => !t.done && t.what);
   if (pend.length) root.append(h('h2', { class: 'section-title', text: t('Mis tareas') }), h('div', { class: 'tiles' },

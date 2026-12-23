@@ -355,12 +355,12 @@ export function render(root, [initialTab]) {
   }
   function secciones() {
     const names = { communicate: '💬 Comunicar', help: '🆘 Pedir ayuda', agenda: '📅 Agenda', routines: '🪜 Rutinas', emotions: '😊 Emociones', games: '🧩 Juegos',
-      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación', diary: '📒 Cuaderno (Hoy he…)', countdown: '🎉 Cuenta atrás', tales: '📚 Cuentos', lists: '📝 Listas', calm: '🧘 Calma' };
+      timer: '⏳ Temporizador', stories: '📖 Historias sociales', practice: '🛒 Practicar', choices: '↔️ Elegir', motivation: '🏅 Motivación', diary: '📒 Cuaderno (Hoy he…)', countdown: '🎉 Cuenta atrás', tales: '📚 Cuentos', lists: '📝 Listas', calm: '🧘 Calma', pain: '🤕 ¿Dónde me duele?' };
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Secciones visibles para ' + store.profile.name }),
       h('p', { class: 'muted', text: 'Oculta lo que no necesite para simplificar el inicio. Familia y profesionales siguen viendo todo.' }),
       h('div', { class: 'grid-2' }, MODULES.map(id => toggle(names[id], !s.hiddenModules.includes(id), v => set('hiddenModules', v ? s.hiddenModules.filter(m => m !== id) : [...s.hiddenModules, id]))))),
       h('div', { class: 'card stack' }, h('h2', { text: 'Modo bloqueado' }),
-        h('p', { text: 'La persona usuaria solo puede usar Comunicar y Pedir ayuda. Para salir hay que tocar 🔒 e introducir el PIN.' }),
+        h('p', { text: 'La persona usuaria solo puede usar Comunicar, Pedir ayuda y ¿Dónde me duele? Para salir hay que tocar 🔒 e introducir el PIN.' }),
         auth.anyPin() ? toggle('Activar modo bloqueado en este perfil', s.locked, v => { set('locked', v); toast(v ? 'Se aplicará al salir del modo familia/profesional.' : 'Modo bloqueado desactivado.'); })
           : h('p', { class: 'error', text: 'Configura antes un PIN (pestaña Roles y PIN); sin PIN cualquiera podría salir.' }),
         h('p', { class: 'muted', text: 'Para impedir también salir de la app, usa la «Fijación de pantalla» de Android (Ajustes → Seguridad → Fijar aplicaciones).' })),
