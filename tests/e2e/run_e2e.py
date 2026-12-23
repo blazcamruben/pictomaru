@@ -2682,6 +2682,60 @@ async def main():
             return ok, f'apagado={off}; cabeza: {early}→{s1}; sin cara={lost}; ojos cerrados: parpadeo→{s2a}, mantener→{s2}; boca con barrido→{s3}; espacio de adultos={adults}; mirada: error {err}→{s4}; en Ajustes={adult}; probar="{trial}" encima={inside}, al cerrar={after}; errores={errs[:2]}'
         await step('Control con la cara: cabeza, gestos, barrido y mirada; sin cara no elige y en Ajustes se apaga', t_face())
 
+        async def t_calendar():
+            import datetime as dt
+            c, P = await new_page(browser); CURRENT['page'] = P
+            d0 = dt.date.today(); mon = d0 + dt.timedelta(days=7 - d0.weekday()); D = lambda n: (mon + dt.timedelta(days=n)).strftime('%Y%m%d'); K = lambda n: (mon + dt.timedelta(days=n)).isoformat()
+            def ics(trip): return ('BEGIN:VCALENDAR\r\nX-WR-CALNAME:CEIP Prueba\r\n'
+                f'BEGIN:VEVENT\r\nUID:f1\r\nSUMMARY:FESTIVO LOCAL\r\nDTSTART;VALUE=DATE:{D(0)}\r\nDTEND;VALUE=DATE:{D(2)}\r\nEND:VEVENT\r\n'
+                f'BEGIN:VEVENT\r\nUID:e1\r\nSUMMARY:Excursión a la granja\\, con comida\r\nDTSTART:{D(3)}T{trip}00\r\nEND:VEVENT\r\n'
+                f'BEGIN:VEVENT\r\nUID:r1\r\nSUMMARY:Reunión de padres\r\nDTSTART:{D(3)}T170000\r\nEND:VEVENT\r\n'
+                f'BEGIN:VEVENT\r\nUID:s1\r\nSUMMARY:Natación\r\nDTSTART:{D(1)}T160000\r\nRRULE:FREQ=WEEKLY;BYDAY=TU\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n').encode()
+            import io, zipfile
+            zb = io.BytesIO(); z = zipfile.ZipFile(zb, 'w', zipfile.ZIP_DEFLATED); z.writestr('cole@group.calendar.google.com.ics', ics('0930')); z.close()
+            async def load(name, data):
+                await go(P, 'agenda'); await P.get_by_role('tab', name='✏️ Editar').click(); await unlock_family_no_pin(P); await P.wait_for_timeout(200)
+                async with P.expect_file_chooser() as fc: await P.get_by_role('button', name='📥 Importar calendario').click()
+                await (await fc.value).set_files({'name': name, 'mimeType': 'application/octet-stream', 'buffer': data}); await P.wait_for_timeout(500)
+            async def on(k): return await P.evaluate("k=>import('./js/screens/agenda.js').then(m=>m.itemsForDate(new Date(k+'T12:00:00')).map(i=>(i.time||'-')+' '+i.title))", k)
+            await load('cole.ical.zip', zb.getvalue()); dlg = P.locator('dialog.modal'); prev = await dlg.inner_text()
+            unticked = not await dlg.get_by_label('Importar Reunión de padres').is_checked(); school = await dlg.locator('.cal-off').get_by_label('Colegio o trabajo').is_checked()
+            await P.set_viewport_size({'width': 412, 'height': 860}); await P.wait_for_timeout(200); await shot(P, '89-calendario'); await P.set_viewport_size({'width': 1100, 'height': 820})
+            await dlg.get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400)
+            hol, tue, trip, nxt = await on(K(0)), await on(K(1)), await on(K(3)), await on(K(8))
+            # Otra vez, con la excursión a otra hora: se actualiza y no se repite. Un archivo que no es un calendario no rompe nada
+            await load('cole.ics', ics('1015')); await P.locator('dialog.modal').get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400); again = await on(K(3))
+            await load('malo.ics', b'hola'); bad = await P.locator('#toast').inner_text()
+            await P.reload(); await P.wait_for_selector('#main[data-screen]'); kept = await on(K(0))
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            col = lambda l: any('Colegio' in x for x in l)
+            ok = ('Festivo local' in prev and unticked and school and not col(hol) and '- Festivo local' in hol and '08:00 Desayunar' in hol and not col(tue) and '16:00 Natación' in tue and '09:30 Excursión a la granja, con comida' in trip and col(trip)
+                  and not any('Reunión' in x for x in trip) and '16:00 Natación' in nxt and col(nxt) and [x for x in again if 'granja' in x] == ['10:15 Excursión a la granja, con comida'] and 'No es un archivo de calendario' in bad and kept == hol and not errs)
+            return ok, f'festivo={hol}; excursión={trip}; reimportar={[x for x in again if "granja" in x]}; archivo malo="{bad[:70]}"; reuniones sin marcar={unticked}; errores={errs[:2]}'
+        await step('Importar calendario (.ics y .zip de Google): pictogramas, días sin cole, repeticiones y actualizar sin repetir', t_calendar())
+
+        async def t_scan_dialog():
+            c, P = await new_page(browser); CURRENT['page'] = P
+            await P.evaluate("async()=>{const {store}=await import('./js/core/store.js');store.settings.scan=true;store.settings.scanMs=600;await store.save();await store.flush();location.hash='#/emotions'}"); await P.wait_for_timeout(400); await go(P, 'home')
+            await P.evaluate("()=>{window.__r='';import('./js/core/ui.js').then(u=>u.confirmDialog('¿Seguro?','Prueba','Aceptar')).then(v=>window.__r=String(v))}"); await P.wait_for_timeout(300)
+            async def until(sel, n=60):
+                for _ in range(n):
+                    if await P.locator(sel).count(): return True
+                    await P.wait_for_timeout(50)
+                return False
+            one = await until('dialog .btn.scan-hl'); behind = await P.locator('#main .scan-hl').count(); inside = await P.locator('dialog #scan-bar').is_visible()
+            # Con la barra (tocar) y con el teclado, eligiendo «Aceptar», que no es el botón que tiene el foco
+            hit = await until("dialog .btn.scan-hl:has-text('Aceptar')"); await P.locator('#scan-bar').click(); await P.wait_for_timeout(300); r1 = await P.evaluate('window.__r')
+            home = await P.evaluate("document.querySelector('#scan-bar')?.parentElement===document.body||!!document.querySelector('body #scan-bar')"); back = await until('#main .scan-hl')
+            await P.evaluate("()=>{window.__r='';import('./js/core/ui.js').then(u=>u.confirmDialog('¿Seguro?','Prueba','Aceptar')).then(v=>window.__r=String(v))}"); await until("dialog .btn.scan-hl:has-text('Aceptar')"); await P.keyboard.press('Space'); await P.wait_for_timeout(300); r2 = await P.evaluate('window.__r')
+            await go(P, 'spaces'); seen = set()
+            for _ in range(30):
+                await P.wait_for_timeout(100)
+                for t in await P.locator('.scan-hl').all_inner_texts(): seen.add(t.split('\n')[1] if '\n' in t else t)
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            return one and behind == 0 and inside and hit and r1 == 'true' and home and back and r2 == 'true' and not any('Famil' in t or 'Profes' in t for t in seen) and len(seen) == 1 and not errs, f'recorre la ventana={one}, detrás={behind}, barra dentro={inside}; tocar→{r1}, tecla→{r2}; al cerrar vuelve={back}; en espacios solo {seen}; errores={errs[:2]}'
+        await step('Barrido en las ventanas emergentes: se recorren y se elige con la barra y con el pulsador; no entra en los espacios de adultos', t_scan_dialog())
+
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))
         await browser.close()

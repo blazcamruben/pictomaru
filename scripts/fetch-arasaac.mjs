@@ -4,6 +4,7 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defaultBoard, defaultRoutines, defaultAgenda, EMOTIONS, themedBoards, classRoutines, defaultTales, defaultLists, defaultCalm, gradeBoards, universalCore } from '../src/js/data/defaults.js';
+import { CALENDAR_KWS } from '../src/js/core/icalendar.js';
 import { slug } from '../src/js/data/defaults.js';
 const dest = process.argv[2] || 'www/assets/arasaac';
 const kws = new Set();
@@ -18,6 +19,7 @@ for (const i of universalCore().items) kws.add(i.kw);
 for (const l of defaultLists()) for (const i of l.items) kws.add(i.kw);
 for (const c of themedBoards()) for (const i of c.items) kws.add(i.kw);
 for (const r of classRoutines()) for (const s of r.steps) if (s.kw) kws.add(s.kw);
+for (const k of CALENDAR_KWS) kws.add(k);
 await mkdir(dest, { recursive: true });
 const items = {}, ids = {};
 let ok = 0, fail = [];

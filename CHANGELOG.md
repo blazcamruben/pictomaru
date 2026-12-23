@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.43.0 (23/12/2026)
+- **📥 Importar el calendario del cole** (Agenda → Editar): lee archivos `.ics` y el `.zip` que da Google Calendar. Se elige qué entra, cada actividad lleva su pictograma y, si se vuelve a importar, se actualiza en vez de repetirse. El archivo no sale de la tablet.
+- **🏠 Días sin cole**: los festivos y las vacaciones quitan de la agenda las actividades del cole, también en el widget y en los recordatorios. Antes, un festivo la agenda seguía diciendo «Colegio».
+- **Actividades de varios días** (vacaciones, campamentos) y repeticiones con fecha de final.
+- **🔘 Barrido en las ventanas emergentes**: con pulsador o con un gesto de la cara ya se puede elegir en ellas; antes el barrido se quedaba en la pantalla de detrás. También llega a botones que se saltaba, y no entra en los espacios de adultos.
+
 ## 1.42.0 (22/12/2026)
 - **🙂 Control con la cara y los ojos** (Ajustes → Accesibilidad), para quien no puede tocar la pantalla: un puntero que se mueve con la **cabeza**, con la **mirada** (experimental, con calibración que mide su precisión) o un **gesto como pulsador** del barrido. Se elige quedándose quieto encima o cerrando los ojos, abriendo la boca, sonriendo o subiendo las cejas.
 - Funciona sin internet con la cámara delantera: la imagen se analiza en la tablet y ni se guarda ni se envía. Un cartel avisa siempre de que la cámara está activa.
