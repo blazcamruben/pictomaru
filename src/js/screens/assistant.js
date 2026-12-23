@@ -141,11 +141,11 @@ export function render(root) {
         else { info.textContent = ''; toast(e?.message || 'La IA no ha podido responder.', 'error'); }
       } finally { busy = false; ctrl = null; gen.textContent = '✨ Generar'; }
     } });
-    // Si ya hay una escrita por personas para ese tema, se ofrece antes de inventar otra.
+    // Si la app ya trae una para ese tema, se ofrece antes de generar otra.
     const have = h('div', { class: 'ready', 'aria-live': 'polite', hidden: true });
     if (ready) input.addEventListener('input', () => {
       const r = ready(input.value); if (have.dataset.id === (r?.id || '')) return;
-      have.dataset.id = r?.id || ''; have.hidden = !r; have.replaceChildren(...(r ? [h('p', { text: '📚 Ya hay una escrita: ' + r.emoji + ' «' + r.name + '». Es más fiable que la IA y se puede cambiar.' }), h('button', { type: 'button', class: 'btn', text: '📚 Usar la que ya está escrita', onclick: r.use })] : []));
+      have.dataset.id = r?.id || ''; have.hidden = !r; have.replaceChildren(...(r ? [h('p', { text: '📚 Ya hay una escrita: ' + r.emoji + ' «' + r.name + '». Léela antes de usarla y cámbiala si hace falta.' }), h('button', { type: 'button', class: 'btn', text: '📚 Usar la que ya está escrita', onclick: r.use })] : []));
     });
     const sug = suggestions.length && input ? h('div', { class: 'row', role: 'group', 'aria-label': 'Objetivos activos' }, suggestions.slice(0, 6).map(s => h('button', { type: 'button', class: 'btn small', text: s, onclick: () => { input.value = s; } }))) : '';
     tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input ? withMic(input) : '', have, sug, h('div', { class: 'row' }, gen), info, out, acts));

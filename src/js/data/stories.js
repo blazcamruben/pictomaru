@@ -1,4 +1,5 @@
-// Historias sociales ya escritas para situaciones habituales. No las escribe la IA. Criterios: primera persona y presente,
+// Historias sociales ya escritas para situaciones habituales. Son textos fijos, redactados con ayuda de IA (Claude)
+// y pendientes de que los revise un profesional; no los genera el modelo de la tablet. Criterios: primera persona y presente,
 // frases cortas, sin prometer lo que no depende de uno («puede que», «a veces»), siempre con algo que puedo hacer y sin
 // dar por hecho con quién vive la persona ni su género. Se añaden al perfil y ahí se cambian como cualquier otra.
 import { defaultStories, homeRoutines, classRoutines } from './defaults.js';

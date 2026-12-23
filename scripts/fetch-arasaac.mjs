@@ -49,4 +49,4 @@ for (let i = 0; i < list.length; i += 6) {
 }
 await writeFile(join(dest, 'manifest.json'), JSON.stringify({ source: 'ARASAAC https://arasaac.org — CC BY-NC-SA 4.0 — Gobierno de Aragón, autor Sergio Palao', generated: new Date().toISOString(), items, ids }, null, 1));
 console.log(`ARASAAC: ${ok}/${list.length} pictogramas descargados.`);
-if (fail.length) console.log(`Sin pictograma (${fail.length}, se usará emoji): ` + fail.slice(0, 8).join(', ') + (fail.length > 8 ? '…' : ''));
+if (fail.length) console.log(`Sin pictograma (${fail.length}, se usará emoji): ` + fail.join(', '));

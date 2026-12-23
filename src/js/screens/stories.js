@@ -41,7 +41,7 @@ function library(d) {
   const all = storyLibrary(), box = h('details', { class: 'card', 'data-lib': 'stories', style: { marginTop: '18px' }, ontoggle: e => { libOpen = e.target.open; } });
   box.open = libOpen;
   box.append(h('summary', { style: { fontWeight: 700, cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }, text: '📚 Historias ya escritas (' + all.length + ')' }),
-    h('p', { class: 'muted', text: 'Para situaciones habituales. Léelas antes y cámbialas para que cuenten lo que va a pasar de verdad: pon fotos del sitio y el nombre de quien acompaña.' }),
+    h('p', { class: 'muted', text: 'Para situaciones habituales. Son borradores hechos con ayuda de IA: léelas antes y cámbialas para que cuenten lo que va a pasar de verdad: pon fotos del sitio y el nombre de quien acompaña.' }),
     ...GROUPS.map((g, i) => h('section', { class: 'stack', style: { marginTop: '14px' }, 'aria-label': g }, h('h3', { text: g }), all.filter(s => s.group === i).map(s => h('div', { class: 'list-item' },
       h('span', { style: { fontSize: '2rem' }, 'aria-hidden': 'true', text: s.emoji }),
       h('div', { class: 'grow' }, h('strong', { text: s.title }), h('div', { class: 'muted', text: s.steps.map(x => x.text).join(' ') })),
