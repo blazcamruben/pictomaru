@@ -791,6 +791,20 @@ async def main():
             return 'perdido' in msg and fin == 1, f'mensaje="{msg}", práctica completada={fin}'
         await step('Historias sociales, pedir ayuda y practicar situaciones', t_story_help())
 
+        async def t_story_library():
+            cl, P = await new_page(browser); CURRENT['page'] = P
+            await go(P, 'stories'); hidden = await P.locator('details[data-lib="stories"]').count() == 0
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await go(P, 'home'); await go(P, 'stories')
+            await P.locator('summary', has_text='Historias ya escritas').click()
+            await P.get_by_role('button', name='Añadir Voy al dentista').click(); await P.wait_for_timeout(400)
+            badge = await P.locator('details[data-lib="stories"] .list-item', has_text='Voy al dentista').locator('.badge').count(); await shot(P, '16b-historias-escritas')
+            n = await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.stories.length)")
+            await P.locator('.tiles .card', has_text='Voy al dentista').get_by_role('link', name='📖 Leer').click(); await P.wait_for_timeout(300)
+            text = await P.locator('.story-page p[aria-live]').inner_text(); errs = P.errors
+            await cl.close(); CURRENT['page'] = page
+            return hidden and badge == 1 and n == 5 and 'dentista' in text and not errs, f'oculta al alumno={hidden}, añadida={badge == 1}, historias={n}, primera página="{text}", errores={errs[:2]}'
+        await step('Historias ya escritas: ocultas al alumno, añadir una y leerla', t_story_library())
+
         async def t_backup():
             await go(page, 'settings')
             await page.locator('dialog input.pin-input').fill('2468'); await page.locator('dialog button[type=submit]').click(); await page.wait_for_timeout(700)
@@ -1357,6 +1371,12 @@ async def main():
             await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
             status = await P.locator('section[aria-label="Estado de la IA"]').inner_text()
             S = P.locator('section[aria-label="Historia social"]')
+            await S.locator('textarea').first.fill('mudanza'); none = await S.locator('.ready').is_visible()
+            await S.locator('textarea').first.fill('ir al dentista'); offer = await S.locator('.ready').inner_text()
+            await S.get_by_role('button', name='📚 Usar la que ya está escrita').click(); await P.wait_for_timeout(500)
+            used = await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.stories.at(-1).id)")
+            ready_ok = not none and 'Voy al dentista' in offer and used == 'sl-dentista'
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
             await S.locator('textarea').first.fill('ir al dentista'); await S.get_by_role('button', name='✨ Generar').click()
             await S.get_by_role('button', name='💾 Guardar como historia social').click(); await P.wait_for_timeout(600)
             story = await P.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories[store.data.stories.length-1];return {t:s.title,n:s.steps.length,first:s.steps[0].text,pic:s.steps.filter(x=>x.kw||x.emoji||x.img).length}})")
@@ -1401,7 +1421,7 @@ async def main():
                   and rout['steps'] == ['Coger el cepillo', 'Poner pasta', 'Cepillar los dientes', 'Enjuagar la boca'] and goal[1].startswith('4 de 5') and 'Pide ayuda' in goal[0]
                   and t2p == ['textpicto', 'Mañana vamos al museo. Traed el almuerzo.'] and msg == 'Texto de prueba.' and kid == 1
                   and board['n'] == 'Excursión al zoo' and len(board['items']) == 4 and board['pics'] >= 2 and screen_b == 'communicate' and before >= 1 and after < before)
-            return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
+            return ready_ok and ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
         await step('Asistente IA del profesorado (IA simulada): historia social, rutina, objetivo, lectura fácil y mensaje', t_ai_mock())
 
         async def t_dictation():
@@ -2707,11 +2727,22 @@ async def main():
             await load('cole.ics', ics('1015')); await P.locator('dialog.modal').get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400); again = await on(K(3))
             await load('malo.ics', b'hola'); bad = await P.locator('#toast').inner_text()
             await P.reload(); await P.wait_for_selector('#main[data-screen]'); kept = await on(K(0))
+            # Festivos de la comunidad: se añaden, quitan el cole y al cambiar de comunidad no quedan los de la anterior
+            async def fest(region, island=None):
+                await go(P, 'home'); await go(P, 'agenda'); await P.get_by_role('tab', name='✏️ Editar').click(); await unlock_family_no_pin(P); await P.wait_for_timeout(200)
+                await P.get_by_role('button', name='🎉 Añadir festivos').click(); await P.get_by_label('Comunidad o ciudad autónoma').select_option(region)
+                if island: await P.get_by_label('Isla').select_option(island)
+                await P.get_by_role('button', name='Ver festivos').click(); await P.wait_for_timeout(200); await P.locator('dialog.modal').get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400)
+                return await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.agenda.filter(a=>a.id.startsWith('fest-')&&a.date>='2027').map(a=>[a.date.slice(5),a.hides.length>0,a.title]))")
+            f1 = await fest('clm'); f2 = await fest('canarias', 'tenerife'); f3 = await fest('canarias', 'tenerife')
+            dates = [set(x[0] for x in f) for f in (f1, f2)]; future = d0 < dt.date(2027, 1, 1)
+            fest_ok = (len(f1) == len(f2) == 12 and '05-31' in dates[0] and '05-31' not in dates[1] and '02-02' in dates[1]) if future else True
+            fest_ok = fest_ok and len(f3) == len(f2) and all(x[1] for x in f2)
             errs = P.errors; await c.close(); CURRENT['page'] = page
             col = lambda l: any('Colegio' in x for x in l)
             ok = ('Festivo local' in prev and unticked and school and not col(hol) and '- Festivo local' in hol and '08:00 Desayunar' in hol and not col(tue) and '16:00 Natación' in tue and '09:30 Excursión a la granja, con comida' in trip and col(trip)
-                  and not any('Reunión' in x for x in trip) and '16:00 Natación' in nxt and col(nxt) and [x for x in again if 'granja' in x] == ['10:15 Excursión a la granja, con comida'] and 'No es un archivo de calendario' in bad and kept == hol and not errs)
-            return ok, f'festivo={hol}; excursión={trip}; reimportar={[x for x in again if "granja" in x]}; archivo malo="{bad[:70]}"; reuniones sin marcar={unticked}; errores={errs[:2]}'
+                  and not any('Reunión' in x for x in trip) and '16:00 Natación' in nxt and col(nxt) and [x for x in again if 'granja' in x] == ['10:15 Excursión a la granja, con comida'] and 'No es un archivo de calendario' in bad and kept == hol and fest_ok and not errs)
+            return ok, f'festivo={hol}; excursión={trip}; reimportar={[x for x in again if "granja" in x]}; archivo malo="{bad[:70]}"; reuniones sin marcar={unticked}; festivos: {len(f1)} → {len(f2)} → {len(f3)}; errores={errs[:2]}'
         await step('Importar calendario (.ics y .zip de Google): pictogramas, días sin cole, repeticiones y actualizar sin repetir', t_calendar())
 
         async def t_scan_dialog():

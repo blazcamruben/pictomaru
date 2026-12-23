@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.45.0 (23/12/2026)
+- **📚 20 historias ya escritas** (Historias sociales → Historias ya escritas, en los espacios de familia y profesorado): dentista, vacuna, simulacro, excursión, otro profe, piscina, supermercado, si me pierdo, petardos, cumpleaños, si alguien me molesta… Con pictogramas, y se pueden cambiar. Son borradores hechos con ayuda de IA: conviene leerlos antes de usarlos.
+- **🤖 Asistente IA**: si el tema ya tiene una historia o una rutina escrita, la ofrece antes de inventar otra.
+
+## 1.44.0 (23/12/2026)
+- **🎉 Festivos de tu comunidad** (Agenda → Editar → Añadir festivos): los nacionales, los autonómicos y los de cada isla de Canarias hasta diciembre de 2027, según el BOE. Esos días no salen en la agenda las actividades del cole.
+- **🤖 Asistente IA**: las historias y las rutinas ya no traen frases sueltas de otro tema. A veces el modelo copiaba los ejemplos con los que aprende (un churro de piscina en la visita al dentista).
+
 ## 1.43.0 (23/12/2026)
 - **📥 Importar el calendario del cole** (Agenda → Editar): lee archivos `.ics` y el `.zip` que da Google Calendar. Se elige qué entra, cada actividad lleva su pictograma y, si se vuelve a importar, se actualiza en vez de repetirse. El archivo no sale de la tablet.
 - **🏠 Días sin cole**: los festivos y las vacaciones quitan de la agenda las actividades del cole, también en el widget y en los recordatorios. Antes, un festivo la agenda seguía diciendo «Colegio».

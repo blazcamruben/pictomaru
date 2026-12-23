@@ -10,7 +10,7 @@ import { db } from '../core/db.js';
 import { normProfileData } from '../core/validate.js';
 import { forDate, onDate, reminderItems } from '../core/agendadate.js';
 import { isSchool } from '../core/icalendar.js';
-import { pickCalendar, whenText } from './calimport.js';
+import { pickCalendar, pickHolidays, whenText } from './calimport.js';
 
 export function itemsForDate(date) {
   const key = todayKey(date), dow = date.getDay();
@@ -168,6 +168,7 @@ export function render(root) {
   function drawEdit() {
     body.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
       h('button', { type: 'button', class: 'btn primary', text: '➕ Nueva actividad', onclick: () => editItem() }),
+      h('button', { type: 'button', class: 'btn', text: '🎉 Añadir festivos', onclick: async () => { if (await pickHolidays()) { draw(); syncReminders(true); } } }),
       h('button', { type: 'button', class: 'btn', text: '📥 Importar calendario', onclick: async () => { if (await pickCalendar()) { draw(); syncReminders(true); } } }),
       notifications.available() ? h('button', { type: 'button', class: 'btn', text: '🔔 Reprogramar recordatorios', onclick: () => syncReminders() }) : null),
       notifications.available() ? null : h('p', { class: 'muted', text: 'En el navegador los recordatorios solo aparecen con la app abierta. En la app Android se programan como notificaciones del sistema.' }));

@@ -125,6 +125,7 @@ Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila
 - **Semana**: los 7 días de un vistazo.
 - **Mes**: calendario del mes con los días especiales marcados (actividades con fecha concreta y eventos de la cuenta atrás, con su pictograma). Al tocar un día se ve su agenda completa y se puede escuchar.
 - **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
+- **🎉 Añadir festivos** (en Editar): elige tu comunidad (y tu isla, en Canarias) y se añaden los festivos nacionales y autonómicos hasta diciembre de 2027, según el BOE. No trae los dos festivos de cada localidad ni los días sin clase de cada centro. Si cambias de comunidad, se quitan los de la anterior.
 - **📥 Importar calendario** (en Editar): elige un archivo `.ics` (o el `.zip` de Google Calendar) y marca qué quieres. Trae lo que hay desde hoy y durante un año: actos, excursiones, clases que se repiten, vacaciones… Las reuniones de adultos vienen sin marcar. Si vuelves a importar el mismo calendario, se actualizan fecha y hora y se conserva el pictograma que hayas puesto; lo que se haya borrado del calendario original hay que quitarlo a mano. Con Casa y cole, llega a las demás tablets.
   - **Desde Google Calendar**: en un ordenador, ⚙️ Configuración → Importar y exportar → Exportar. Pasa el archivo a la tablet por correo, Drive o cable.
 - **🏠 Sin cole**: en los festivos y vacaciones se quitan de la agenda las actividades del cole. Al importar se elige cuáles; también se puede marcar a mano al editar una actividad con fecha.
@@ -210,6 +211,7 @@ Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa
 ## 📖 Historias sociales · 🛒 Practicar · 🆘 Ayuda · ↔️ Elegir
 
 - **Historias**: se leen página a página con voz. Familia/profesional puede crear historias con fotos reales y grabar la narración de cada página con su propia voz.
+- **📚 Historias ya escritas** (solo familia y profesorado): 20 historias para situaciones habituales, en cinco grupos. Al añadir una se guarda en el perfil y se cambia como las demás. Son borradores hechos con ayuda de IA: léela antes y ajústala a lo que va a pasar de verdad.
 - **Practicar**: situaciones (comprar el pan, perderse, conocer a alguien, pedir ayuda en clase) con opciones y refuerzo.
 - **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. Si se activa la **ficha de ayuda** (Ajustes → Ficha de ayuda) aparecen el nombre, la persona de contacto con botón para llamar y cómo ayudar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
 - **Elegir**: prepara 2–4 opciones con pictogramas para que la persona elija.
