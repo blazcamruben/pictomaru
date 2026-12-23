@@ -6,6 +6,7 @@ import { h, toast, pageHeader, select, field, uid, confirmDialog } from '../core
 import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
 import * as ai from '../core/ai.js';
+import { dropLeaks } from '../core/leaks.js';
 import { textToPictos } from '../core/text2picto.js';
 import { dictForProfile, setText } from './textpicto.js';
 import { weekSummary } from './linkwork.js';
@@ -70,13 +71,15 @@ export function render(root) {
         ({ text: `Historia social para ${name}: ${t}`, temp: 0.4, max: 240,
         pre: 'Escribes historias sociales: 6 frases cortas, una por línea, en primera persona y en presente, concretas y realistas. Usa solo cosas que pasan de verdad en la situación pedida. Explican qué va a pasar, qué noto, qué puedo hacer si me pongo nervioso y cómo acaba. Sin números, sin título y sin inventar cosas extrañas.',
         shots: [['Historia social para Leo: ir a la piscina', 'Hoy voy a la piscina con papá.\nMe pongo el bañador en el vestuario.\nEl agua está un poco fría al principio.\nSi me asusto, me agarro al bordillo.\nNado un rato con mi churro.\nDespués me ducho y me visto.'],
-          ['Historia social para Leo: vienen visitas a casa', 'Esta tarde vienen mis abuelos a casa.\nLlaman al timbre y les abro con mamá.\nPuede que me den un abrazo.\nSi necesito descansar, voy a mi cuarto.\nMerendamos todos juntos.\nLuego se van y les digo adiós.']] }),
+          ['Historia social para Leo: vienen visitas a casa', 'Esta tarde vienen mis abuelos a casa.\nLlaman al timbre y les abro con mamá.\nPuede que me den un abrazo.\nSi necesito descansar, voy a mi cuarto.\nMerendamos todos juntos.\nLuego se van y les digo adiós.']],
+        leaks: [{ unless: /pisci|nata|nad(ar|o)|playa|\bmar\b|rio|acuat|agua/, words: ['piscina', 'banador', 'bordillo', 'churro', 'nado', 'vestuario'] }, { unless: /visita|abuel|famili|invitad|navidad|cumple|casa/, words: ['abuelos', 'timbre', 'merendamos'] }] }),
       (text, topic) => [saveBtn('💾 Guardar como historia social', () => saveStory(topic, ai.lines(text())))]);
     tool('🪜', 'Rutina paso a paso', 'Divide una tarea en pasos cortos con pictogramas.', 'Ej.: lavarse los dientes, prepararse para el recreo', t =>
       ({ text: `Pasos para: ${t}`, temp: 0.3, max: 140,
         pre: 'Divides tareas cotidianas en pasos para niños: de 3 a 7 pasos, en orden, uno por línea, cada uno con un verbo en infinitivo y de 2 a 5 palabras. Solo los pasos de la tarea pedida.',
         shots: [['Pasos para: lavarse las manos', 'Abrir el grifo\nMojar las manos\nEchar jabón\nFrotar las manos\nAclarar con agua\nSecar las manos'],
-          ['Pasos para: poner la mesa', 'Coger el mantel\nExtender el mantel\nPoner los platos\nColocar los cubiertos\nPoner los vasos']] }),
+          ['Pasos para: poner la mesa', 'Coger el mantel\nExtender el mantel\nPoner los platos\nColocar los cubiertos\nPoner los vasos']],
+        leaks: [{ unless: /lav|man(o|os)\b|duch|ban|agua|dient|freg|limpi|higien/, words: ['grifo', 'jabon'] }, { unless: /mesa|com(er|ida|edor)|cen|cocin|plat|freg|desayun|merend/, words: ['mantel', 'platos', 'cubiertos'] }] }),
       (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
     tool('🧩', 'Tablero nuevo', 'Escribe un tema y la IA propone el vocabulario; se crea una categoría nueva en el tablero con sus pictogramas.', 'Ej.: excursión al zoo, la piscina, el cumpleaños de Lucía', t =>
       ({ text: `Vocabulario para: ${t}`, temp: 0.3, max: 160,
@@ -126,6 +129,7 @@ export function render(root) {
         let final = res;
         // Palabras del ejemplo que el modelo copia sin venir a cuento: se quitan (salvo si el tema las menciona).
         if (q.avoid) { const topic = t.toLowerCase(); final = ai.lines(res).filter(l => !q.avoid.includes(l.toLowerCase().trim()) || topic.includes(l.toLowerCase().trim())).filter((l, i, a) => a.indexOf(l) === i).join('\n'); }
+        if (q.leaks) { const ls = ai.lines(res), kept = dropLeaks(ls, t, q.leaks); if (kept.length < ls.length) final = kept.join('\n'); }
         out.value = final; info.textContent = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s. Revísalo y corrígelo si hace falta.';
         acts.replaceChildren(...actions(() => out.value, t).filter(Boolean)); acts.hidden = false;
       } catch (e) {
