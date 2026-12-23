@@ -19,3 +19,5 @@ PICTOMARU is a free augmentative and alternative communication (AAC) app with AR
 <b>Privacy</b>: no ads, no trackers, no accounts. Data stays on the device; what is shared between home and school is end-to-end encrypted.
 
 Free software (GPL-3.0). Pictograms: Sergio Palao. Source: ARASAAC (https://arasaac.org). License CC BY-NC-SA. Owner: Government of Aragón (Spain).
+
+PICTOMARU is not a medical device: it does not diagnose or replace a professional. The pain screen only helps to tell someone where it hurts. In an emergency, call your local emergency number.

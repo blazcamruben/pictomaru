@@ -86,9 +86,13 @@ Copia los textos de `fastlane/metadata/android/es-ES/`:
 - ¿Se pueden borrar los datos? **Sí**, desde la app (perfiles, Restablecer) o desinstalándola.
 - Revisa estas respuestas antes de enviarlas: quien responde ante Google es la persona responsable de la cuenta.
 
-**Permisos especiales:** la versión de Play no pide ninguno de los que exigen declaración. Cámara, micrófono y notificaciones son permisos normales: basta con la política de privacidad.
+**Permisos especiales:** la versión de Play no pide ninguno de los que exigen declaración. Para cámara, micrófono, notificaciones y NFC basta con la política de privacidad.
 
-**Apps de salud:** si pregunta, PICTOMARU es una app de comunicación y educación, no un producto sanitario.
+**Declaración de apps de salud** (Contenido de la app → Apps de salud): Google la pide a **todas** las apps, también en prueba cerrada, aunque no tengan funciones de salud. Desde la 1.46.0 no marques «no ofrece funciones de salud»: la app guarda un registro de dolor («¿Dónde me duele?»), un diario de emociones y hábitos de sueño, comidas y baño.
+- Marca las categorías que más se parezcan entre las que ofrezca el formulario (síntomas, salud mental o bienestar, sueño). Los nombres pueden cambiar: léelos allí.
+- **No** es un producto sanitario: no diagnostica, no mide y no da consejos de tratamiento. Solo ayuda a contarlo. La descripción de la tienda lo dice, porque Google exige ese aviso a las apps con funciones médicas sin certificado.
+- Los datos se quedan en la tablet. Si se envían por Casa y cole, van cifrados de extremo a extremo.
+- Si tienes dudas con esta declaración, consúltalas con Google o con alguien que conozca la normativa: responde la persona titular de la cuenta.
 
 ## Paso 6. Pruebas y publicación
 
