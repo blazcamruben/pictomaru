@@ -19,6 +19,7 @@ export const ACTIONS = [
   ['😊 Emociones y termómetro', 'emotions', 'emocion sentimiento termometro diario'],
   ['🤕 ¿Dónde me duele? y registro de dolor', 'pain', 'dolor duele cuerpo medico daño herida registro'],
   ['🖼️ Repasar pictogramas de las historias', 'stories/check', 'repasar pictogramas historias dibujos'],
+  ['🏷️ Etiquetas NFC (pegatinas)', 'tags', 'nfc etiqueta pegatina acercar tablet rutina puerta'],
   ['📒 Cuaderno casa-cole', 'diary', 'cuaderno hoy he nota colegio casa mensaje'],
   ['🆘 Pedir ayuda y ficha de emergencia', 'help', 'ayuda emergencia ficha telefono'],
   ['📈 Seguimiento: objetivos e informes', 'panel', 'seguimiento objetivo informe pdf csv observacion evaluar'],

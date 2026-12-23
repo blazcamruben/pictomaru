@@ -217,6 +217,13 @@ Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa
 - **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. Si se activa la **ficha de ayuda** (Ajustes → Ficha de ayuda) aparecen el nombre, la persona de contacto con botón para llamar y cómo ayudar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
 - **Elegir**: prepara 2–4 opciones con pictogramas para que la persona elija.
 
+## 🏷️ Etiquetas NFC (familia y profesorado)
+
+- En **Rutinas → Etiquetas NFC** se preparan pegatinas que, al acercar la tablet, abren una rutina, una historia o una pantalla del alumno, o dicen una frase corta. Hace falta una tablet con NFC y la app de Android; muchas tablets no lo tienen, y la pantalla lo dice.
+- Sirven las etiquetas NTAG213 o NTAG215. Si la etiqueta ya tiene otro contenido, la app pregunta antes de borrarlo.
+- La tablet tiene que estar encendida y desbloqueada. La rutina o la historia tiene que estar en el perfil abierto.
+- Lo escrito en la etiqueta no va cifrado: no pongas datos personales. Una etiqueta nunca abre los espacios de adultos.
+
 ## 🤕 ¿Dónde me duele?
 
 - Se abre desde el inicio o desde **Pedir ayuda**, también en modo bloqueado. Se toca en el dibujo dónde duele (cuerpo, cara o espalda), cuánto y cómo es, y **🔊 Decirlo** lo dice en voz alta.

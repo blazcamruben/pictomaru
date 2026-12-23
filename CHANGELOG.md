@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.47.0 (23/12/2026)
+- **🏷️ Etiquetas NFC** (Rutinas → Etiquetas NFC, en los espacios de adultos): prepara pegatinas que, al acercar la tablet, abren una rutina, una historia o una pantalla, o dicen una frase. Hace falta una tablet con NFC y la app de Android.
+
 ## 1.46.0 (23/12/2026)
 - **🤕 ¿Dónde me duele?**: se toca en un dibujo (cuerpo, cara o espalda) dónde duele, cuánto y cómo es, y la app lo dice en voz alta. Queda apuntado con fecha y hora para la familia y el profesorado, que pueden añadir notas, compartirlo o enviarlo por Casa y cole. No es un diagnóstico.
 - **🖼️ Repasar pictogramas** (Historias sociales): todas las historias con sus dibujos a la vista, para cambiar el que no pegue.

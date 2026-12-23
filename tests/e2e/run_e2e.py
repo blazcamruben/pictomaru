@@ -1110,6 +1110,24 @@ async def main():
             return empty == [] and said == 'Me duele mucho la barriga. Siento pinchazos.' and one == [[['barriga'], 4, 'pinchazos', '']] and kid == 0 and small == 0 and 'Lado derecho' in row and kept == [[['barriga'], 4, 'pinchazos', 'Lado derecho']] and not errs, f'frase="{said}"; apuntado={one}; registro para el alumno={kid}; puntos pequeños={small}; tras recargar={kept}; errores={errs[:2]}'
         await step('¿Dónde me duele?: señalar, decirlo una sola vez, registro solo para adultos y nota', t_pain())
 
+        async def t_nfc():
+            mock = """window.__nfc={writes:[],full:true};window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',isPluginAvailable:n=>n==='NfcTags',Plugins:{NfcTags:{
+              status:async()=>({available:true,enabled:true}),getLaunchTag:async()=>({uri:''}),cancel:async()=>{},addListener:(n,f)=>{window.__nfc.fire=u=>f({uri:u});},
+              write:async o=>{window.__nfc.writes.push(o);if(window.__nfc.full&&!o.overwrite)throw Object.assign(new Error('Esta etiqueta ya tiene otro contenido.'),{code:'ocupada'});}}}};"""
+            cl, P = await new_page(browser, init_script=mock); CURRENT['page'] = P
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await go(P, 'home'); await go(P, 'tags')
+            await P.locator('main select').nth(1).select_option('r-manos'); await P.get_by_role('button', name='🏷️ Escribir la etiqueta').click()
+            await P.locator('dialog').get_by_role('button', name='Borrar y escribir').click(); await P.get_by_text('✅ Etiqueta escrita').wait_for(); await shot(P, '16h-etiquetas')
+            w = await P.evaluate("window.__nfc.writes")
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await go(P, 'home')
+            fire = lambda u: P.evaluate("u=>window.__nfc.fire(u)", u)
+            await fire(w[-1]['uri']); await P.wait_for_timeout(500); opened = await P.evaluate('location.hash')
+            await fire('pictomaru://etiqueta/open/settings'); await fire('pictomaru://etiqueta/routine/no-existe?n=Bici'); await P.wait_for_timeout(400); same = await P.evaluate('location.hash'); warn = await P.locator('#toast').inner_text()
+            await fire('pictomaru://etiqueta/say?t=Quiero%20agua'); await P.wait_for_timeout(300); said = await P.locator('#toast').inner_text()
+            errs = P.errors; await cl.close(); CURRENT['page'] = page
+            return [x['overwrite'] for x in w] == [False, True] and opened == same == '#/routines/play/r-manos' and 'Bici' in warn and 'Quiero agua' in said and not errs, f'escritas={w}; abre={opened}; Ajustes o rutina que no está: sigue en {same} con aviso="{warn}"; frase="{said}"; errores={errs[:2]}'
+        await step('Etiquetas NFC (lector simulado): no borra otra sin preguntar, abre su rutina y no entra en Ajustes', t_nfc())
+
         async def t_story_check():
             cl, P = await new_page(browser); CURRENT['page'] = P
             await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await go(P, 'home'); await go(P, 'stories/check')

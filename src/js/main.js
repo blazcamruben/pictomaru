@@ -38,6 +38,7 @@ const SCREENS = {
   motivation: { title: 'Motivación', load: () => import('./screens/motivation.js') },
   welcome: { title: 'Bienvenida', load: () => import('./screens/welcome.js') },
   assistant: { title: 'Asistente IA', perm: 'edit-content', load: () => import('./screens/assistant.js') },
+  tags: { title: 'Etiquetas NFC', perm: 'edit-content', load: () => import('./screens/tags.js') },
   spaces: { title: '¿Quién usa PICTOMARU?', load: () => import('./screens/spaces.js') },
   panel: { title: 'Seguimiento', perm: 'view-panel', load: () => import('./screens/panel.js') },
   diary: { title: 'Cuaderno', load: () => import('./screens/diary.js') },
@@ -139,6 +140,23 @@ function installShortcuts() {
   const open = r => { if (SHORTCUT_ROUTES.includes(r) && store.meta?.profiles?.length) location.hash = '#/' + r; };
   P.getLaunchRoute?.().then(r => open(r?.route)).catch(() => {});
   P.addListener?.('route', e => open(e?.route));
+}
+
+// Etiquetas NFC: abren una pantalla del alumno o dicen una frase (ver core/nfctags.js). Las secciones ocultas y el modo
+// bloqueado se respetan, porque se entra por la misma ruta que tocando el botón.
+export async function openTag(uri) {
+  const { parseTag, tagRoute } = await import('./core/nfctags.js'), tag = parseTag(uri);
+  if (!tag || !store.meta?.profiles?.length || !store.data) return false;
+  if (tag.kind === 'say') { speech.speak(tag.text, store.settings); toast('🔊 ' + tag.text); store.log('etiqueta', tag.text); return true; }
+  const to = tagRoute(tag, store.data); if (!to) { toast('Esta etiqueta abre «' + (tag.name || 'algo') + '», que no está en el perfil de ' + store.profile.name + '.', 'warn'); return false; }
+  if (location.hash === '#/' + to) route(); else go(to);
+  return true;
+}
+function installTags() {
+  if (!(isNative() && hasPlugin('NfcTags'))) return;
+  const P = plugin('NfcTags');
+  P.getLaunchTag?.().then(r => r?.uri && openTag(r.uri)).catch(() => {});
+  P.addListener?.('tag', e => openTag(e?.uri));
 }
 
 // Pide entrar como familia/profesional cuando una acción lo requiere.
@@ -306,7 +324,7 @@ async function boot() {
     finally { bar.remove(); }
   };
   installAudioUnlock();
-  installShortcuts();
+  installShortcuts(); installTags();
   import('./core/linknotify.js').then(m => m.init()).catch(() => {});
   import('./core/widget.js').then(m => m.init()).catch(() => {});
   // Desde la 1.33 la voz natural no va dentro de la APK (para que instalar y actualizar sea rápido). Quien la usaba

@@ -14,11 +14,17 @@ await cp(join(root, 'resources', 'android', 'res'), join(app, 'src', 'main', 're
 // 2. Permisos y consultas en AndroidManifest.xml
 const manifestPath = join(app, 'src', 'main', 'AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.CAMERA'];
+const perms = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.CAMERA', 'android.permission.NFC'];
 for (const p of perms) if (!manifest.includes(`"${p}"`)) manifest = manifest.replace('</manifest>', `    <uses-permission android:name="${p}" />\n</manifest>`);
 // La cámara (para escanear el QR del vínculo) es opcional: la app se instala también en tablets sin cámara.
 if (!manifest.includes('android.hardware.camera')) manifest = manifest.replace('</manifest>', '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
 if (!manifest.includes('android.intent.action.TTS_SERVICE')) manifest = manifest.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>');
+// NFC opcional: al acercar una etiqueta de PICTOMARU, Android abre la app. Solo las que empiezan por pictomaru://etiqueta/.
+if (!manifest.includes('android.hardware.nfc')) manifest = manifest.replace('</manifest>', '    <uses-feature android:name="android.hardware.nfc" android:required="false" />\n</manifest>');
+if (!manifest.includes('NDEF_DISCOVERED')) {
+  manifest = manifest.replace(/(<activity[^>]*android:name="[\w.]*MainActivity"[\s\S]*?)(\s*<\/activity>)/, '$1\n            <intent-filter>\n                <action android:name="android.nfc.action.NDEF_DISCOVERED" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <data android:scheme="pictomaru" android:host="etiqueta" />\n            </intent-filter>$2');
+  if (!manifest.includes('NDEF_DISCOVERED')) { console.error('patch-android: no se pudieron declarar las etiquetas NFC'); process.exit(1); }
+}
 // Accesos directos (res/xml/shortcuts.xml) en la actividad principal.
 if (!manifest.includes('android.app.shortcuts')) {
   manifest = manifest.replace(/(<activity[^>]*android:name="[\w.]*MainActivity"[\s\S]*?)(\s*<\/activity>)/, '$1\n            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />$2');
@@ -42,7 +48,7 @@ await writeFile(manifestPath, manifest);
 const javaDir = join(app, 'src', 'main', 'java', 'es', 'pictomaru', 'app');
 await cp(join(root, 'resources', 'android', 'java', 'ApkInstallerPlugin.java'), join(javaDir, 'ApkInstallerPlugin.java'));
 // Avisos del vínculo con la app cerrada (WorkManager)
-for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java', 'LinkServer.java', 'PictoWidgetProvider.java', 'PictoWidgetPlugin.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
+for (const f of ['LinkNotifyPlugin.java', 'LinkNotifyWorker.java', 'LinkServer.java', 'PictoWidgetProvider.java', 'PictoWidgetPlugin.java', 'NfcTagsPlugin.java']) await cp(join(root, 'resources', 'android', 'java', f), join(javaDir, f));
 const mainPath = join(javaDir, 'MainActivity.java');
 let mainAct = await readFile(mainPath, 'utf8');
 if (!mainAct.includes('ApkInstallerPlugin')) {
@@ -52,6 +58,7 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
         registerPlugin(ApkInstallerPlugin.class);
         registerPlugin(LinkNotifyPlugin.class);
         registerPlugin(PictoWidgetPlugin.class);
+        registerPlugin(NfcTagsPlugin.class);
         super.onCreate(savedInstanceState);
         // Si Android cierra el visor web por falta de memoria (p. ej. con el modelo de IA cargado), la app no se
         // cierra: se vuelve a abrir la actividad y la página avisa (la marca «pm-ai-loading» queda en localStorage).
@@ -66,7 +73,7 @@ if (!mainAct.includes('ApkInstallerPlugin')) {
         });
     }
 }`);
-  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('LinkNotifyPlugin') || !mainAct.includes('PictoWidgetPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
+  if (!mainAct.includes('ApkInstallerPlugin') || !mainAct.includes('LinkNotifyPlugin') || !mainAct.includes('PictoWidgetPlugin') || !mainAct.includes('NfcTagsPlugin') || !mainAct.includes('onRenderProcessGone')) { console.error('patch-android: no se pudo registrar ApkInstallerPlugin en MainActivity'); process.exit(1); }
   await writeFile(mainPath, mainAct);
 }
 const fpPath = join(app, 'src', 'main', 'res', 'xml', 'file_paths.xml');
