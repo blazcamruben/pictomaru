@@ -59,7 +59,7 @@ export function render(root) {
     } else {
       const s = store.settings;
       const mods = [['communicate', '💬 Comunicar'], ['help', '🆘 Pedir ayuda'], ['agenda', '📅 Agenda'], ['routines', '🪜 Rutinas'], ['emotions', '😊 Emociones'], ['games', '🧩 Juegos'],
-        ['timer', '⏳ Temporizador'], ['stories', '📖 Historias'], ['practice', '🛒 Practicar'], ['choices', '↔️ Elegir'], ['motivation', '🏅 Motivación']];
+        ['timer', '⏳ Temporizador'], ['stories', '📖 Historias'], ['practice', '🛒 Practicar'], ['choices', '↔️ Elegir'], ['motivation', '🏅 Motivación'], ['pain', '🤕 ¿Dónde me duele?']];
       box.append(...header('¿Qué secciones verá?', 'Desmarca las que no necesite para que el inicio sea más sencillo. Familia y profesionales siguen viendo todo.'),
         h('div', { class: 'grid-2' }, mods.map(([id, label]) => {
           const c = h('input', { type: 'checkbox', onchange: e => { s.hiddenModules = e.target.checked ? s.hiddenModules.filter(m => m !== id) : [...s.hiddenModules, id]; store.save(); } });

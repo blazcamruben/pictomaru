@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.46.0 (23/12/2026)
+- **🤕 ¿Dónde me duele?**: se toca en un dibujo (cuerpo, cara o espalda) dónde duele, cuánto y cómo es, y la app lo dice en voz alta. Queda apuntado con fecha y hora para la familia y el profesorado, que pueden añadir notas, compartirlo o enviarlo por Casa y cole. No es un diagnóstico.
+- **🖼️ Repasar pictogramas** (Historias sociales): todas las historias con sus dibujos a la vista, para cambiar el que no pegue.
+- **Arreglado**: al elegir un emoji en el editor se seguía viendo el pictograma anterior.
+
 ## 1.45.0 (23/12/2026)
 - **📚 20 historias ya escritas** (Historias sociales → Historias ya escritas, en los espacios de familia y profesorado): dentista, vacuna, simulacro, excursión, otro profe, piscina, supermercado, si me pierdo, petardos, cumpleaños, si alguien me molesta… Con pictogramas, y se pueden cambiar. Son borradores hechos con ayuda de IA: conviene leerlos antes de usarlos.
 - **🤖 Asistente IA**: si el tema ya tiene una historia o una rutina escrita, la ofrece antes de inventar otra.
