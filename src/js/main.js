@@ -20,6 +20,7 @@ const SCREENS = {
   agenda: { title: 'Agenda', load: () => import('./screens/agenda.js') },
   routines: { title: 'Rutinas', sub: { edit: 'edit-content' }, load: () => import('./screens/routines.js') },
   link: { title: 'Casa y cole', perm: 'view-panel', load: () => import('./screens/link.js') },
+  account: { title: 'Cuenta', perm: 'view-panel', load: () => import('./screens/account.js') },
   textpicto: { title: 'Texto a pictogramas', perm: 'edit-content', load: () => import('./screens/textpicto.js') },
   calm: { title: 'Calma', load: () => import('./screens/calm.js') },
   tales: { title: 'Cuentos', load: () => import('./screens/tales.js') },
@@ -28,6 +29,7 @@ const SCREENS = {
   countdown: { title: 'Cuenta atrás', load: () => import('./screens/countdown.js') },
   timer: { title: 'Temporizador', load: () => import('./screens/timer.js') },
   games: { title: 'Juegos', load: () => import('./screens/games.js') },
+  look: { title: 'Apunta y aprende', load: () => import('./screens/look.js') },
   emotions: { title: 'Emociones', load: () => import('./screens/emotions.js') },
   stories: { title: 'Historias sociales', sub: { edit: 'edit-content' }, load: () => import('./screens/stories.js') },
   practice: { title: 'Practicar situaciones', load: () => import('./screens/practice.js') },
@@ -117,7 +119,16 @@ async function route() {
   // Foco al título para lectores de pantalla tras cambiar de pantalla.
   requestAnimationFrame(() => (main.querySelector('.page-title') || $('#screen-title')).focus({ preventScroll: true }));
   main.scrollTop = 0; window.scrollTo(0, 0);
-  if (store.settings.scan) startScanner(main, store.settings.scanMs);
+  const face = store.settings.face;
+  if (store.settings.scan || (face.on && face.mode === 'switch' && !perm)) startScanner(main, store.settings.scanMs);
+  syncFace({ screen: name, adult: !!perm });
+}
+
+// Control con la cara y los ojos: solo se carga si el perfil lo usa.
+let faceMod = null;
+function syncFace(where) {
+  if (faceMod) return void faceMod.then(m => m.sync(where));
+  if (store.settings?.face?.on) { faceMod = import('./core/facecontrol.js'); faceMod.then(m => m.sync(where)).catch(e => { console.warn(e); faceMod = null; }); }
 }
 
 // Accesos directos de Android («Pedir ayuda», «Comunicar»): al abrir la app desde uno se va a esa pantalla.
@@ -216,6 +227,8 @@ async function boot() {
     const rawMeta = await db.get('meta');
     if (vault.enabled(rawMeta)) await unlockScreen(rawMeta);
     await store.init();
+    // Si la app se cerró mientras cifraba o descifraba los datos, se termina ahora en segundo plano.
+    vault.resume(store).then(done => { if (done) toast('Se ha terminado el cambio de protección que quedó a medias.'); }).catch(e => { console.warn(e); toast('No se pudo terminar el cambio de protección. Se intentará otra vez al volver a abrir.', 'warn'); });
   } catch (e) {
     console.error(e);
     $('#main').replaceChildren(h('div', { class: 'card error-card' }, h('h1', { text: 'No se pudo abrir el almacenamiento' }),
@@ -294,6 +307,24 @@ async function boot() {
   };
   installAudioUnlock();
   installShortcuts();
+  import('./core/linknotify.js').then(m => m.init()).catch(() => {});
+  import('./core/widget.js').then(m => m.init()).catch(() => {});
+  // Desde la 1.33 la voz natural no va dentro de la APK (para que instalar y actualizar sea rápido). Quien la usaba
+  // puede descargarla con un toque; mientras tanto se usa la voz de la tablet.
+  import('./core/piper.js').then(async m => {
+    if (!String(store.settings.voice || '').startsWith('piper') || store.meta.voiceMovedAsked || (await m.piperAvailable()) || !(await m.piperDownloadable())) return;
+    store.meta.voiceMovedAsked = true; await store.saveMeta();
+    const r = await modal('La voz natural se descarga aparte', h('div', { class: 'stack' },
+      h('p', { text: 'Para que PICTOMARU se descargue y se actualice mucho más rápido, la voz natural con IA ya no va dentro de la app.' }),
+      h('p', { text: 'Se descarga una sola vez (' + m.VOICE_MB + ' MB, mejor con wifi) y después funciona sin internet. Mientras tanto se usa la voz de la tablet.' })),
+      [{ label: 'Más tarde', value: null }, { label: '⬇️ Descargar la voz', value: 'ok', kind: 'primary' }]);
+    if (r !== 'ok') { toast('Puedes descargarla cuando quieras en Ajustes → Voz.'); return; }
+    const bar = h('div', { class: 'toast', role: 'status', style: { position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', zIndex: 9999 }, text: 'Descargando la voz natural…' });
+    document.body.append(bar);
+    try { await m.piperDownload(p => { bar.textContent = 'Descargando la voz natural… ' + p + ' %'; }); toast('Voz natural descargada. Ya funciona sin internet.'); }
+    catch (e) { toast((e.message || 'No se pudo descargar la voz.') + ' Inténtalo en Ajustes → Voz.', 'error'); }
+    finally { bar.remove(); }
+  }).catch(() => {});
   // ¿Se cerró la app la última vez mientras trabajaba la IA? (falta de memoria) → se avisa y se usa menos memoria.
   import('./core/ai.js').then(async m => {
     if (!(await m.checkCrash())) return;
@@ -304,6 +335,7 @@ async function boot() {
   }).catch(() => {});
   // Vínculo casa-cole: sincroniza en segundo plano y avisa de las novedades.
   import('./core/sync.js').then(m => { m.startSync(); m.onSync(notes => { for (const n of notes.slice(0, 3)) toast((store.meta.profiles.length > 1 ? n.profile + ': ' : '') + n.text); if (notes.length && parseHash().name === 'home') route(); }); }).catch(() => {});
+  import('./core/account-auth.js').then(m => m.installAuthCallback()).catch(() => {});
   import('./core/updates.js').then(m => m.loadBuildInfo()).catch(() => {});
   autoCheck(offerUpdate).catch(() => {});
   setTimeout(() => speech.warmup(store.settings).catch(() => {}), 2500);

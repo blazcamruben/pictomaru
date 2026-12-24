@@ -4,6 +4,9 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defaultBoard, defaultRoutines, defaultAgenda, EMOTIONS, themedBoards, classRoutines, defaultTales, defaultLists, defaultCalm, gradeBoards, universalCore } from '../src/js/data/defaults.js';
+import { CALENDAR_KWS } from '../src/js/core/icalendar.js';
+import { HOLIDAY_KWS } from '../src/js/data/holidays.js';
+import { STORY_KWS } from '../src/js/data/stories.js';
 import { slug } from '../src/js/data/defaults.js';
 const dest = process.argv[2] || 'www/assets/arasaac';
 const kws = new Set();
@@ -18,6 +21,7 @@ for (const i of universalCore().items) kws.add(i.kw);
 for (const l of defaultLists()) for (const i of l.items) kws.add(i.kw);
 for (const c of themedBoards()) for (const i of c.items) kws.add(i.kw);
 for (const r of classRoutines()) for (const s of r.steps) if (s.kw) kws.add(s.kw);
+for (const k of [...CALENDAR_KWS, ...HOLIDAY_KWS, ...STORY_KWS]) kws.add(k);
 await mkdir(dest, { recursive: true });
 const items = {}, ids = {};
 let ok = 0, fail = [];
@@ -45,4 +49,4 @@ for (let i = 0; i < list.length; i += 6) {
 }
 await writeFile(join(dest, 'manifest.json'), JSON.stringify({ source: 'ARASAAC https://arasaac.org — CC BY-NC-SA 4.0 — Gobierno de Aragón, autor Sergio Palao', generated: new Date().toISOString(), items, ids }, null, 1));
 console.log(`ARASAAC: ${ok}/${list.length} pictogramas descargados.`);
-if (fail.length) console.log(`Sin pictograma (${fail.length}, se usará emoji): ` + fail.slice(0, 8).join(', ') + (fail.length > 8 ? '…' : ''));
+if (fail.length) console.log(`Sin pictograma (${fail.length}, se usará emoji): ` + fail.join(', '));

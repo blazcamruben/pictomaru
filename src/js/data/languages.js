@@ -2,24 +2,26 @@
 // La interfaz para adultos sigue en español. Los pictogramas no cambian (se buscan por la palabra clave en español).
 export const LANGS = {
   es: { name: 'Español', tts: 'es-ES' }, ca: { name: 'Català', tts: 'ca-ES' }, gl: { name: 'Galego', tts: 'gl-ES' },
-  eu: { name: 'Euskara', tts: 'eu-ES' }, en: { name: 'English', tts: 'en-GB' }
+  eu: { name: 'Euskara', tts: 'eu-ES' }, en: { name: 'English', tts: 'en-GB' },
+  fr: { name: 'Français', tts: 'fr-FR' }, pt: { name: 'Português', tts: 'pt-PT' }, ro: { name: 'Română', tts: 'ro-RO' },
+  ar: { name: 'العربية (árabe)', tts: 'ar', rtl: true }, uk: { name: 'Українська (ucraniano)', tts: 'uk-UA' }
 };
-// Vocabulario núcleo: etiqueta en español → [català, galego, euskara, english]. null = se deja como está.
+// Vocabulario núcleo: etiqueta en español → [català, galego, euskara, english, français, português, română, العربية, українська]. null = se deja como está.
 const CORE = {
-  'Yo': ['Jo', 'Eu', 'Ni', 'I'], 'Querer': ['Voler', 'Querer', 'Nahi izan', 'Want'], 'Más': ['Més', 'Máis', 'Gehiago', 'More'], 'No': ['No', 'Non', 'Ez', 'No'],
-  'Ayudar': ['Ajudar', 'Axudar', 'Lagundu', 'Help'], 'Parar': ['Parar', 'Parar', 'Gelditu', 'Stop'], 'Tú': ['Tu', 'Ti', 'Zu', 'You'], 'Ir': ['Anar', 'Ir', 'Joan', 'Go'],
-  'Gustar': ['Agradar', 'Gustar', 'Gustatu', 'Like'], 'Comer': ['Menjar', 'Comer', 'Jan', 'Eat'], 'Beber': ['Beure', 'Beber', 'Edan', 'Drink'], 'Jugar': ['Jugar', 'Xogar', 'Jolastu', 'Play'],
-  'Sí': ['Sí', 'Si', 'Bai', 'Yes'], 'Hola': ['Hola', 'Ola', 'Kaixo', 'Hello'], 'Gracias': ['Gràcies', 'Grazas', 'Eskerrik asko', 'Thank you'], 'Otra vez': ['Una altra vegada', 'Outra vez', 'Berriro', 'Again'],
-  'Eso': ['Això', 'Iso', 'Hori', 'That'], 'Mío': ['Meu', 'Meu', 'Nirea', 'Mine'], 'Bien': ['Bé', 'Ben', 'Ondo', 'Good'], 'Mal': ['Malament', 'Mal', 'Gaizki', 'Bad'],
-  'El': ['El', 'O', null, 'The'], 'La': ['La', 'A', null, 'The'], 'A': ['A', 'A', null, 'To'], 'De': ['De', 'De', null, 'Of'],
-  'Tener': ['Tenir', 'Ter', 'Eduki', 'Have'], 'Hacer': ['Fer', 'Facer', 'Egin', 'Do'], 'Estar': ['Estar', 'Estar', 'Egon', 'Be'], 'Ser': ['Ser', 'Ser', 'Izan', 'Be'],
-  'Ver': ['Veure', 'Ver', 'Ikusi', 'See'], 'Decir': ['Dir', 'Dicir', 'Esan', 'Say'], 'Qué': ['Què', 'Que', 'Zer', 'What'], 'Dónde': ['On', 'Onde', 'Non', 'Where'],
-  'Aquí': ['Aquí', 'Aquí', 'Hemen', 'Here'], 'Poder': ['Poder', 'Poder', 'Ahal izan', 'Can'], 'Necesitar': ['Necessitar', 'Necesitar', 'Behar izan', 'Need'], 'Terminar': ['Acabar', 'Rematar', 'Bukatu', 'Finish'],
-  'Él': ['Ell', 'El', 'Hura', 'He'], 'Ella': ['Ella', 'Ela', 'Hura', 'She'], 'Nosotros': ['Nosaltres', 'Nós', 'Gu', 'We'], 'Vosotros': ['Vosaltres', 'Vós', 'Zuek', 'You all'],
-  'Ellos': ['Ells', 'Eles', 'Haiek', 'They'], 'Y': ['I', 'E', 'Eta', 'And'], 'Grande': ['Gran', 'Grande', 'Handia', 'Big'], 'Pequeño': ['Petit', 'Pequeno', 'Txikia', 'Small'],
-  'Cuándo': ['Quan', 'Cando', 'Noiz', 'When'], 'Quién': ['Qui', 'Quen', 'Nor', 'Who'], 'Con': ['Amb', 'Con', null, 'With'], 'Para': ['Per a', 'Para', null, 'For']
+  'Yo': ['Jo', 'Eu', 'Ni', 'I', 'Je', 'Eu', 'Eu', 'أنا', 'Я'], 'Querer': ['Voler', 'Querer', 'Nahi izan', 'Want', 'Vouloir', 'Querer', 'A vrea', 'أريد', 'Хотіти'], 'Más': ['Més', 'Máis', 'Gehiago', 'More', 'Encore', 'Mais', 'Mai mult', 'أكثر', 'Ще'], 'No': ['No', 'Non', 'Ez', 'No', 'Non', 'Não', 'Nu', 'لا', 'Ні'],
+  'Ayudar': ['Ajudar', 'Axudar', 'Lagundu', 'Help', 'Aider', 'Ajudar', 'A ajuta', 'ساعد', 'Допомогти'], 'Parar': ['Parar', 'Parar', 'Gelditu', 'Stop', 'Arrêter', 'Parar', 'Stop', 'توقّف', 'Стоп'], 'Tú': ['Tu', 'Ti', 'Zu', 'You', 'Tu', 'Tu', 'Tu', 'أنت', 'Ти'], 'Ir': ['Anar', 'Ir', 'Joan', 'Go', 'Aller', 'Ir', 'A merge', 'اذهب', 'Йти'],
+  'Gustar': ['Agradar', 'Gustar', 'Gustatu', 'Like', 'Aimer', 'Gostar', 'A plăcea', 'أحبّ', 'Подобатися'], 'Comer': ['Menjar', 'Comer', 'Jan', 'Eat', 'Manger', 'Comer', 'A mânca', 'آكل', 'Їсти'], 'Beber': ['Beure', 'Beber', 'Edan', 'Drink', 'Boire', 'Beber', 'A bea', 'أشرب', 'Пити'], 'Jugar': ['Jugar', 'Xogar', 'Jolastu', 'Play', 'Jouer', 'Brincar', 'A se juca', 'ألعب', 'Гратися'],
+  'Sí': ['Sí', 'Si', 'Bai', 'Yes', 'Oui', 'Sim', 'Da', 'نعم', 'Так'], 'Hola': ['Hola', 'Ola', 'Kaixo', 'Hello', 'Bonjour', 'Olá', 'Salut', 'مرحبًا', 'Привіт'], 'Gracias': ['Gràcies', 'Grazas', 'Eskerrik asko', 'Thank you', 'Merci', 'Obrigado', 'Mulțumesc', 'شكرًا', 'Дякую'], 'Otra vez': ['Una altra vegada', 'Outra vez', 'Berriro', 'Again', 'Encore une fois', 'Outra vez', 'Încă o dată', 'مرة أخرى', 'Ще раз'],
+  'Eso': ['Això', 'Iso', 'Hori', 'That', 'Ça', 'Isso', 'Asta', 'ذلك', 'Те'], 'Mío': ['Meu', 'Meu', 'Nirea', 'Mine', 'À moi', 'Meu', 'Al meu', 'لي', 'Моє'], 'Bien': ['Bé', 'Ben', 'Ondo', 'Good', 'Bien', 'Bem', 'Bine', 'جيد', 'Добре'], 'Mal': ['Malament', 'Mal', 'Gaizki', 'Bad', 'Mal', 'Mal', 'Rău', 'سيئ', 'Погано'],
+  'El': ['El', 'O', null, 'The', 'Le', 'O', null, null, null], 'La': ['La', 'A', null, 'The', 'La', 'A', null, null, null], 'A': ['A', 'A', null, 'To', 'À', 'A', 'La', 'إلى', 'До'], 'De': ['De', 'De', null, 'Of', 'De', 'De', 'De', 'من', null],
+  'Tener': ['Tenir', 'Ter', 'Eduki', 'Have', 'Avoir', 'Ter', 'A avea', 'عندي', 'Мати'], 'Hacer': ['Fer', 'Facer', 'Egin', 'Do', 'Faire', 'Fazer', 'A face', 'أفعل', 'Робити'], 'Estar': ['Estar', 'Estar', 'Egon', 'Be', 'Être là', 'Estar', 'A sta', 'أكون', 'Перебувати'], 'Ser': ['Ser', 'Ser', 'Izan', 'Be', 'Être', 'Ser', 'A fi', 'يكون', 'Бути'],
+  'Ver': ['Veure', 'Ver', 'Ikusi', 'See', 'Voir', 'Ver', 'A vedea', 'أرى', 'Бачити'], 'Decir': ['Dir', 'Dicir', 'Esan', 'Say', 'Dire', 'Dizer', 'A spune', 'أقول', 'Казати'], 'Qué': ['Què', 'Que', 'Zer', 'What', 'Quoi', 'O quê', 'Ce', 'ماذا', 'Що'], 'Dónde': ['On', 'Onde', 'Non', 'Where', 'Où', 'Onde', 'Unde', 'أين', 'Де'],
+  'Aquí': ['Aquí', 'Aquí', 'Hemen', 'Here', 'Ici', 'Aqui', 'Aici', 'هنا', 'Тут'], 'Poder': ['Poder', 'Poder', 'Ahal izan', 'Can', 'Pouvoir', 'Poder', 'A putea', 'أستطيع', 'Могти'], 'Necesitar': ['Necessitar', 'Necesitar', 'Behar izan', 'Need', 'Avoir besoin', 'Precisar', 'A avea nevoie', 'أحتاج', 'Потребувати'], 'Terminar': ['Acabar', 'Rematar', 'Bukatu', 'Finish', 'Finir', 'Acabar', 'A termina', 'أنهيت', 'Закінчити'],
+  'Él': ['Ell', 'El', 'Hura', 'He', 'Il', 'Ele', 'El', 'هو', 'Він'], 'Ella': ['Ella', 'Ela', 'Hura', 'She', 'Elle', 'Ela', 'Ea', 'هي', 'Вона'], 'Nosotros': ['Nosaltres', 'Nós', 'Gu', 'We', 'Nous', 'Nós', 'Noi', 'نحن', 'Ми'], 'Vosotros': ['Vosaltres', 'Vós', 'Zuek', 'You all', 'Vous', 'Vocês', 'Voi', 'أنتم', 'Ви'],
+  'Ellos': ['Ells', 'Eles', 'Haiek', 'They', 'Ils', 'Eles', 'Ei', 'هم', 'Вони'], 'Y': ['I', 'E', 'Eta', 'And', 'Et', 'E', 'Și', 'و', 'І'], 'Grande': ['Gran', 'Grande', 'Handia', 'Big', 'Grand', 'Grande', 'Mare', 'كبير', 'Великий'], 'Pequeño': ['Petit', 'Pequeno', 'Txikia', 'Small', 'Petit', 'Pequeno', 'Mic', 'صغير', 'Маленький'],
+  'Cuándo': ['Quan', 'Cando', 'Noiz', 'When', 'Quand', 'Quando', 'Când', 'متى', 'Коли'], 'Quién': ['Qui', 'Quen', 'Nor', 'Who', 'Qui', 'Quem', 'Cine', 'مَن', 'Хто'], 'Con': ['Amb', 'Con', null, 'With', 'Avec', 'Com', 'Cu', 'مع', 'З'], 'Para': ['Per a', 'Para', null, 'For', 'Pour', 'Para', 'Pentru', 'لـ', 'Для']
 };
-const IDX = { ca: 0, gl: 1, eu: 2, en: 3 };
+const IDX = { ca: 0, gl: 1, eu: 2, en: 3, fr: 4, pt: 5, ro: 6, ar: 7, uk: 8 };
 const QUESTIONS = new Set(['Qué', 'Dónde', 'Cuándo', 'Quién']);
 // Traduce las palabras del núcleo que no se han personalizado (su etiqueta es la de algún idioma). Devuelve cuántas cambió.
 export function translateCore(board, lang) {

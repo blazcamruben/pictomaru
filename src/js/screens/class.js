@@ -1,5 +1,6 @@
 // Panel de clase: varios alumnos en la misma tablet. Resumen de cada uno, registro rápido de objetivos
 // y observaciones sin cambiar de perfil, e informes de la clase (PDF y CSV) para tutorías y orientación.
+import { forDate } from '../core/agendadate.js';
 import { h, pageHeader, toast, modal, field, select, fmtDate, todayKey, uid, confirmDialog } from '../core/ui.js';
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
@@ -38,7 +39,7 @@ export function summarize(meta, d, nDays) {
 function itemsForDateFor(d, date) {
   if (d === store.data) return itemsForDate(date);
   const key = todayKey(date), dow = date.getDay();
-  return d.agenda.filter(a => a.date ? a.date === key : a.days.includes(dow));
+  return forDate(d.agenda, key, dow);
 }
 
 export function render(root) {

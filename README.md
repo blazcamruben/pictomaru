@@ -2,12 +2,14 @@
 
 **Cada imagen, una voz.** Aplicación de comunicación aumentativa y alternativa (CAA) para Android y navegador, pensada para niños, adolescentes, adultos y personas mayores con distintas necesidades de comunicación, aprendizaje y autonomía.
 
-Todo funciona en el propio dispositivo, sin cuentas ni servidores. Los datos de cada persona se guardan por separado.
+Funciona en el propio dispositivo, sin cuentas. Los datos de cada persona se guardan por separado y solo salen de la tablet si se activa el vínculo casa-cole (cifrado de extremo a extremo) o si se comparten o exportan.
 
 
 **📲 Descargar la app (Android 6 o superior):** https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk — siempre la última versión.
 
-Versión **ligera** (unos 60 MB menos, sin la voz natural; usa la voz de la tablet o la voz incluida eSpeak): https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU-ligera.apk
+Versión **completa** (con la voz natural ya dentro): https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU-completa.apk
+
+Versión **ligera** (para tablets con muy poco espacio: sin voz natural, dictado ni IA; usa la voz de la tablet o la voz incluida eSpeak): https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU-ligera.apk
 
 ## Descargar la APK
 
@@ -27,7 +29,7 @@ La APK de depuración sirve para probar en tablets y móviles. **No es la versi�
 | 📅 Agenda | Vista de hoy con «ahora / a continuación», vista semanal, actividades repetidas o de un día, recordatorios (notificaciones en Android), seguimiento de lo hecho |
 | 🪜 Rutinas | Paso a paso con pictogramas, voz y temporizador por paso; editor; **9 plantillas de rutinas de clase** (asamblea, recreo, comedor, simulacro…) |
 | ⏳ Temporizador | Anillo visual que cambia de verde a rojo, aviso por voz y vibración |
-| 🧩 Juegos | **Leer** (palabra, sílabas, letras), **Mi nombre**, memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones); 5 niveles con ajuste automático; estrellas y logros; usan el tablero y las rutinas de cada persona |
+| 🧩 Juegos | **Leer** (palabra, sílabas, letras), **Mi nombre**, memoria, asociación, secuencias, categorías y **reconocer emociones** (por la cara y por situaciones), puzle, contar, el intruso, repite la serie, sombras, contrarios y sonidos; 200 niveles con ajuste automático; estrellas, logros y medallas cada 25 niveles; usan el tablero y las rutinas de cada persona |
 | 😊 Emociones | Identificar emoción, termómetro emocional 1–5, necesidades, diario con gráfico, estrategias de autorregulación (respiración guiada, contar…) |
 | 📖 Historias sociales | Lectura página a página con voz o **narración grabada** por una persona de confianza; creación con fotos reales o pictogramas |
 | 🛒 Practicar | Situaciones reales con opciones y refuerzo |

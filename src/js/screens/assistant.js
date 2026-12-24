@@ -6,8 +6,13 @@ import { h, toast, pageHeader, select, field, uid, confirmDialog } from '../core
 import { store } from '../core/store.js';
 import { auth } from '../core/auth.js';
 import * as ai from '../core/ai.js';
+import { dropLeaks } from '../core/leaks.js';
 import { textToPictos } from '../core/text2picto.js';
 import { dictForProfile, setText } from './textpicto.js';
+import { storyFor, routineFor } from '../data/stories.js';
+import { addStory } from './stories.js';
+import { normRoutine } from '../core/validate.js';
+import { requestRole } from '../main.js';
 import { weekSummary } from './linkwork.js';
 import { share } from '../core/work.js';
 import { shareText } from '../core/native.js';
@@ -70,14 +75,16 @@ export function render(root) {
         ({ text: `Historia social para ${name}: ${t}`, temp: 0.4, max: 240,
         pre: 'Escribes historias sociales: 6 frases cortas, una por línea, en primera persona y en presente, concretas y realistas. Usa solo cosas que pasan de verdad en la situación pedida. Explican qué va a pasar, qué noto, qué puedo hacer si me pongo nervioso y cómo acaba. Sin números, sin título y sin inventar cosas extrañas.',
         shots: [['Historia social para Leo: ir a la piscina', 'Hoy voy a la piscina con papá.\nMe pongo el bañador en el vestuario.\nEl agua está un poco fría al principio.\nSi me asusto, me agarro al bordillo.\nNado un rato con mi churro.\nDespués me ducho y me visto.'],
-          ['Historia social para Leo: vienen visitas a casa', 'Esta tarde vienen mis abuelos a casa.\nLlaman al timbre y les abro con mamá.\nPuede que me den un abrazo.\nSi necesito descansar, voy a mi cuarto.\nMerendamos todos juntos.\nLuego se van y les digo adiós.']] }),
-      (text, topic) => [saveBtn('💾 Guardar como historia social', () => saveStory(topic, ai.lines(text())))]);
+          ['Historia social para Leo: vienen visitas a casa', 'Esta tarde vienen mis abuelos a casa.\nLlaman al timbre y les abro con mamá.\nPuede que me den un abrazo.\nSi necesito descansar, voy a mi cuarto.\nMerendamos todos juntos.\nLuego se van y les digo adiós.']],
+        leaks: [{ unless: /pisci|nata|nad(ar|o)|playa|\bmar\b|rio|acuat|agua/, words: ['piscina', 'banador', 'bordillo', 'churro', 'nado', 'vestuario'] }, { unless: /visita|abuel|famili|invitad|navidad|cumple|casa/, words: ['abuelos', 'timbre', 'merendamos'] }] }),
+      (text, topic) => [saveBtn('💾 Guardar como historia social', () => saveStory(topic, ai.lines(text())))], 2, 400, [], readyStory);
     tool('🪜', 'Rutina paso a paso', 'Divide una tarea en pasos cortos con pictogramas.', 'Ej.: lavarse los dientes, prepararse para el recreo', t =>
       ({ text: `Pasos para: ${t}`, temp: 0.3, max: 140,
         pre: 'Divides tareas cotidianas en pasos para niños: de 3 a 7 pasos, en orden, uno por línea, cada uno con un verbo en infinitivo y de 2 a 5 palabras. Solo los pasos de la tarea pedida.',
         shots: [['Pasos para: lavarse las manos', 'Abrir el grifo\nMojar las manos\nEchar jabón\nFrotar las manos\nAclarar con agua\nSecar las manos'],
-          ['Pasos para: poner la mesa', 'Coger el mantel\nExtender el mantel\nPoner los platos\nColocar los cubiertos\nPoner los vasos']] }),
-      (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))]);
+          ['Pasos para: poner la mesa', 'Coger el mantel\nExtender el mantel\nPoner los platos\nColocar los cubiertos\nPoner los vasos']],
+        leaks: [{ unless: /lav|man(o|os)\b|duch|ban|agua|dient|freg|limpi|higien/, words: ['grifo', 'jabon'] }, { unless: /mesa|com(er|ida|edor)|cen|cocin|plat|freg|desayun|merend/, words: ['mantel', 'platos', 'cubiertos'] }] }),
+      (text, topic) => [saveBtn('💾 Guardar como rutina', () => saveRoutine(topic, ai.lines(text())))], 2, 400, [], readyRoutine);
     tool('🧩', 'Tablero nuevo', 'Escribe un tema y la IA propone el vocabulario; se crea una categoría nueva en el tablero con sus pictogramas.', 'Ej.: excursión al zoo, la piscina, el cumpleaños de Lucía', t =>
       ({ text: `Vocabulario para: ${t}`, temp: 0.3, max: 160,
         pre: 'Propones vocabulario para un tablero de comunicación con pictogramas: entre 10 y 16 palabras o expresiones muy cortas (1 a 3 palabras), una por línea, sin números. Mezcla personas, cosas, acciones (verbos en infinitivo) y alguna expresión útil como «quiero» o «no me gusta». Solo palabras del tema pedido, sin repetir ninguna.',
@@ -103,7 +110,7 @@ export function render(root) {
   }
 
   // Una herramienta: entrada, botón de generar, resultado editable y acciones.
-  function tool(icon, title, desc, placeholder, prompt, actions, rows = 2, max = 400, suggestions = []) {
+  function tool(icon, title, desc, placeholder, prompt, actions, rows = 2, max = 400, suggestions = [], ready = null) {
     const input = rows ? h('textarea', { rows, maxlength: max, 'aria-label': title + ': qué necesitas', placeholder }) : null;
     const out = h('textarea', { rows: 7, class: 'ai-out', 'aria-label': title + ': resultado (puedes editarlo)', hidden: true });
     const acts = h('div', { class: 'row', hidden: true });
@@ -126,6 +133,7 @@ export function render(root) {
         let final = res;
         // Palabras del ejemplo que el modelo copia sin venir a cuento: se quitan (salvo si el tema las menciona).
         if (q.avoid) { const topic = t.toLowerCase(); final = ai.lines(res).filter(l => !q.avoid.includes(l.toLowerCase().trim()) || topic.includes(l.toLowerCase().trim())).filter((l, i, a) => a.indexOf(l) === i).join('\n'); }
+        if (q.leaks) { const ls = ai.lines(res), kept = dropLeaks(ls, t, q.leaks); if (kept.length < ls.length) final = kept.join('\n'); }
         out.value = final; info.textContent = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s. Revísalo y corrígelo si hace falta.';
         acts.replaceChildren(...actions(() => out.value, t).filter(Boolean)); acts.hidden = false;
       } catch (e) {
@@ -133,8 +141,14 @@ export function render(root) {
         else { info.textContent = ''; toast(e?.message || 'La IA no ha podido responder.', 'error'); }
       } finally { busy = false; ctrl = null; gen.textContent = '✨ Generar'; }
     } });
+    // Si la app ya trae una para ese tema, se ofrece antes de generar otra.
+    const have = h('div', { class: 'ready', 'aria-live': 'polite', hidden: true });
+    if (ready) input.addEventListener('input', () => {
+      const r = ready(input.value); if (have.dataset.id === (r?.id || '')) return;
+      have.dataset.id = r?.id || ''; have.hidden = !r; have.replaceChildren(...(r ? [h('p', { text: '📚 Ya hay una escrita: ' + r.emoji + ' «' + r.name + '». Léela antes de usarla y cámbiala si hace falta.' }), h('button', { type: 'button', class: 'btn', text: '📚 Usar la que ya está escrita', onclick: r.use })] : []));
+    });
     const sug = suggestions.length && input ? h('div', { class: 'row', role: 'group', 'aria-label': 'Objetivos activos' }, suggestions.slice(0, 6).map(s => h('button', { type: 'button', class: 'btn small', text: s, onclick: () => { input.value = s; } }))) : '';
-    tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input ? withMic(input) : '', sug, h('div', { class: 'row' }, gen), info, out, acts));
+    tools.append(h('section', { class: 'card stack ai-tool', 'aria-label': title }, h('h2', { text: icon + ' ' + title }), h('p', { class: 'muted', text: desc }), input ? withMic(input) : '', have, sug, h('div', { class: 'row' }, gen), info, out, acts));
   }
 
   const saveBtn = (label, fn) => h('button', { type: 'button', class: 'btn primary', text: label, onclick: fn });
@@ -171,6 +185,18 @@ export function render(root) {
     if (!ls.length) return toast('No hay pasos que guardar.', 'warn');
     const r = { id: uid(), name: titleOf(topic), emoji: '🪜', steps: ls.slice(0, 20).map(text => ({ id: uid(), text, ...pictoFor(text), video: '', seconds: 0 })) };
     d.routines.push(r); store.save(); toast('Rutina guardada.'); location.hash = '#/routines/play/' + r.id;
+  }
+  function readyStory(t) {
+    const s = storyFor(t); if (!s) return null;
+    return { id: s.id, emoji: s.emoji, name: s.title, use: async () => { if (!(await requestRole('edit-content'))) return; const n = addStory(d, s); if (n) { toast('Historia lista en Historias sociales.'); location.hash = '#/stories/read/' + n.id; } } };
+  }
+  function readyRoutine(t) {
+    const r = routineFor(t); if (!r) return null;
+    return { id: r.id, emoji: r.emoji, name: r.name, use: async () => {
+      if (!(await requestRole('edit-content'))) return;
+      let n = d.routines.find(x => x.id === r.id || x.shared === r.id);
+      if (!n) { if (d.routines.length >= 60) return toast('Máximo de 60 rutinas.', 'warn'); n = normRoutine(r); d.routines.push(n); store.save(); }
+      toast('Rutina lista en Rutinas.'); location.hash = '#/routines/play/' + n.id; } };
   }
   function saveGoal(text) {
     const obj = (text.match(/objetivo\s*:\s*(.+)/i) || [])[1]?.trim(), crit = (text.match(/criterio\s*:\s*(.+)/i) || [])[1]?.trim();

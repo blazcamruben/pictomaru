@@ -55,6 +55,20 @@ Al editar un pictograma se puede elegir **su idioma** (por ejemplo inglés en un
 
 También se le puede añadir su **signo**: grabar un vídeo o elegir un vídeo o foto de la galería. Con **Ajustes → Voz y tablero → Mostrar signos** activado, al tocar ese pictograma aparece el signo en una esquina (el vídeo en bucle y sin sonido; se cierra solo a los 10 s). Conviene grabar el signo como lo usa la persona, porque cambian según la zona.
 
+## 🙂 Control con la cara y los ojos (Ajustes → Accesibilidad)
+
+Para quien no puede tocar la pantalla. Usa la cámara delantera y funciona sin internet: la imagen se analiza en la tablet, no se guarda ni se envía. Se activa para cada alumno y solo funciona en las pantallas del alumno, no en las de adultos.
+
+- **🙂 Mover la cabeza** (recomendado): un puntero amarillo sigue la cabeza y el botón al que apunta se rodea. La **sensibilidad** se ajusta para quien hace movimientos muy pequeños. Al llegar arriba o abajo del todo, la pantalla se desplaza.
+- **👀 Mover los ojos** (experimental): primero hay que **calibrar** mirando 9 puntos; la app mide la precisión y dice si es buena, justa o mala. Con la cámara de una tablet es poco precisa: pocos botones, grandes, tablet fija y buena luz. No sustituye a un lector ocular.
+- **😌 Un gesto como pulsador**: los botones se resaltan uno a uno (barrido) y el gesto elige.
+
+**Cómo elige**: quedándose quieto encima (de 0,8 a 4 segundos) o con un gesto que se mantiene: cerrar los ojos, abrir la boca, sonreír o subir las cejas. Los gestos se comparan con la cara en reposo.
+
+Con **🧪 Probar** se ensaya con seis dibujos grandes. En la pantalla se ve siempre un cartel con la cámara activa, para **pausar** (⏸) o **volver a centrar** (🎯). Si deja de verse la cara no se elige nada, y al volver se centra solo. Con la cara no se puede cambiar de alumno ni entrar en los espacios de adultos.
+
+Consejos: tablet fija a la altura de la cara, a unos 40-60 cm, con la luz delante. Gasta más batería. Conviene ajustarlo con un terapeuta ocupacional o logopeda. La versión **ligera** no lo trae.
+
 ## 🤝 Tablero según el apoyo (Ajustes → Accesibilidad)
 
 Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila, el nivel de lenguaje y las opciones de Comunicar: **Muchísimo apoyo** (2 por fila, 5 palabras, modo sencillo y pulsación sostenida), **Bastante apoyo** (3 por fila), **Algo de apoyo** (4 por fila) y **Poco apoyo** (6 por fila, todo el vocabulario y teclado). Inspiradas en las intensidades de apoyo de la AAIDD (generalizado, extenso, limitado, intermitente). Son orientativas, no un diagnóstico; cada ajuste se puede cambiar después.
@@ -111,6 +125,11 @@ Cuatro configuraciones que cambian a la vez el tamaño, los pictogramas por fila
 - **Semana**: los 7 días de un vistazo.
 - **Mes**: calendario del mes con los días especiales marcados (actividades con fecha concreta y eventos de la cuenta atrás, con su pictograma). Al tocar un día se ve su agenda completa y se puede escuchar.
 - **Editar**: actividad con pictograma, hora, días que se repite o fecha concreta, rutina asociada y **recordatorio**. En Android los recordatorios son notificaciones del sistema (de todos los perfiles); en el navegador solo avisan con la app abierta.
+- **🎉 Añadir festivos** (en Editar): elige tu comunidad (y tu isla, en Canarias) y se añaden los festivos nacionales y autonómicos hasta diciembre de 2027, según el BOE. No trae los dos festivos de cada localidad ni los días sin clase de cada centro. Si cambias de comunidad, se quitan los de la anterior.
+- **📥 Importar calendario** (en Editar): elige un archivo `.ics` (o el `.zip` de Google Calendar) y marca qué quieres. Trae lo que hay desde hoy y durante un año: actos, excursiones, clases que se repiten, vacaciones… Las reuniones de adultos vienen sin marcar. Si vuelves a importar el mismo calendario, se actualizan fecha y hora y se conserva el pictograma que hayas puesto; lo que se haya borrado del calendario original hay que quitarlo a mano. Con Casa y cole, llega a las demás tablets.
+  - **Desde Google Calendar**: en un ordenador, ⚙️ Configuración → Importar y exportar → Exportar. Pasa el archivo a la tablet por correo, Drive o cable.
+- **🏠 Sin cole**: en los festivos y vacaciones se quitan de la agenda las actividades del cole. Al importar se elige cuáles; también se puede marcar a mano al editar una actividad con fecha.
+- **Varios días**: con «Hasta el día» una actividad dura varios días (vacaciones) o deja de repetirse (fin de curso).
 - **Aviso de transición** (5, 10 o 15 minutos antes): con la app abierta aparece una pantalla grande con el pictograma, una cuenta atrás, un sonido suave y la voz («En 5 minutos: Recreo»). Si se abre la app dentro de ese tiempo, el aviso sale con los minutos que quedan. En Android también se programa una notificación del sistema a esa hora.
 
 ## 🧘 Calma
@@ -124,6 +143,10 @@ Un rincón para tranquilizarse:
 ## 📚 Cuentos
 
 Cuentos cortos con un pictograma encima de cada palabra (vienen tres de ejemplo: «Toby tiene sed», «Vamos a la playa» y «Buenas noches»). **🔊 Leer la página** lo lee entero; **👆 Palabra a palabra** dice cada palabra resaltándola mientras suena (se para con «⏹ Parar» o al cambiar de página). Tocar una palabra la dice. Los adultos crean cuentos propios: título, portada y páginas con texto y un dibujo o foto opcional; el texto se convierte solo en pictogramas. Se pueden repartir al aula y pasar a otra tablet.
+
+**🎵 Canciones populares**: 8 canciones infantiles de tradición oral (dominio público) con un pictograma en cada palabra. Con «👆 Palabra a palabra» se resaltan las palabras para ir cantando juntos.
+
+**📚 Más cuentos de PICTOMARU**: debajo de «Mis cuentos» hay una biblioteca con 12 cuentos más para situaciones del día a día (el cumpleaños, el médico, la lluvia, el primer día de cole, pedir ayuda, esperar turno, el súper, la tormenta, cortarse el pelo, el parque, el baño…). Se leen directamente; con **📥 Copiar a mis cuentos** (adulto) pasan a «Mis cuentos» para cambiarlos.
 
 ## 📝 Listas
 
@@ -147,6 +170,10 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 
 ## 🧩 Juegos
 
+**📷 Apunta y aprende** (arriba en Juegos): se apunta con la cámara a un objeto y se pulsa **📸 ¿Qué es?**; la tablet dice «Es una manzana» y enseña su pictograma (el del tablero del niño o la niña si esa palabra está en él). También con **🖼️ Usar una foto**. Reconoce más de 150 cosas del día a día (comida, ropa, juguetes, muebles, vehículos, animales…). La primera vez descarga el reconocimiento (unos 15 MB); después funciona sin internet y la imagen no sale de la tablet. Si no lo reconoce, dice «No lo reconozco»: mejor de cerca y con luz. No está en la versión ligera.
+
+**Niveles**: cada juego tiene 200 niveles. Del 1 al 8 están hechos a mano y cada uno se nota más difícil; del 9 al 200 la dificultad sigue subiendo poco a poco (más opciones, series más largas, puzles de hasta 49 piezas, contar hasta 30, menos tiempo para mirar). El nivel se ajusta solo: 2 aciertos seguidos suben uno y 2 fallos lo bajan. Arriba de cada juego, «◀ Nivel 37 de 200 ▶» permite cambiarlo (también de diez en diez o escribiendo el número). Cada 25 niveles se gana una medalla (bronce, plata, oro, trofeo del nivel 100, diamante, corona, cohete y campeón en el 200).
+
 - **Emociones**: reconocer emociones por su pictograma (niveles 1-3) o deducir cómo se siente alguien en una situación (niveles 4-5).
 - **Categorías**: decir a qué grupo pertenece cada pictograma (2 a 4 grupos).
 - **Memoria**: parejas de pictogramas (3 a 10 parejas según nivel).
@@ -155,6 +182,13 @@ Elige 1–30 minutos o un tiempo propio, escribe opcionalmente qué se espera y 
 - **Clasificar**: todos los pictogramas a la vez en 2 a 4 cajas. Se arrastran con el dedo o se toca el pictograma y luego la caja (también con teclado o pulsador).
 - **¿Con qué letra empieza?**: se ve y se oye la palabra de un pictograma y se elige su primera letra (de 2 a 4 letras; en los niveles altos sin la palabra escrita y con letras que se confunden, como b/d/p o m/n).
 - **¿Cuántas sílabas?**: se da una palmada por sílaba con el botón 👏 y se elige el número; al acertar se ve la palabra separada (pe-lo-ta).
+- **¿Cuántos hay?**: aparece el mismo dibujo varias veces; al tocarlos se numeran (1, 2, 3…) y se elige el número. Del 1 al 3 en el nivel 1 hasta el 1 al 10 en el nivel 5.
+- **El intruso**: varios pictogramas de una categoría del tablero y uno de otra; hay que encontrar el que no es del grupo.
+- **Repite la serie**: se iluminan unos pictogramas en orden mientras se dice su nombre y hay que tocarlos igual (de 2 a 5 pasos). Si se falla, se vuelve a enseñar la serie.
+- **Las sombras**: se ve la silueta negra de un pictograma y hay que elegir de quién es; al acertar aparece en color. Las fotos propias no se usan en este juego.
+- **Puzle**: el dibujo de un pictograma (o una foto propia del tablero) partido en piezas, de 2 a 49. Se toca una pieza y después el hueco donde va. En los niveles 1 a 3 se ve el modelo al lado.
+- **Contrarios**: se ve una palabra con su dibujo (grande, frío, día…) y hay que elegir la contraria.
+- **¿Quién hace este sonido?**: la tablet dice un sonido («¡Guau, guau!», «¡Ring, ring!») y hay que elegir quién lo hace. En los niveles 1 y 2 se ve también escrito.
 - **¿Qué falta?**: se ven 3 a 6 pictogramas unos segundos, se tapan y falta uno; hay que encontrarlo entre las opciones.
 
 Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa antes de pasar al siguiente ejercicio. El nivel sube tras dos aciertos seguidos y baja tras dos fallos. También se puede elegir a mano. Las estrellas desbloquean logros. No hay comparaciones entre personas.
@@ -177,6 +211,7 @@ Tras un acierto, el juego espera a que la voz termine de hablar y deja una pausa
 ## 📖 Historias sociales · 🛒 Practicar · 🆘 Ayuda · ↔️ Elegir
 
 - **Historias**: se leen página a página con voz. Familia/profesional puede crear historias con fotos reales y grabar la narración de cada página con su propia voz.
+- **📚 Historias ya escritas** (solo familia y profesorado): 20 historias para situaciones habituales, en cinco grupos. Al añadir una se guarda en el perfil y se cambia como las demás. Son borradores hechos con ayuda de IA: léela antes y ajústala a lo que va a pasar de verdad.
 - **Practicar**: situaciones (comprar el pan, perderse, conocer a alguien, pedir ayuda en clase) con opciones y refuerzo.
 - **Pedir ayuda**: mensajes grandes y claros para enseñar a otra persona o enviar. Si se activa la **ficha de ayuda** (Ajustes → Ficha de ayuda) aparecen el nombre, la persona de contacto con botón para llamar y cómo ayudar. **No avisa automáticamente a nadie. En una emergencia, llama al 112.**
 - **Elegir**: prepara 2–4 opciones con pictogramas para que la persona elija.
@@ -213,19 +248,30 @@ Las tareas, el parte, los objetivos, las fotos y el resumen funcionan también s
 
 En la otra tablet: en la primera pantalla «¿Quién va a usar PICTOMARU?» → **📷 Unirme con un código QR** (o Casa y cole → Vincular → **📷 Escanear el QR de otra tablet**) y apunta con la cámara (o usa una foto del QR). Si esa tablet no tiene todavía la ficha del alumno, se crea sola con su nombre y avatar; si ya la tiene, se elige. Todas quedan unidas en la ficha del mismo alumno. 🔒 El QR da acceso a todo lo del vínculo: enséñalo solo a quien trabaja con el alumno.
 
+**Accesos temporales o de solo ver**: al enseñar el QR de 🏡 Familia o 🧑‍🏫 Profesorado puedes elegir **Qué puede hacer** (ver y escribir, o 👀 solo ver) y **Hasta cuándo** (sin fin, 1 semana, 1 mes o 3 meses). Es útil para una sustituta, una logopeda que viene unas semanas o una cuidadora. Al caducar, la tablet que enseñó el QR cambia el código del vínculo sola (la próxima vez que tenga internet) y la temporal queda fuera. Una tablet de solo ver no puede escribir ni pasar el acceso a otras, y las demás tablets ignoran lo que mande.
+
+**🔔 Avisos con la app cerrada** (solo en la app de Android): en Casa y cole → ⚙️ Vínculo, activa «Avisarme de las novedades aunque PICTOMARU esté cerrada» (Android pedirá permiso para enseñar avisos). Cada 15 minutos más o menos, si hay internet, Android mira si las otras tablets han mandado mensajes, tareas, partes del día, fotos, informes o cambios de agenda, y enseña un aviso por alumno («PICTOMARU · Lucas»). Se descifra en la propia tablet; en la pantalla de bloqueo solo pone «Novedades de casa y cole». Con la app abierta no hay aviso (ya lo enseña la app). Algunas marcas (Xiaomi, Huawei, Samsung con ahorro de batería) pueden retrasarlos: si no llegan, quita a PICTOMARU del ahorro de batería en los ajustes de Android.
+
+**Quitar una tablet o cambiar el código**: en Casa y cole → ⚙️ Vínculo aparecen todas las tablets unidas. **Quitar** deja fuera a una (se ha perdido, ha cambiado la tutora…). **🔐 Cambiar el código** sirve si un QR o el código han llegado a quien no debía. En los dos casos el vínculo pasa a un código nuevo, que se manda cifrado solo a las tablets que se quedan, con la clave propia de cada una: pasan solas, sin hacer nada. Una tablet con una versión antigua de PICTOMARU tendrá que escanear el QR nuevo. Lo que la tablet retirada ya tenía se queda en ella (no se puede borrar a distancia).
+
 **Cómo se vincula con el código**: en el perfil del alumno, inicio → 🔗 Casa y cole → pestaña Vincular → escribe el nombre de esta tablet («Mamá», «Tutora de 2.º B») → **Crear un vínculo nuevo** → **Enviar el código** (por WhatsApp, por ejemplo). En la otra tablet, en el perfil del mismo alumno: Casa y cole → pega el código → **Unirme**. Se sincroniza al abrir la app, cada minuto con la app abierta y con «Sincronizar ahora».
 
 **Privacidad**: todo se cifra en la tablet (AES-GCM de 256 bits, con una clave que sale del código) antes de enviarse. El servidor solo guarda datos ilegibles y no puede saber de quién son. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno. Al tratarse de datos de menores, conviene que el centro lo conozca y lo apruebe.
 
-**Servidor**: no hace falta crear ninguna cuenta. Por defecto se usa **ntfy.sh**, un servicio público y de código abierto que pasa los mensajes cifrados entre las tablets:
-- Guarda los mensajes **12 horas** y los adjuntos (materiales grandes) **3 horas**. Si una tablet pasa más tiempo sin internet, al volver recupera el cuaderno de las últimas 3 semanas y las actividades de la agenda, porque las demás tablets reenvían su estado al menos una vez al día y cada vez que una tablet se une. Los mensajes del chat y los materiales que caduquen sin recogerse sí se pierden.
+> ⚠️ **Desde el 16/12/2026 ntfy.sh rechaza los envíos desde páginas y apps web** ([aviso oficial](https://blog.ntfy.sh/2026/12/16/abuse-cross-site-publishing/)), también los de PICTOMARU. Hasta que haya otra solución, el vínculo necesita el servidor propio de más abajo. Lo pendiente de enviar no se pierde: sale al cambiar de servidor.
+
+**Servidor**: por defecto se usa **ntfy.sh**, un servicio público y de código abierto que pasa los mensajes cifrados entre las tablets:
+- Guarda los mensajes **12 horas** y los adjuntos (materiales grandes) **3 horas**. Si una tablet pasa más tiempo sin internet, al volver pide a las demás lo que le falta: los mensajes de las 2 últimas semanas, el cuaderno de las 3 últimas y la agenda, con lo cambiado y lo quitado. Le llega cuando otra tablet del vínculo abre PICTOMARU, así que puede tardar un poco. Las fotos y los materiales que caduquen sin recogerse sí se pierden: hay que volver a mandarlos.
 - Es gratuito y no da garantías: si muchas tablets de la misma red envían mucho, puede frenar los envíos un rato (se reintentan solos).
 
-**Servidor propio (opcional)**: si el centro quiere que los mensajes se guarden más tiempo, puede usar un proyecto de Supabase (tiene plan gratuito):
+**Servidor propio (necesario ahora)**: si el centro quiere que los mensajes se guarden más tiempo, puede usar un proyecto de Supabase (tiene plan gratuito):
 1. Entra en supabase.com, crea una cuenta y un proyecto nuevo (región **Europa**, por ejemplo Frankfurt).
 2. En **SQL Editor**, pega el contenido de `supabase/vinculo.sql` de este repositorio y pulsa **Run**.
-3. En **Project Settings → API** copia la **Project URL** y la clave **anon public**. Nunca uses la clave secreta (service_role).
-4. Ponlas en Casa y cole → ⚙️ Vínculo → Servidor del vínculo (o en `src/js/core/sync-config.js` para que la app las lleve ya puestas). Todas las tablets del vínculo deben usar el mismo servidor.
+3. En los ajustes del proyecto, apartado de API, copia la **Project URL** y la clave pública: **publishable** (`sb_publishable_…`) o, en proyectos antiguos, **anon**. Nunca uses la clave secreta (`sb_secret_…` o service_role).
+4. Ponlas en Casa y cole → ⚙️ Vínculo → Servidor del vínculo **en una sola tablet** y pulsa **Guardar servidor**: la app comprueba que funciona. (También se pueden dejar puestas para todos en `src/js/core/sync-config.js`.)
+5. Enseña el **QR** a las demás tablets, o usa **Enviar el código**: les pasa también el servidor. Las que ya estaban unidas deben escanearlo otra vez; no pierden mensajes ni lo pendiente de enviar.
+
+Los proyectos gratuitos de Supabase [se pausan si apenas se usan durante 7 días](https://supabase.com/docs/guides/platform/free-plan-pausing) (en vacaciones, por ejemplo): se reactivan desde supabase.com. Los avisos con la app cerrada funcionan también con este servidor desde la 1.41.0.
 
 ## 📦 Pasar a otra tablet (sin internet)
 
@@ -295,9 +341,17 @@ Elige qué imprimir (una categoría del tablero, la agenda de hoy, una rutina o 
 
 Máximo de minutos al día (de 10 minutos a 2 horas) y horario permitido para los **Juegos**. Al acabarse aparece «Ahora toca descansar de los juegos» con accesos a Comunicar, Cuentos y Calma; un adulto puede dar 15 minutos más. Solo cuenta el tiempo con la pantalla de un juego visible y solo para la persona usuaria. **Comunicar, Pedir ayuda, Calma y el resto de secciones nunca se limitan.**
 
+## 📦 Descargar la app entera
+
+La app de Android se instala ligera (unos 24 MB) para que la descarga sea rápida. Lo que funciona sin internet pero pesa mucho se baja después, de una vez, con **⬇️ Descargar todo** (en la primera pantalla, la primera vez, o en **Ajustes → Copias y descargas**): la voz natural (63 MB), «Apunta y aprende» (15 MB), el dictado por voz (250 MB) y, si se marca, el Asistente IA (1,3 GB). Se ve qué hay ya y qué falta; si algo falla, se sigue con lo demás y se puede repetir.
+
+En GitHub también está la **versión completa** (PICTOMARU-completa.apk, con la voz natural ya dentro) y la **ligera** (para tablets con muy poco espacio, sin voz natural, dictado ni IA). Cada una se actualiza a la de su mismo tipo.
+
 ## 📱 Accesos directos (Android)
 
 Mantén pulsado el icono de PICTOMARU: aparecen **Pedir ayuda** y **Comunicar**, que abren la app directamente en esa pantalla. Se pueden arrastrar al escritorio, o añadirlos desde **Ajustes → Secciones → Accesos directos** (Android pide confirmar dónde poner el icono). Abren la pantalla de la persona activa; con el modo bloqueado siguen funcionando porque son las dos pantallas permitidas.
+
+**Widget**: mantén pulsado un hueco del escritorio → **Widgets** → **PICTOMARU**. Enseña la agenda de hoy de la persona activa (lo que toca ahora, marcado con ▶, y lo siguiente) y dos botones grandes: **🆘 Pedir ayuda** y **💬 Comunicar**. Tocar la agenda abre la Agenda. Se actualiza al abrir y cerrar PICTOMARU y, solo, cada media hora más o menos.
 
 ## 🧩 Secciones y modo bloqueado (familia)
 

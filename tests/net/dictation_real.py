@@ -21,6 +21,9 @@ async def main():
         ctx = await p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='pm-dict-'), executable_path=args.chrome, viewport={'width': 1100, 'height': 900},
             args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', f'--use-file-for-fake-audio-capture={args.wav}'])
         await ctx.add_init_script("try{localStorage.setItem('pictomaru-tour-v1','1')}catch(e){}; window.speechSynthesis&&(speechSynthesis.speak=()=>{});")
+        async def sin_github(route):
+            await route.abort()
+        await ctx.route('https://api.github.com/**', sin_github)
         page = ctx.pages[0] if ctx.pages else await ctx.new_page(); errs = []
         page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
         page.on('console', lambda m: errs.append(m.type + ': ' + m.text) if m.type == 'error' else None)

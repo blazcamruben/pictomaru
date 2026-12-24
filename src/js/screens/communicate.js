@@ -494,7 +494,7 @@ export function render(root, params = []) {
       h('button', { type: 'button', class: 'btn danger', text: '🗑️ Eliminar', onclick: async () => { close(); if (await confirmDialog('Eliminar pictograma', '¿Eliminar «' + it.label + '»?', 'Eliminar', true)) { cat.items.splice(cat.items.indexOf(it), 1); store.save(); drawBoard(); } } }));
     // Idioma propio (inglés del cole…) y signo de lengua de signos (vídeo o foto grabados por la familia o el centro).
     let sign = it.sign || '';
-    const langSel = h('select', { 'aria-label': 'Idioma de este pictograma' }, [['', 'El del perfil'], ['es', 'Castellano'], ['en', 'Inglés'], ['ca', 'Catalán'], ['gl', 'Gallego'], ['eu', 'Euskera']].map(([v, l]) => h('option', { value: v, text: l })));
+    const langSel = h('select', { 'aria-label': 'Idioma de este pictograma' }, [['', 'El del perfil'], ['es', 'Castellano'], ['en', 'Inglés'], ['ca', 'Catalán'], ['gl', 'Gallego'], ['eu', 'Euskera'], ['fr', 'Francés'], ['pt', 'Portugués'], ['ro', 'Rumano'], ['ar', 'Árabe'], ['uk', 'Ucraniano']].map(([v, l]) => h('option', { value: v, text: l })));
     langSel.value = it.lang || '';
     const signInfo = h('span', { class: 'muted' });
     const drawSign = () => { signInfo.textContent = sign ? (sign.startsWith('vid:') ? '🤟 Tiene vídeo del signo' : '🤟 Tiene foto del signo') : 'Sin signo'; };

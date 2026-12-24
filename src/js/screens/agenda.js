@@ -8,10 +8,14 @@ import { notifications } from '../core/native.js';
 import { requestRole } from '../main.js';
 import { db } from '../core/db.js';
 import { normProfileData } from '../core/validate.js';
+import { forDate, onDate, reminderItems } from '../core/agendadate.js';
+import { isSchool } from '../core/icalendar.js';
+import { pickCalendar, pickHolidays, whenText } from './calimport.js';
 
 export function itemsForDate(date) {
   const key = todayKey(date), dow = date.getDay();
-  return store.data.agenda.filter(a => a.date ? a.date === key : a.days.includes(dow)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const at = a => a.time || (a.date ? '00' : '99');   // lo especial de ese día (un festivo, una excursión) va lo primero
+  return forDate(store.data.agenda, key, dow).sort((a, b) => at(a).localeCompare(at(b)));
 }
 export const todayItems = () => itemsForDate(new Date());
 
@@ -21,7 +25,7 @@ export async function syncReminders(silent = false) {
     const groups = [];
     for (const p of store.meta.profiles) {
       const data = p.id === store.meta.active ? store.data : normProfileData(await db.get('p:' + p.id));
-      groups.push({ name: p.name, items: data.agenda });
+      groups.push({ name: p.name, items: reminderItems(data.agenda, todayKey()) });
     }
     const r = await notifications.sync(groups);
     if (!silent) {
@@ -134,7 +138,7 @@ export function render(root) {
     const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + monthOff);
     const y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, nDays = new Date(y, m + 1, 0).getDate();
     const t0 = base.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }), title = t0.charAt(0).toUpperCase() + t0.slice(1);
-    const special = date => { const k = todayKey(date); return [...d.agenda.filter(a => a.date === k), ...(d.events || []).filter(e => e.date === k)]; };
+    const special = date => { const k = todayKey(date); return [...d.agenda.filter(a => a.date && onDate(a, k)), ...(d.events || []).filter(e => e.date === k)]; };
     const grid = h('div', { class: 'month', role: 'group', 'aria-label': title });
     grid.append(h('div', { class: 'month-row', 'aria-hidden': 'true' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => h('span', { class: 'month-head', text: x }))));
     let row = h('div', { class: 'month-row' });
@@ -156,7 +160,7 @@ export function render(root) {
       const date = new Date(monthSel + 'T12:00:00'), sp = (d.events || []).filter(e => e.date === monthSel), its = itemsForDate(date);
       body.append(h('section', { class: 'card stack', 'aria-live': 'polite' }, h('h3', { text: date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) }),
         ...sp.map(e => h('div', { class: 'mini' }, pictoImage(e, { size: 'sm' }), h('strong', { text: '🎉 ' + e.title }))),
-        ...its.map(it => h('div', { class: 'mini' }, pictoImage(it, { size: 'sm' }), h('span', { text: (it.time ? it.time + ' ' : '') + it.title + (it.date ? ' (solo este día)' : '') }))),
+        ...its.map(it => h('div', { class: 'mini' }, pictoImage(it, { size: 'sm' }), h('span', { text: (it.time ? it.time + ' ' : '') + it.title + (it.date ? (it.until ? ' (hasta el ' + it.until.slice(8) + '/' + it.until.slice(5, 7) + ')' : ' (solo este día)') : '') }))),
         !sp.length && !its.length ? h('p', { class: 'muted', text: 'Sin actividades.' }) : null,
         h('button', { type: 'button', class: 'btn small', text: '🔊 Escuchar', onclick: () => speech.speak(date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + '. ' + [...sp.map(e => e.title), ...its.map(i => i.title)].join('. '), s) })));
     }
@@ -164,12 +168,14 @@ export function render(root) {
   function drawEdit() {
     body.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
       h('button', { type: 'button', class: 'btn primary', text: '➕ Nueva actividad', onclick: () => editItem() }),
+      h('button', { type: 'button', class: 'btn', text: '🎉 Añadir festivos', onclick: async () => { if (await pickHolidays()) { draw(); syncReminders(true); } } }),
+      h('button', { type: 'button', class: 'btn', text: '📥 Importar calendario', onclick: async () => { if (await pickCalendar()) { draw(); syncReminders(true); } } }),
       notifications.available() ? h('button', { type: 'button', class: 'btn', text: '🔔 Reprogramar recordatorios', onclick: () => syncReminders() }) : null),
       notifications.available() ? null : h('p', { class: 'muted', text: 'En el navegador los recordatorios solo aparecen con la app abierta. En la app Android se programan como notificaciones del sistema.' }));
     const list = h('ul', { class: 'list' });
     for (const it of [...d.agenda].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))) {
       list.append(h('li', { class: 'list-item' }, h('span', { style: { width: '48px', height: '48px', display: 'block' } }, pictoImage(it)),
-        h('div', { class: 'grow' }, h('strong', { text: it.title }), h('div', { class: 'muted', text: (it.time || 'Sin hora') + ' · ' + (it.date ? it.date : it.days.length === 7 ? 'Todos los días' : it.days.map(x => DAYS_SHORT[x]).join(' ')) + (it.reminder ? ' · 🔔' : '') })),
+        h('div', { class: 'grow' }, h('strong', { text: it.title }), h('div', { class: 'muted', text: (it.time || 'Sin hora') + ' · ' + whenText(it) + (it.hides?.length ? ' · 🏠 sin cole' : '') + (it.reminder ? ' · 🔔' : '') })),
         h('button', { type: 'button', class: 'btn small', text: 'Editar', onclick: () => editItem(it) }),
         h('button', { type: 'button', class: 'btn small danger', text: 'Eliminar', 'aria-label': 'Eliminar ' + it.title, onclick: async () => {
           if (await confirmDialog('Eliminar actividad', '¿Eliminar «' + it.title + '»?', 'Eliminar', true)) { d.agenda = d.agenda.filter(x => x !== it); store.save(); syncReminders(true); draw(); import('../core/sync.js').then(m => m.emit(store.meta.active, 'agenda-del', { id: it.id })).catch(() => {}); } } })));
@@ -183,26 +189,33 @@ export function render(root) {
     const dayBtns = h('div', { class: 'seg', role: 'group', 'aria-label': 'Días' }, [1, 2, 3, 4, 5, 6, 0].map(n => h('button', { type: 'button', 'aria-pressed': String(st.days.includes(n)), 'aria-label': DAYS[n], text: DAYS_SHORT[n],
       onclick: e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); } })));
     const date = h('input', { type: 'date', value: st.date });
+    const until = h('input', { type: 'date', value: st.until || '' });
+    const off = h('input', { type: 'checkbox' }); off.checked = !!st.hides?.length;
     const rem = h('input', { type: 'checkbox' }); rem.checked = st.reminder;
     const warn = h('select', {}, [[0, 'Sin aviso'], [5, '5 minutos antes'], [10, '10 minutos antes'], [15, '15 minutos antes']].map(([v, t]) => h('option', { value: String(v), text: t })));
     warn.value = String(st.warn || 0);
     const routine = h('select', {}, h('option', { value: '', text: '— Ninguna —' }), d.routines.map(r => h('option', { value: r.id, text: r.emoji + ' ' + r.name })));
     routine.value = st.routine || '';
     const extra = h('div', { class: 'stack' }, field('Hora', time), h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Se repite' }), dayBtns),
-      field('O solo un día concreto', date, 'Si eliges fecha, no se repite.'), field('Rutina asociada', routine),
+      field('O solo un día concreto', date, 'Si eliges fecha, no se repite.'), field('Hasta el día (opcional)', until, 'Para vacaciones de varios días, o para algo que se repite y termina.'),
+      h('label', { class: 'switch' }, off, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Sin cole: ese día (o esos días) se quitan de la agenda las actividades del cole' })), field('Rutina asociada', routine),
       h('label', { class: 'switch' }, rem, h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', { text: 'Recordatorio a esa hora' })),
       field('Aviso de transición', warn, 'Pantalla con el pictograma, sonido y voz: «En 5 minutos: …». Ayuda a cambiar de actividad.'));
     const r = await pictoEditor({ label: st.title, emoji: st.emoji, kw: st.kw, img: st.img }, { title: it ? 'Editar actividad' : 'Nueva actividad', withText: false, withAudio: false, extra, labelMax: 80, labelText: 'Actividad' });
     if (!r) return;
     const days = [...dayBtns.querySelectorAll('button')].map((b, i) => b.getAttribute('aria-pressed') === 'true' ? [1, 2, 3, 4, 5, 6, 0][i] : null).filter(x => x !== null);
-    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, warn: Number(warn.value), routine: routine.value };
+    const out = { ...st, title: r.label, emoji: r.emoji, kw: r.kw, img: r.img, time: time.value, date: date.value, days: date.value ? [] : days, reminder: rem.checked, warn: Number(warn.value), routine: routine.value, until: until.value, from: date.value ? '' : st.from || '', skip: date.value ? [] : st.skip || [],
+      hides: date.value && off.checked ? (st.hides?.length ? st.hides : d.agenda.filter(a => !a.date && a.id !== st.id && isSchool(a)).map(a => a.id)) : [], updatedAt: new Date().toISOString() };
     if (!out.date && !out.days.length) return toast('Elige al menos un día o una fecha.', 'warn');
+    if (out.until && out.until < (out.date || out.from || '')) return toast('El último día no puede ser anterior al primero.', 'warn');
     if ((out.reminder || out.warn) && !out.time) return toast('Para el recordatorio o el aviso hace falta una hora.', 'warn');
     if (it) Object.assign(it, out); else { if (d.agenda.length >= 150) return toast('Máximo de 150 actividades.'); d.agenda.push(out); }
-    store.save(); draw(); if (out.reminder || out.warn || it?.reminder || it?.warn) syncReminders();
+    store.save(); draw(); if (out.reminder || out.warn || it?.reminder || it?.warn || out.hides.length) syncReminders(!out.reminder && !out.warn);
     // Vínculo casa-cole: la actividad llega a las demás tablets del alumno (sin fotos propias, que no viajan).
     const sent = it || d.agenda.at(-1);
     import('../core/sync.js').then(m => m.emit(store.meta.active, 'agenda', { item: { ...sent, img: '' } })).catch(() => {});
   }
   draw();
+  // Al salir de la agenda se actualiza el widget de Android (si lo hay).
+  return () => { import('../core/widget.js').then(m => m.update()).catch(() => {}); };
 }

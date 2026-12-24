@@ -1,0 +1,13 @@
+name: Control con la cara (MediaPipe)
+description: Descarga (o recupera de la caché) MediaPipe en src/vendor/mediapipe
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: src/vendor/mediapipe
+        key: mediapipe-${{ hashFiles('scripts/fetch-mediapipe.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/fetch-mediapipe.sh
