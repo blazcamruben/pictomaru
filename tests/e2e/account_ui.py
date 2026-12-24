@@ -48,8 +48,15 @@ async def main(chrome):
         await page.get_by_label('Clave anónima').fill(secret)
         await page.get_by_role('button', name='Guardar servidor').click()
         await alert.filter(has_text='clave es de servicio').wait_for()
+        cuerpo = await page.locator('#main').inner_text()
+        assert 'Segundo factor' not in cuerpo
+        assert 'código de 6 cifras' not in cuerpo.lower()
         await page.get_by_role('button', name='Seguir sin cuenta').click()
         await page.wait_for_function("() => location.hash === '#/home' || location.hash === '#/' || document.querySelector('#main')?.dataset.screen === 'home'")
+        await page.evaluate("location.hash='#/account'")
+        await page.wait_for_function("() => document.querySelector('#main')?.dataset.screen === 'account'")
+        await page.get_by_role('button', name='Seguir sin cuenta').click()
+        await page.wait_for_function("() => document.querySelector('#main')?.dataset.screen === 'home'")
         assert not errors, errors
         await browser.close()
     httpd.shutdown()

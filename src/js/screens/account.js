@@ -5,10 +5,15 @@ import { db } from '../core/db.js';
 import { micButton } from '../core/dictation.js';
 import { drawQr } from '../core/qr.js';
 import { accountServer, looksLikeServiceRole } from '../core/account-config.js';
-import { createAccountClient, signUp, signInPassword, sessionFromToken, jwtSub } from '../core/account-api.js';
+import {
+  createAccountClient, signUp, signInPassword, sessionFromToken, jwtSub, jwtAal,
+  mfaListFactors, mfaEnroll, mfaChallenge, mfaVerify, mfaUnenroll, needsSecondFactor, cleanTotpCode, verifiedTotp
+} from '../core/account-api.js';
 import { beginGoogle } from '../core/account-auth.js';
 import { buildAccountQr, normalizeTyped, parseAccountQr, formatTyped } from '../core/account-link.js';
 import { generateIdentity, newDek, wrapDek, wrapRecovery, newRecoveryCode, dekToText, dekFromText } from '../core/account-crypto.js';
+import { persistReencryptedHistory, reencryptOutbox } from '../core/account-reencrypt.js';
+import { migrationStatus, planMigration } from '../core/account-migrate.js';
 
 const PENDING = 'pm-account-pending-qr';
 
@@ -30,9 +35,14 @@ export function render(root) {
   const srv = accountServer(store.meta);
   if (!srv) { slot.append(setupCard(show)); return; }
   slot.append(authCard(srv, show));
-  db.get('accountSession').then(session => {
+  db.get('accountSession').then(async session => {
     if (!session?.accessToken || (session.expiresAt && session.expiresAt < Date.now())) return;
-    slot.replaceChildren(hub(srv, session, show));
+    const listed = await mfaListFactors({ ...srv, session }).catch(() => ({ ok: false, factors: [] }));
+    if (listed.ok && needsSecondFactor(session, listed.factors)) {
+      slot.replaceChildren(mfaLoginCard(srv, session, listed.factors, show));
+      return;
+    }
+    slot.replaceChildren(hub(srv, session, show, listed.factors || []));
   }).catch(() => {});
 }
 
@@ -79,7 +89,7 @@ function authCard(srv, show) {
   };
   return h('section', { class: 'card stack' },
     h('h2', { text: 'Entrar' }),
-    h('p', { text: 'El registro es opcional. El alumnado no necesita correo: usa su tablet como hasta ahora.' }),
+    h('p', { text: 'El registro es opcional. El alumnado no necesita correo: usa su tablet como hasta ahora. El segundo factor también es opcional.' }),
     field('Correo', email), field('Contraseña', pass), field('Tu nombre', name), field('Tipo de cuenta', kind),
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', text: 'Crear cuenta', onclick: () => enter('up') }),
@@ -92,7 +102,29 @@ function authCard(srv, show) {
       h('button', { type: 'button', class: 'btn', text: 'Seguir sin cuenta', onclick: () => { location.hash = '#/home'; } })));
 }
 
-function hub(srv, session, show) {
+function mfaLoginCard(srv, session, factors, show) {
+  const factor = verifiedTotp(factors)[0];
+  const code = h('input', { type: 'text', class: 'text', inputmode: 'numeric', maxlength: 8, autocomplete: 'one-time-code', spellcheck: 'false' });
+  return h('section', { class: 'card stack' },
+    h('h2', { text: 'Código de 6 cifras' }),
+    h('p', { text: 'Esta cuenta pide un segundo paso. Abre la app de autenticación y escribe el código. Si no lo activaste, cierra sesión y entra sin él.' }),
+    field('Código de la app', code, 'Son 6 números. Caducan enseguida.'),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn primary', text: 'Comprobar código', onclick: async () => {
+        const clean = cleanTotpCode(code.value);
+        if (!clean) { show('Escribe las 6 cifras del código.'); return; }
+        const challenged = await mfaChallenge({ ...srv, session, factorId: factor.id });
+        if (!challenged.ok) { show(challenged.error || 'No se pudo pedir el código.'); return; }
+        const verified = await mfaVerify({ ...srv, session, factorId: factor.id, challengeId: challenged.id, code: clean });
+        const next = sessionFromToken(verified);
+        if (!next) { show(verified.error || 'Ese código no vale. Prueba el siguiente.'); return; }
+        await db.set('accountSession', next); show(''); redraw();
+      } }),
+      h('button', { type: 'button', class: 'btn', text: 'Cerrar sesión en esta tablet', onclick: async () => { await db.del('accountSession'); redraw(); } }),
+      h('button', { type: 'button', class: 'btn', text: 'Seguir sin cuenta', onclick: () => { location.hash = '#/home'; } })));
+}
+
+function hub(srv, session, show, factors) {
   const client = createAccountClient({ ...srv, session });
   const box = h('div', { class: 'stack' });
   const studentName = h('input', { type: 'text', class: 'text', maxlength: 40 });
@@ -100,7 +132,16 @@ function hub(srv, session, show) {
   const purpose = select([['familia', 'Familia'], ['profesor', 'Profesorado'], ['profesional', 'Profesional'], ['dispositivo_alumno', 'Tablet del alumno']], 'familia', { 'aria-label': 'Para quién es la invitación' });
   const typed = h('input', { type: 'text', class: 'text', maxlength: 80, autocapitalize: 'characters', spellcheck: 'false', autocomplete: 'off' });
   const qrBox = h('div', { class: 'stack' });
+  const status = migrationStatus(store.data);
   box.append(
+    h('section', { class: 'card stack' }, h('h2', { text: 'Estado del vínculo' }),
+      h('p', { text: status.text }),
+      planMigration(store.data).hasLegacy && store.data?.accountLink?.status === 'active' && !store.data?.accountLink?.legacyRetired
+        ? h('button', { type: 'button', class: 'btn', text: 'Dejar de usar el vínculo antiguo', onclick: () => retireLegacy(client, show) })
+        : '',
+      store.data?.accountLink?.legacyRetired || store.data?.accountLink?.status === 'active'
+        ? h('p', { class: 'muted', text: 'Esta tablet ya no publica ni lee en ntfy.sh para esta ficha.' })
+        : ''),
     h('section', { class: 'card stack' }, h('h2', { text: 'Ficha' }),
       field('Nombre que verá la familia', studentName),
       h('button', { type: 'button', class: 'btn primary', text: 'Crear ficha en la cuenta', onclick: () => createStudent(client, jwtSub(session.accessToken), studentName.value, show) })),
@@ -114,12 +155,58 @@ function hub(srv, session, show) {
       h('div', { class: 'row' }, micButton(typed),
         h('button', { type: 'button', class: 'btn primary', text: 'Canjear código', onclick: () => redeem(client, typed.value, show) }))),
     h('section', { class: 'card stack', id: 'account-requests' }, h('h2', { text: 'Solicitudes' }), h('p', { class: 'muted', text: 'Cargando…' })),
+    h('section', { class: 'card stack' }, h('h2', { text: 'Clave de la ficha' }),
+      h('p', { text: 'Si quitas a alguien o una tablet, cambia la clave. El historial se vuelve a cifrar con la clave nueva.' }),
+      h('button', { type: 'button', class: 'btn', text: 'Cambiar la clave y reescribir el historial', onclick: () => rotateAndRewrite(client, jwtSub(session.accessToken), show) })),
+    mfaCard(srv, session, factors, show),
     h('button', { type: 'button', class: 'btn', text: 'Cerrar sesión en esta tablet', onclick: async () => { await db.del('accountSession'); redraw(); } }),
     h('button', { type: 'button', class: 'btn', text: 'Seguir sin cuenta', onclick: () => { location.hash = '#/home'; } }));
   loadOverview(client, box, show);
   const pending = (() => { try { return sessionStorage.getItem(PENDING) || ''; } catch { return ''; } })();
   if (pending) { try { sessionStorage.removeItem(PENDING); } catch { /* nada */ } const info = parseAccountQr(pending); if (info) redeem(client, info.token, show); }
   return box;
+}
+
+function mfaCard(srv, session, factors, show) {
+  const verified = verifiedTotp(factors);
+  const box = h('div', { class: 'stack' });
+  const code = h('input', { type: 'text', class: 'text', inputmode: 'numeric', maxlength: 8, autocomplete: 'one-time-code', spellcheck: 'false' });
+  if (verified.length) {
+    return h('section', { class: 'card stack' }, h('h2', { text: 'Segundo factor' }),
+      h('p', { text: 'Está activado. Al entrar se pide un código de 6 cifras. Es opcional: puedes quitarlo cuando quieras.' }),
+      h('button', { type: 'button', class: 'btn', text: 'Quitar el segundo factor', onclick: async () => {
+        if (jwtAal(session.accessToken) !== 'aal2') { show('Vuelve a entrar y escribe el código antes de quitarlo.'); return; }
+        const gone = await mfaUnenroll({ ...srv, session, factorId: verified[0].id });
+        show(gone.ok ? 'Segundo factor quitado. El registro sigue siendo opcional.' : (gone.error || 'No se pudo quitar.'));
+        if (gone.ok) redraw();
+      } }));
+  }
+  return h('section', { class: 'card stack' }, h('h2', { text: 'Segundo factor (opcional)' }),
+    h('p', { text: 'Puedes pedir un código de 6 cifras al entrar. No hace falta para usar la app ni para quien no tiene cuenta.' }),
+    h('button', { type: 'button', class: 'btn', text: 'Activar código de 6 cifras', onclick: async () => {
+      const enrolled = await mfaEnroll({ ...srv, session });
+      if (!enrolled.ok) { show(enrolled.error || 'No se pudo activar. El segundo factor sigue siendo opcional.'); return; }
+      const uri = enrolled.totp?.uri || '';
+      const secret = enrolled.totp?.secret || '';
+      const canvas = h('canvas', { role: 'img', 'aria-label': 'Código QR para la app de autenticación. También puedes escribir la clave a mano.' });
+      try { if (uri) drawQr(canvas, uri, 6); } catch { /* si el QR no cabe, queda la clave escrita */ }
+      box.replaceChildren(
+        uri ? canvas : '',
+        h('p', { text: 'Escanea el QR con la app de autenticación. Si no puedes, escribe esta clave a mano:' }),
+        h('p', { class: 'muted', text: secret }),
+        field('Código de 6 cifras', code),
+        h('button', { type: 'button', class: 'btn primary', text: 'Confirmar segundo factor', onclick: async () => {
+          const clean = cleanTotpCode(code.value);
+          if (!clean) { show('Escribe las 6 cifras que enseña la app.'); return; }
+          const challenged = await mfaChallenge({ ...srv, session, factorId: enrolled.id });
+          if (!challenged.ok) { show(challenged.error || 'No se pudo comprobar.'); return; }
+          const verifiedNow = await mfaVerify({ ...srv, session, factorId: enrolled.id, challengeId: challenged.id, code: clean });
+          const next = sessionFromToken(verifiedNow);
+          if (!next) { show(verifiedNow.error || 'Ese código no vale.'); return; }
+          await db.set('accountSession', next); show('Segundo factor activado. Puedes quitarlo cuando quieras.'); redraw();
+        } }));
+    } }),
+    box);
 }
 
 async function keysOf() { return (await db.get('accountKeys')) || {}; }
@@ -191,7 +278,7 @@ async function loadOverview(client, box, show) {
       h('span', { text: (item.account_name || 'Alguien') + ' pide acceso' }),
       h('button', { type: 'button', class: 'btn small primary', text: 'Aceptar', onclick: () => approve(client, item, r.devices || [], show) }),
       h('button', { type: 'button', class: 'btn small', text: 'Rechazar', onclick: async () => { const x = await client.rpc('pm_reject_membership', { _membership: item.membership_id }); show(x.ok ? 'Solicitud rechazada.' : (x.error || 'No se pudo rechazar.')); } }),
-      h('button', { type: 'button', class: 'btn small', text: 'Revocar', onclick: async () => { const x = await client.rpc('pm_revoke_membership', { _membership: item.membership_id, _reason: '' }); show(x.ok ? 'Acceso revocado. La clave anterior deja de aceptarse en los envíos nuevos.' : (x.error || 'No se pudo revocar.')); } })))
+      h('button', { type: 'button', class: 'btn small', text: 'Revocar', onclick: () => revokeAndRotate(client, item, show) })))
     : [h('p', { class: 'muted', text: 'No hay solicitudes de otras cuentas.' })];
   const tablets = devices.map(d => h('div', { class: 'row' },
       h('span', { text: 'Tablet pendiente' }),
@@ -218,4 +305,63 @@ async function approve(client, item, devices, show) {
   }
   const x = await client.rpc('pm_approve_membership', { _membership: item.membership_id });
   show(x.ok ? 'Invitación aceptada. Los datos ya cifrados con la clave anterior siguen siendo legibles para quien la tuvo.' : (x.error || 'No se pudo aceptar.'));
+}
+
+async function revokeAndRotate(client, item, show) {
+  const x = await client.rpc('pm_revoke_membership', { _membership: item.membership_id, _reason: '' });
+  if (!x.ok) { show(x.error || 'No se pudo revocar.'); return; }
+  const rotated = await rotateAndRewrite(client, jwtSub((await db.get('accountSession'))?.accessToken), show, item.student_id);
+  if (rotated) show('Acceso revocado. La clave ha cambiado y el historial se ha vuelto a cifrar. Lo que esa persona ya abrió sigue en su tablet.');
+}
+
+async function rotateAndRewrite(client, accountId, show, studentId = store.data?.accountLink?.studentId) {
+  if (!studentId) { show('Crea primero la ficha en la cuenta.'); return false; }
+  const keys = await keysOf();
+  const mine = keys[studentId];
+  if (!mine?.dek || !mine.publicKey) { show('Esta tablet no tiene la clave actual.'); return false; }
+  const overview = await client.rpc('pm_overview');
+  if (!overview.ok) { show(overview.error || 'No se pudieron leer los dispositivos.'); return false; }
+  const oldDek = dekFromText(mine.dek);
+  const nextDek = newDek();
+  const nextVersion = (mine.dekVersion || 1) + 1;
+  const own = await wrapDek(nextDek, mine.publicKey);
+  const putOwn = await client.rpc('pm_put_key_wrap', { _student: studentId, _dek_version: nextVersion, _wrap_kind: 'account', _account: accountId, _device: null, _wrapped: own });
+  if (putOwn.ok === false) { show(putOwn.error || 'No se pudo guardar la clave nueva.'); return false; }
+  const recovery = newRecoveryCode();
+  const rec = await wrapRecovery(nextDek, recovery.raw);
+  const putRec = await client.rpc('pm_put_key_wrap', { _student: studentId, _dek_version: nextVersion, _wrap_kind: 'recovery', _account: null, _device: null, _wrapped: rec });
+  if (putRec.ok === false) { show(putRec.error || 'No se guardó la recuperación nueva.'); return false; }
+  for (const d of overview.devices || []) {
+    if (d.student_id !== studentId || d.revoked_at || !d.approved_at || !d.public_key) continue;
+    const wrapped = await wrapDek(nextDek, d.public_key);
+    const put = await client.rpc('pm_put_key_wrap', { _student: studentId, _dek_version: nextVersion, _wrap_kind: 'device', _account: null, _device: d.id, _wrapped: wrapped });
+    if (put.ok === false) { show(put.error || 'No se pudo entregar la clave nueva a un dispositivo.'); return false; }
+  }
+  const rotated = await client.rpc('pm_rotate_dek', { _student: studentId, _version: nextVersion });
+  if (!rotated.ok) { show(rotated.error || 'No se pudo cambiar la clave.'); return false; }
+  const rewritten = await persistReencryptedHistory({ client, studentId, oldDek, newDek: nextDek, currentVersion: nextVersion });
+  if (!rewritten.ok) { show(rewritten.error || 'La clave cambió, pero el historial no se pudo reescribir entero. Vuelve a pulsar el botón.'); }
+  const outbox = await reencryptOutbox(store.data?.accountLink?.outbox || [], oldDek, nextDek, nextVersion);
+  keys[studentId] = { ...mine, dek: dekToText(nextDek), dekVersion: nextVersion, prevDek: mine.dek, prevDekVersion: mine.dekVersion || 1 };
+  await saveKeys(keys);
+  await store.updateProfileData(store.meta.active, d => {
+    if (!d.accountLink || d.accountLink.studentId !== studentId) return;
+    d.accountLink.dekVersion = nextVersion;
+    d.accountLink.outbox = outbox;
+  });
+  show('Clave cambiada. Historial reescrito: ' + rewritten.rewritten + '. Apunta el código de recuperación nuevo: ' + recovery.text);
+  return rewritten.ok !== false;
+}
+
+async function retireLegacy(client, show) {
+  const studentId = store.data?.accountLink?.studentId;
+  if (!studentId) { show('Crea primero la ficha en la cuenta.'); return; }
+  const r = await client.rpc('pm_retire_legacy', { _student: studentId });
+  if (!r.ok) { show(r.error || 'No se pudo apagar el vínculo antiguo.'); return; }
+  await store.updateProfileData(store.meta.active, d => {
+    if (d.accountLink) d.accountLink.legacyRetired = true;
+  });
+  try { const { configure } = await import('../core/linknotify.js'); await configure(); } catch { /* los avisos se apagan en el siguiente arranque */ }
+  show('Vínculo antiguo apagado. Esta tablet ya no usa ntfy.sh para esta ficha. El código PM-… no se borra solo.');
+  redraw();
 }

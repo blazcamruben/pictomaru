@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAccountClient, signInPassword, exchangePkce, sessionFromToken, jwtSub } from '../../src/js/core/account-api.js';
+import { createAccountClient, signInPassword, exchangePkce, sessionFromToken, jwtSub, jwtAal } from '../../src/js/core/account-api.js';
 import { accountServer, looksLikeServiceRole } from '../../src/js/core/account-config.js';
 import { createPkce, googleAuthorizeUrl, parseAuthCallback } from '../../src/js/core/account-auth.js';
 
@@ -47,4 +47,5 @@ test('Google vuelve al enlace de la app y el reto PKCE no es el verificador', as
   assert.equal(parseAuthCallback('https://ejemplo.test/callback?code=abc'), null);
   const token = 'h.' + Buffer.from(JSON.stringify({ sub: '11111111-1111-4111-8111-111111111111' })).toString('base64url') + '.s';
   assert.equal(jwtSub(token), '11111111-1111-4111-8111-111111111111');
+  assert.equal(jwtAal(token), 'aal1');
 });

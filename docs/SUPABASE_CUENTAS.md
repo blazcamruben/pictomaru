@@ -5,10 +5,11 @@ La app no trae ningún proyecto. Hasta que no se escriba la dirección y la clav
 ## Qué hay que crear
 
 1. Un proyecto **nuevo** de Supabase, en la Unión Europea (`eu-west-1` o `eu-central-1`). No reutilizar ningún otro proyecto.
-2. Aplicar `supabase/migrations/20261203100000_account_linking.sql` en el editor SQL.
+2. Aplicar `supabase/migrations/20261203100000_account_linking.sql` y después `supabase/migrations/20261224120000_account_reencrypt.sql` en el editor SQL.
 3. No añadir el esquema `pm` a los esquemas expuestos de la API de datos. La app solo llama a las funciones `pm_*`.
 4. Activar la confirmación de correo.
 5. Activar el proveedor Google, con un cliente OAuth propio, y autorizar la redirección `es.pictomaru.app://auth/callback`.
+5b. El segundo factor TOTP puede dejarse disponible. En la app es opcional: nadie está obligado a activarlo.
 6. En la tablet, en Cuenta, pegar `https://<proyecto>.supabase.co` y la clave **anónima**. La clave `service_role` no debe salir del proyecto ni pegarse en la app.
 7. Firmar el acuerdo de encargado del tratamiento con Supabase antes de meter datos de menores.
 

@@ -23,6 +23,8 @@ export async function configure() {
   if (on) for (const p of store.meta.profiles) {
     const d = p.id === store.meta.active ? store.data : await store.loadProfileData(p.id), l = d.link;
     if (!l?.code || l.revoked) continue;
+    const { legacyStopped } = await import('./account-migrate.js');
+    if (legacyStopped(d)) continue;
     const { channel } = await sync.deriveLink(l.code);
     // «since» es la hora del último mensaje (ntfy) o su número (Supabase; -1 = desde ahora, sin avisar de lo antiguo).
     links.push({ topic: own ? channel : sync.ntfy.topic(channel), key: await rawKey(l.code), name: p.name, since: l.last ? Math.floor(l.last) : own ? -1 : Math.floor(Date.now() / 1000) });

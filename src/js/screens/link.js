@@ -8,6 +8,7 @@ import { shareText } from '../core/native.js';
 import { goalsTab, tasksTab, reportTab, photosTab, summaryTab } from './linkwork.js';
 import { server, serverLabel, newCode, normCode, joinLink, leaveLink, emit, syncAll, onSync, deviceName, deviceId, rotateLink, okPub, packServer, okKey, setServer, testServer } from '../core/sync.js';
 import { parsePayload, adoptServer, linkPayload } from '../core/qrscan.js';
+import { migrationStatus, legacyStopped } from '../core/account-migrate.js';
 
 let tab = '';
 const QUICK = {
@@ -43,6 +44,7 @@ export function render(root) {
     typing = false; area.replaceChildren();
     area.setAttribute('role', 'tabpanel'); area.setAttribute('aria-labelledby', 'linktab-' + tab);
     if (link?.revoked) return area.replaceChildren(revokedCard(link));
+    if (legacyStopped(d)) area.append(h('p', { class: 'muted', role: 'status', text: migrationStatus(d).text }));
     if (link && tab !== 'ajustes') area.append(miniStatus(link));
     const redraw = () => draw();
     ({
@@ -106,6 +108,7 @@ export function render(root) {
       h('p', { class: 'muted', text: '🔒 Todo se cifra en la tablet con el código antes de salir: el servidor no puede leer las notas, la agenda ni los mensajes. Quien tenga el código puede leerlo todo: compártelo solo con la familia y el profesorado del alumno.' }),
       h('p', { class: 'muted', text: '⚠️ Desde el 16 de diciembre de 2026, ntfy.sh, el servicio que se usa por defecto, no admite envíos desde apps web como esta. Para que el vínculo funcione, configura antes un servidor propio de Supabase (gratuito) en ⚙️ Vínculo → Servidor del vínculo; los pasos están en la guía de uso.' }),
       h('p', { class: 'muted', text: '🌐 ntfy.sh guarda los mensajes cifrados 12 horas. Si una tablet pasa más tiempo sin internet, al volver las demás le reenvían los mensajes, el cuaderno, la agenda y las tareas recientes, en cuanto abran PICTOMARU. Las fotos y los materiales solo se guardan 3 horas.' }),
+      h('p', { class: 'muted', text: migrationStatus(store.data).text }),
       h('a', { class: 'btn', href: '#/account', text: '👤 Cuenta vinculada (opcional)' }));
   }
 

@@ -31,3 +31,32 @@ export function planMigration(profile) {
     accountLink: profile?.accountLink || null
   };
 }
+
+// Cuando la ficha ya usa la cuenta, o cuando se pide dejar el vínculo antiguo, esta tablet
+// deja de publicar y de leer en los temas públicos de ntfy.sh. El código PM-… no se borra solo.
+export function legacyStopped(profile) {
+  const a = profile?.accountLink;
+  if (a?.legacyRetired) return true;
+  if (a?.status === 'active' && a?.studentId) return true;
+  return false;
+}
+
+export function migrationStatus(profile) {
+  const plan = planMigration(profile);
+  const a = profile?.accountLink;
+  if (legacyStopped(profile)) {
+    return {
+      code: 'retired',
+      text: plan.hasLegacy
+        ? 'Esta ficha ya no usa el vínculo antiguo. El código PM-… se queda guardado, pero esta tablet no publica ni lee en ntfy.sh.'
+        : 'Esta ficha usa la cuenta vinculada. No hace falta el código PM-….'
+    };
+  }
+  if (a?.status === 'pending') {
+    return { code: 'pending', text: 'La cuenta está pedida. Hasta que la acepten, el vínculo PM-… sigue funcionando como hasta ahora.' };
+  }
+  if (plan.hasLegacy) {
+    return { code: 'legacy', text: 'Esta ficha sigue con el vínculo PM-…. Puedes pasar a una cuenta cuando quieras. Sin cuenta, la app no cambia.' };
+  }
+  return { code: 'local', text: 'Esta ficha no tiene vínculo ni cuenta. Todo se queda en esta tablet.' };
+}

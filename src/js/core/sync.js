@@ -8,6 +8,7 @@ import { mergeWork, markRemoved, workStateOf, applyWorkState } from './merge.js'
 import { store } from './store.js';
 import { SYNC_URL, SYNC_KEY } from './sync-config.js';
 import { normAgendaItem } from './validate.js';
+import { legacyStopped } from './account-migrate.js';
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 export const TABLE = 'pictomaru_sync';
@@ -207,7 +208,7 @@ export const deviceName = () => String(store.meta?.sync?.names?.[spaceOf()] || s
 // Envía un evento del perfil (si está vinculado). Si no hay conexión, queda en la cola y se reintenta.
 export async function emit(profileId, type, data, quiet = false) {
   const pd = await store.loadProfileData(profileId);
-  if (!pd.link?.code || pd.link.revoked) return false;
+  if (!pd.link?.code || pd.link.revoked || legacyStopped(pd)) return false;
   if (pd.link.me?.ro && !READONLY_OK.includes(type)) return false;   // tablet de «solo ver»: no envía
   const ev = { id: crypto.randomUUID?.() || String(Date.now()) + Math.random(), type, at: new Date().toISOString(), from: deviceName(), role: data?.role, data };
   const size = JSON.stringify(ev).length, max = server().kind === 'ntfy' ? NTFY_MAX : MAX_PAYLOAD;
@@ -387,7 +388,7 @@ export async function syncAll() {
     const me = deviceId();
     for (const p of store.meta.profiles) {
       const pd = await store.loadProfileData(p.id);
-      if (!pd.link?.code || pd.link.revoked) continue;
+      if (!pd.link?.code || pd.link.revoked || legacyStopped(pd)) continue;
       if (pd.link.me?.until && pd.link.me.until < today()) { await store.updateProfileData(p.id, d => { d.link.revoked = 'expired'; }); notes.push({ profile: p.name, text: '⏳ Ha terminado el acceso temporal de esta tablet al vínculo.' }); continue; }
       if (!pd.link.me?.pubSent) await sayHello(p.id).catch(() => {});   // vínculos de versiones anteriores: presentar la clave de esta tablet
       try {
@@ -525,6 +526,7 @@ export async function rotateLink(profileId, out = []) {
 }
 async function rotateInner(profileId, out) {
   const srv = server(), pd = await store.loadProfileData(profileId), link = pd.link;
+  if (legacyStopped(pd)) throw new Error('Esta ficha ya no usa el vínculo antiguo.');
   if (!link?.code || link.revoked || link.me?.ro || link.me?.until) throw new Error('Esta tablet no puede cambiar el código del vínculo.');
   if (navigator.onLine === false) throw new Error('Hace falta internet para avisar a las demás tablets.');
   const code = newCode(), me = deviceId(), { pub } = await deviceKeys();

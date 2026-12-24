@@ -4,7 +4,8 @@ Hay tres piezas distintas. No son intercambiables.
 
 | Archivo | Para qué es |
 | --- | --- |
-| `migrations/20261203100000_account_linking.sql` | Cuentas vinculadas. Esquema privado `pm`, permisos y funciones. Es la que hay que aplicar en el proyecto nuevo. |
+| `migrations/20261203100000_account_linking.sql` | Cuentas vinculadas. Esquema privado `pm`, permisos y funciones. Es la que hay que aplicar primero en el proyecto nuevo. |
+| `migrations/20261224120000_account_reencrypt.sql` | Reescribir el historial cifrado al rotar la clave. Se aplica después de la anterior. |
 | `vinculo.sql` | Transporte del vínculo antiguo `PM-…` (canal cifrado, sin cuentas). Sigue valiendo para quien no migre. |
 | `schema.sql` | Borrador antiguo, no operativo. No es el esquema de las cuentas vinculadas y no debe ejecutarse como si lo fuera. |
 
