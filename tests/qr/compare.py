@@ -5,7 +5,7 @@ from qrcode.util import QRData, MODE_8BIT_BYTE
 
 fails = 0
 for text in ['https://github.com/blazcamruben/pictomaru/releases/latest/download/PICTOMARU.apk',
-             'PICTOMARU', 'Hola, ñandú 123', 'x' * 200]:
+             'PICTOMARU', 'Hola, ñandú 123', 'x' * 200, 'y' * 245, 'z' * 280, 'w' * 325, 'v' * 360, 'u' * 410]:
     mine = json.loads(subprocess.check_output(['node', 'tests/qr/matrix.mjs', text]))
     version = (len(mine) - 17) // 4
     q = qrcode.QRCode(version=version, error_correction=qrcode.constants.ERROR_CORRECT_M,

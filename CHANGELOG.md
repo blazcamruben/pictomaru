@@ -1,5 +1,91 @@
 # Cambios
 
+## 1.45.0 (23/12/2026)
+- **📚 20 historias ya escritas** (Historias sociales → Historias ya escritas, en los espacios de familia y profesorado): dentista, vacuna, simulacro, excursión, otro profe, piscina, supermercado, si me pierdo, petardos, cumpleaños, si alguien me molesta… Con pictogramas, y se pueden cambiar. Son borradores hechos con ayuda de IA: conviene leerlos antes de usarlos.
+- **🤖 Asistente IA**: si el tema ya tiene una historia o una rutina escrita, la ofrece antes de inventar otra.
+
+## 1.44.0 (23/12/2026)
+- **🎉 Festivos de tu comunidad** (Agenda → Editar → Añadir festivos): los nacionales, los autonómicos y los de cada isla de Canarias hasta diciembre de 2027, según el BOE. Esos días no salen en la agenda las actividades del cole.
+- **🤖 Asistente IA**: las historias y las rutinas ya no traen frases sueltas de otro tema. A veces el modelo copiaba los ejemplos con los que aprende (un churro de piscina en la visita al dentista).
+
+## 1.43.0 (23/12/2026)
+- **📥 Importar el calendario del cole** (Agenda → Editar): lee archivos `.ics` y el `.zip` que da Google Calendar. Se elige qué entra, cada actividad lleva su pictograma y, si se vuelve a importar, se actualiza en vez de repetirse. El archivo no sale de la tablet.
+- **🏠 Días sin cole**: los festivos y las vacaciones quitan de la agenda las actividades del cole, también en el widget y en los recordatorios. Antes, un festivo la agenda seguía diciendo «Colegio».
+- **Actividades de varios días** (vacaciones, campamentos) y repeticiones con fecha de final.
+- **🔘 Barrido en las ventanas emergentes**: con pulsador o con un gesto de la cara ya se puede elegir en ellas; antes el barrido se quedaba en la pantalla de detrás. También llega a botones que se saltaba, y no entra en los espacios de adultos.
+
+## 1.42.0 (22/12/2026)
+- **🙂 Control con la cara y los ojos** (Ajustes → Accesibilidad), para quien no puede tocar la pantalla: un puntero que se mueve con la **cabeza**, con la **mirada** (experimental, con calibración que mide su precisión) o un **gesto como pulsador** del barrido. Se elige quedándose quieto encima o cerrando los ojos, abriendo la boca, sonriendo o subiendo las cejas.
+- Funciona sin internet con la cámara delantera: la imagen se analiza en la tablet y ni se guarda ni se envía. Un cartel avisa siempre de que la cámara está activa.
+- Con la cara no se puede entrar en los espacios de adultos ni cambiar de alumno. La versión ligera no lo trae.
+
+## 1.41.0 (22/12/2026)
+- **🔔 Avisos con la app cerrada también con el servidor propio (Supabase)**: Android revisa cada 15 minutos más o menos y avisa de mensajes, tareas, fotos o partes del día nuevos. Se activan en Casa y cole → ⚙️ Vínculo → Avisos. Al activarlos no avisa de lo antiguo, y si falla la conexión sigue por donde iba.
+
+## 1.40.0 (22/12/2026)
+- **🖧 Servidor propio mucho más fácil**: se configura en una sola tablet y el QR y el código del vínculo se lo pasan a las demás. Al guardarlo se comprueba que funciona y, si no, se dice qué falta (la tabla, la clave, el proyecto en pausa…).
+- **👥 Varios alumnos en una tablet**: dos cambios a la vez en un alumno que no está abierto (por ejemplo, al sincronizar y al apuntar algo en el panel de clase) ya no se pisan.
+- Admite las claves nuevas de Supabase (`sb_publishable_…`).
+- Al cambiar de servidor o volver a escanear el QR del mismo vínculo no se pierden mensajes ni lo pendiente de enviar, y se actualizan todos los alumnos de la tablet, no solo el que está abierto.
+
+## 1.39.0 (21/12/2026)
+- **🔐 Proteger los datos con contraseña, sin riesgo**: si la app se cerraba mientras cifraba los datos, no se podían volver a abrir ni con la contraseña correcta. Ahora se puede cerrar en cualquier momento: al abrir se pide la contraseña y termina sola. Si falta espacio, se queda todo como estaba. Además, los nombres de los perfiles y las aulas también se guardan cifrados.
+- **🔗 Casa y cole, tras un fin de semana sin conexión**: cuando una tablet vuelve después de muchas horas, las demás le reenvían también los mensajes (hasta 2 semanas) y los cambios y borrados de la agenda, que antes se perdían. Los mensajes que alguien aún no ha visto se repiten solos.
+- **⚠️ ntfy.sh ya no admite envíos desde apps web** (desde el 16/12/2026), así que el vínculo casa-cole necesita un servidor propio (Supabase). La app ahora lo explica, en vez de decir solo que no hay conexión, y conserva lo pendiente para enviarlo al cambiar de servidor.
+- **✍️ Casa y cole ya no borra lo que se está escribiendo**: al sincronizar en segundo plano, cada minuto, la pantalla se redibujaba y se perdían el mensaje, el parte del día o la tarea a medio escribir.
+- **📷 Fotos y materiales**: si falla la descarga un momento, se reintenta; antes se perdían.
+- **💾 Restaurar una copia** es ahora todo o nada: si falla, los datos de antes siguen ahí. Ya no quedan vídeos antiguos ocupando espacio.
+- **🧹 Restablecer**: se puede elegir eliminar también las copias internas, y hay un botón para quitarlas en Ajustes → Copias y descargas.
+- **Firma**: en Android 9 a 12 la app deja de aceptar actualizaciones firmadas con la antigua clave de pruebas, que es pública (en Android 13 y posteriores ya era así). La prueba en el emulador comprueba que se rechazan.
+- **Publicación**: una versión nueva solo se publica si pasan también las pruebas de la app en Chrome, y las dependencias quedan fijadas en `package-lock.json`.
+
+## 1.38.1 (07/12/2026)
+- **Arreglo para Android 15 y 16**: la app se dibujaba por debajo de la barra de estado (hora, batería) y de la barra de navegación, de modo que la cabecera y los botones de abajo quedaban tapados. Ahora queda siempre entre las dos barras. Lo encontró la nueva prueba en el emulador con Android 16.
+- **Pruebas en Android 16**: la CI prueba ahora la APK en dos emuladores, Android 12 y Android 16: interfaz, voz, voz natural descargada, avisos del vínculo con la app cerrada, widget, actualizador y actualización conservando los datos.
+
+## 1.38.0 (05/12/2026)
+- **🏪 Lista para Google Play**: paquete `.aab` propio para la tienda, sin el actualizador de la app ni el permiso para instalar paquetes, porque Google Play no permite que una app se actualice sola. En esa versión, Ajustes → Acerca de dice que las actualizaciones llegan por Google Play.
+- **Android 16 (API 36)**: Google Play lo exige desde el 31/08/2026 a las apps nuevas y a las actualizaciones.
+- Ficha de la tienda en español e inglés, icono, gráfico destacado y 16 capturas (móvil y tablet de 10") hechas con la app real (`scripts/play_assets.py`).
+- **Política de privacidad actualizada**: vínculo casa-cole cifrado de extremo a extremo, avisos, descargas para usar sin internet, cámara y micrófono procesados en el dispositivo.
+- **Guía paso a paso para publicar** (`docs/GOOGLE_PLAY.md`): cuenta, firma, ficha, clasificación, público objetivo, seguridad de los datos y prueba cerrada.
+
+## 1.37.0 (04/12/2026)
+- **📷 Apunta y aprende** (en Juegos): se apunta con la cámara a un objeto (una manzana, una taza, una pelota, un zapato, un perro…) y la tablet dice qué es y enseña su pictograma; si esa palabra está en su tablero, usa su propio pictograma o foto. Reconoce más de 150 cosas del día a día con MobileNetV4 (Apache 2.0) en la propia tablet: se descarga una vez (unos 15 MB) y después funciona sin internet; la imagen no sale de la tablet. También con una foto de la galería.
+- **📦 La app entera**: botón **«Descargar todo»** (Ajustes → Copias y descargas, y un aviso en la primera pantalla de la app de Android) que baja de una vez la voz natural, el dictado y «Apunta y aprende» —y, si se marca, el Asistente IA— para usarlo todo sin internet. Y en GitHub, además de la normal (24 MB) y la ligera, una **versión completa** (PICTOMARU-completa.apk) con la voz natural ya dentro; se actualiza siempre a la completa.
+- **📱 Widget de Android**: en la pantalla de inicio de la tablet, la agenda de hoy (lo que toca ahora marcado con ▶ y lo siguiente) y dos botones grandes, «🆘 Pedir ayuda» y «💬 Comunicar», que abren PICTOMARU directamente. Se añade como cualquier widget (mantener pulsado el escritorio → Widgets → PICTOMARU).
+
+## 1.36.0 (04/12/2026)
+- **🎮 200 niveles en cada juego**: del 1 al 8 hechos a mano (cada uno se nota más difícil) y del 9 al 200 la dificultad sigue subiendo poco a poco: más cartas y opciones, series más largas, puzles de hasta 49 piezas, contar hasta 30, menos tiempo para mirar… El nivel sigue ajustándose solo (2 aciertos seguidos suben, 2 fallos bajan). Nuevo selector «◀ Nivel 37 de 200 ▶» con botones de diez en diez y **medalla cada 25 niveles** (bronce, plata, oro, trofeo del 100…).
+- **🌍 Idiomas para familias**: francés, portugués, rumano, árabe y ucraniano en la parte del niño o la niña (inicio, comunicador), en el vocabulario núcleo y en la voz. Si ARASAAC no encuentra un pictograma en ese idioma, se busca en castellano.
+- **🎵 Canciones populares** en Cuentos: 8 canciones infantiles de siempre (Los pollitos dicen, Cinco lobitos, Debajo de un botón, Cucú cantaba la rana, Al corro de la patata, Palmas palmitas, Tengo una muñeca, El patio de mi casa) con un pictograma en cada palabra y «Palabra a palabra» para cantarlas juntos.
+
+## 1.35.0 (03/12/2026)
+- **🎮 Tres juegos nuevos**:
+  - **🧩 Puzle**: el dibujo de un pictograma, o una foto propia del tablero, partido en piezas (de 2 a 12). Se toca una pieza y luego el hueco donde va; en los primeros niveles se ve el modelo.
+  - **↔️ Contrarios**: grande y pequeño, frío y caliente, día y noche… 15 parejas.
+  - **🔉 ¿Quién hace este sonido?**: la tablet dice «¡Guau, guau!», «¡Chu, chu!», «¡Ring, ring!»… y hay que elegir quién suena así (16 sonidos).
+- **🪜 Rutinas**: temporizador visual (un círculo que se vacía, con los minutos en grande); botón **📷** en cada paso para hacerle una foto con la cámara directamente; y 7 **rutinas de casa** ya hechas (lavarse los dientes, vestirse, ir al baño, ducharse, preparar la mochila, recoger los juguetes, poner la mesa).
+- **🔔 Avisos con la app cerrada** (app de Android): en Casa y cole → ⚙️ Vínculo → «Avisarme de las novedades aunque PICTOMARU esté cerrada». Android revisa cada 15 minutos más o menos (con internet) si las otras tablets han mandado mensajes, tareas, partes del día, fotos, informes o cambios de agenda, los descifra en la propia tablet y enseña un aviso por alumno. En la pantalla de bloqueo solo pone «Novedades de casa y cole». Se puede elegir si el aviso enseña el texto del mensaje. Funciona con el servidor sin cuenta (ntfy).
+- **📈 Evolución** (Seguimiento): ahora con frases con pictogramas por semana, palabras por frase, porcentaje de aciertos en los juegos por semana y aciertos y nivel de cada juego; periodo de 8 semanas, 12 semanas o 6 meses. El informe imprimible incluye todos los juegos.
+
+## 1.34.0 (03/12/2026)
+- **🎮 Cuatro juegos nuevos**, con 5 niveles que se ajustan solos como los demás:
+  - **🔢 ¿Cuántos hay?**: contar dibujos (tocándolos se numeran) y elegir el número, hasta 10.
+  - **🕵️ El intruso**: cuál no es del grupo (usa las categorías del tablero).
+  - **🎵 Repite la serie**: se iluminan unos pictogramas en orden, con su nombre, y hay que tocarlos igual (memoria y atención).
+  - **🌑 Las sombras**: de quién es la silueta (discriminación visual).
+- **📚 Biblioteca de cuentos**: 12 cuentos nuevos y originales para situaciones del día a día (el cumpleaños, el médico, la lluvia, el primer día de cole, pedir ayuda, esperar turno, el súper, la tormenta, cortarse el pelo, el parque, el baño…). Se leen desde cualquier perfil y se pueden copiar a «Mis cuentos» para cambiarlos.
+
+## 1.33.0 (03/12/2026)
+- **⚡ Descarga y actualización mucho más rápidas**: la voz natural con IA (63 MB) ya no va dentro de la APK. Se descarga una sola vez desde Ajustes → Voz y tablero → «⬇️ Descargar la voz natural con IA», se guarda en la tablet y funciona sin internet. Quien ya la usaba ve un aviso para descargarla con un toque; mientras tanto se usa la voz de la tablet. También se puede quitar para liberar espacio.
+
+## 1.32.0 (03/12/2026)
+- **🔐 Quitar una tablet del vínculo**: en ⚙️ Vínculo se ven todas las tablets, cada una con su botón «Quitar». El vínculo cambia de código y las tablets que se quedan pasan solas al nuevo; la que se quita deja de recibir y enviar. Cada tablet tiene ahora su propia clave (ECDH P-256, del sistema), y el código nuevo viaja cifrado solo para las que se quedan: la que sale lo recibe, pero no puede abrirlo.
+- **🔐 Cambiar el código**: si un QR o el código han llegado a quien no debía, se cambia y los antiguos dejan de servir.
+- **⏳👀 QR temporal o de solo ver** (para una sustituta, una logopeda unas semanas, una cuidadora…): al enseñar el QR de familia o profesorado se elige «Qué puede hacer» (ver y escribir, o solo ver) y «Hasta cuándo» (sin fin, 1 semana, 1 mes, 3 meses). Al caducar, la tablet que dio el acceso cambia el código sola y deja fuera a la temporal. Una tablet de solo ver no puede escribir, ni enseñar el QR, ni compartir el código, y las demás ignoran lo que mande.
+- Las tablets con versiones anteriores presentan su clave solas al actualizar. Si una no se actualiza antes de un cambio de código, tendrá que escanear el QR nuevo.
+
 ## 1.31.0 (03/12/2026)
 - **🧒🏡🧑‍🏫 Un QR para cada uno**: «Mostrar QR» enseña tres códigos: para la **tablet del alumno**, para la **familia** y para el **profesorado**. La tablet que lo escanea queda unida en la ficha del mismo alumno y entra directamente en su espacio: la del alumno se queda fija en el espacio del alumno, sin PIN; la de la familia o la del profesorado crea (o pide) su PIN.
 - **📷 Unirme con un código QR** también en la primera pantalla, «¿Quién va a usar PICTOMARU?»: una tablet nueva se configura escaneando un solo código.

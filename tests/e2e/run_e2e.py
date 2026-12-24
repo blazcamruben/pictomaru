@@ -62,6 +62,10 @@ async def unlock_family_no_pin(page):
     btn = page.get_by_role('button', name='Entrar como familia')
     if await btn.count(): await btn.click(); await page.wait_for_timeout(200)
 
+async def set_level(page, n):
+    # Selector de nivel (1-200): se escribe el número y se vuelve a empezar el juego en ese nivel.
+    await page.evaluate("n=>{const i=document.querySelector('.lvl-input'); i.value=String(n); i.dispatchEvent(new Event('change'))}", n)
+
 async def close_qr(page):
     # Al crear un vínculo se enseña el QR para unir otras tablets: se cierra para seguir.
     try:
@@ -276,6 +280,46 @@ async def main():
             ok = 'ˈ' in ipa and n > 22050 and n2 > 11025 and spoke is True and 'natural' in diag and played.endswith('|running')
             return ok, f'fonemas="{ipa}", audio={n/22050:.1f} s (primera vez con carga del modelo {t1-t0:.1f} s), segunda frase {n2/22050:.1f} s en {t2-t1:.1f} s, voces={spk}, reproducción real={played}, speak={spoke}, diagnóstico="{diag}"'
         await step('Voz natural con IA (Piper): fonemas, síntesis de dos voces y uso desde la app', t_piper())
+
+        async def t_piper_download():
+            # Como en la APK: la voz no va incluida y se descarga desde Hugging Face (aquí se sirve el mismo archivo en local).
+            vdir = os.path.join(args.dir, 'vendor', 'piper'); real = os.path.exists(os.path.join(vdir, 'voz.onnx'))
+            if not real and os.environ.get('CI'): return False, 'falta la voz en la integración continua'
+            model = open(os.path.join(vdir, 'voz.onnx'), 'rb').read() if real else os.urandom(2_500_000)
+            conf = open(os.path.join(vdir, 'voz.onnx.json')).read() if real else json.dumps({'audio': {'sample_rate': 22050}, 'phoneme_id_map': {'a': [1]}, 'num_speakers': 1})
+            c, P = await new_page(browser); hits = []
+            try:
+                await c.route('**/vendor/piper/**', lambda r: r.fulfill(status=404, body=''))
+                if not real: await c.route('**/vendor/ort/ort.wasm.min.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body='// motor'))
+                async def hf(route):
+                    u = route.request.url; hits.append(u.rsplit('/', 1)[-1])
+                    cors = {'Access-Control-Allow-Origin': '*'}
+                    if u.endswith('.onnx.json'): return await route.fulfill(status=200, headers=cors, content_type='application/json', body=conf)
+                    if u.endswith('.onnx'): return await route.fulfill(status=200, headers={**cors, 'Content-Length': str(len(model))}, content_type='application/octet-stream', body=model)
+                    return await route.fulfill(status=404, headers=cors, body='')
+                await c.route('https://huggingface.co/rhasspy/**', hf)
+                await P.evaluate("Promise.all([caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))), navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister())))])")
+                await P.reload(); await P.wait_for_timeout(1200)
+                before = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
+                await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
+                await P.get_by_role('tab', name='🔊 Voz y tablero').click(); await P.wait_for_timeout(500)
+                btn = P.get_by_role('button', name='⬇️ Descargar la voz natural con IA (63 MB)')
+                await btn.wait_for(timeout=15000)
+                offered = await btn.count()
+                await btn.click()
+                await P.wait_for_selector('.nat-voice:has-text("descargada en esta tablet")', timeout=60000)
+                await shot(P, '100-voz-descargada')
+                opts = await P.locator('select option[value^=piper]').count()
+                after = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperWhere())")
+                n = -1
+                if real:   # sin internet: la voz sale de lo guardado en la tablet
+                    await c.unroute('https://huggingface.co/rhasspy/**'); await c.route('https://huggingface.co/**', lambda r: r.abort())
+                    n = await P.evaluate("import('./js/core/piper.js').then(m=>m.piperSpeak('Hola, la voz se ha descargado.',{play:false}))")
+            finally:
+                await c.close()
+            ok = before == '' and offered == 1 and after == 'descargada' and opts >= 1 and 'es_ES-davefx-medium.onnx' in hits and (not real or n > 11025)
+            return ok, f'antes={before!r}; botón={offered}; descargas={hits}; después={after!r}; opciones de voz natural={opts}; muestras de audio sin internet={n if real else "(sin modelo real en este equipo)"}'
+        await step('Voz natural descargable: no va en la APK, se descarga una vez desde Ajustes y funciona sin internet', t_piper_download())
 
         async def t_modeling():
             await page.get_by_role('button', name='🧑‍🏫 Modelar').click()
@@ -644,12 +688,12 @@ async def main():
 
         async def t_games_fair():
             await go(page, 'games/match')
-            await page.get_by_role('radio', name='Nivel 5').click(); await page.wait_for_timeout(300)
+            await set_level(page, 5); await page.wait_for_timeout(300)
             dups = 0
             for _ in range(12):
                 keys = await page.evaluate("[...document.querySelectorAll('.choice-grid .picto')].map(b=>{const i=b.querySelector('img');return i?i.getAttribute('src'):b.textContent.trim()})")
                 if len(set(keys)) != len(keys): dups += 1
-                await page.get_by_role('radio', name='Nivel 5').click(); await page.wait_for_timeout(120)
+                await set_level(page, 5); await page.wait_for_timeout(120)
             # Dos fallos: se apagan y se resalta la correcta (aprendizaje sin error).
             await page.wait_for_timeout(500)
             spoken_target = await page.evaluate("__spoken.filter(x=>x.startsWith('¿Dónde está ')).slice(-1)[0].replace('¿Dónde está ','').replace('?','')")
@@ -661,7 +705,7 @@ async def main():
             fb1 = await page.locator('.feedback').inner_text()
             await page.locator('.choice-grid .picto.hint').click(); await page.wait_for_timeout(150)
             fb2 = await page.locator('.feedback').inner_text()
-            await page.get_by_role('radio', name='Nivel 1').click()
+            await set_level(page, 1)
             await go(page, 'games/categories')
             groups = set()
             for _ in range(4):
@@ -676,7 +720,7 @@ async def main():
             res = []
             await go(page, 'games/reading')
             for lvl in [1, 2, 3, 4, 5]:
-                await page.get_by_role('radio', name=f'Nivel {lvl}').click(); await page.wait_for_timeout(300)
+                await set_level(page, lvl); await page.wait_for_timeout(300)
                 tgt = await page.locator('[data-target]').get_attribute('data-target')
                 if lvl <= 2:
                     kids = await page.evaluate("(w)=>import('./js/core/store.js').then(({store})=>store.data.board.flatMap(c=>c.items).filter(i=>i.label.toLowerCase()===w).map(i=>i.id))", tgt)
@@ -697,7 +741,7 @@ async def main():
                 fb = await page.locator('.feedback').last.inner_text()
                 res.append((lvl, tgt, ok_l and ('Correcto' in fb or 'Muy bien' in fb or 'Eso es' in fb), fb))
                 if lvl == 4: await shot(page, '18-leer-silabas')
-            await page.get_by_role('radio', name='Nivel 1').click()
+            await set_level(page, 1)
             await go(page, 'games/name'); await page.wait_for_selector('.tile-piece')
             model = await page.locator('.slot.model').count()
             letters = await page.evaluate("[...document.querySelectorAll('.slot')].map(x=>x.textContent).join('')")
@@ -746,6 +790,20 @@ async def main():
             fin = await page.locator('.player', has_text='Has practicado').count()
             return 'perdido' in msg and fin == 1, f'mensaje="{msg}", práctica completada={fin}'
         await step('Historias sociales, pedir ayuda y practicar situaciones', t_story_help())
+
+        async def t_story_library():
+            cl, P = await new_page(browser); CURRENT['page'] = P
+            await go(P, 'stories'); hidden = await P.locator('details[data-lib="stories"]').count() == 0
+            await P.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('profesor'))"); await go(P, 'home'); await go(P, 'stories')
+            await P.locator('summary', has_text='Historias ya escritas').click()
+            await P.get_by_role('button', name='Añadir Voy al dentista').click(); await P.wait_for_timeout(400)
+            badge = await P.locator('details[data-lib="stories"] .list-item', has_text='Voy al dentista').locator('.badge').count(); await shot(P, '16b-historias-escritas')
+            n = await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.stories.length)")
+            await P.locator('.tiles .card', has_text='Voy al dentista').get_by_role('link', name='📖 Leer').click(); await P.wait_for_timeout(300)
+            text = await P.locator('.story-page p[aria-live]').inner_text(); errs = P.errors
+            await cl.close(); CURRENT['page'] = page
+            return hidden and badge == 1 and n == 5 and 'dentista' in text and not errs, f'oculta al alumno={hidden}, añadida={badge == 1}, historias={n}, primera página="{text}", errores={errs[:2]}'
+        await step('Historias ya escritas: ocultas al alumno, añadir una y leerla', t_story_library())
 
         async def t_backup():
             await go(page, 'settings')
@@ -839,8 +897,8 @@ async def main():
             await p5.get_by_role('button', name='🔐 Activar protección con contraseña').click()
             await p5.locator('dialog input[name=va]').fill('clave-tablet-1'); await p5.locator('dialog input[name=vb]').fill('clave-tablet-1')
             await p5.locator('dialog button[type=submit]').click(); await p5.wait_for_timeout(4000)
-            raw = await p5.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.get('p:'+m.result.active);g.onsuccess=()=>r(JSON.stringify(g.result)+'|'+String(!!g.result.__enc))}}})")
-            plain_leak = 'Secreto de prueba' in raw or 'Núcleo' in raw
+            raw = await p5.evaluate("new Promise(r=>{const q=indexedDB.open('pictomaru');q.onsuccess=()=>{const s=q.result.transaction('kv').objectStore('kv');const m=s.get('meta');m.onsuccess=()=>{const g=s.getAll(IDBKeyRange.bound('p:','p:~'));g.onsuccess=()=>r(JSON.stringify(m.result)+JSON.stringify(g.result)+'|'+String(g.result.every(x=>x.__enc)))}}})")
+            plain_leak = 'Secreto de prueba' in raw or 'Núcleo' in raw or 'Principal' in raw   # tampoco el nombre del perfil
             await p5.reload(); await p5.wait_for_timeout(1000)
             locked = await p5.get_by_role('heading', name='Datos protegidos').count()
             await p5.get_by_label('Contraseña').fill('otra-clave-9'); await p5.get_by_role('button', name='Abrir').click(); await p5.wait_for_timeout(2500)
@@ -856,6 +914,44 @@ async def main():
             ok = raw.endswith('|true') and not plain_leak and locked == 1 and 'incorrecta' in err and fav == 1 and 'Secreto de prueba' in raw2
             return ok, f'cifrado={raw.endswith("|true")}, texto visible={plain_leak}, pide contraseña={locked == 1}, errónea="{err}", datos tras abrir={fav == 1}, descifrado al quitar={"Secreto de prueba" in raw2}'
         await step('Protección de datos en el dispositivo: cifrado, desbloqueo y descifrado', t_vault())
+
+        async def t_robust():
+            IMP = "const {store}=await import('./js/core/store.js');const {db}=await import('./js/core/db.js');const {vault}=await import('./js/core/vault.js');"
+            enc = "const enc=async()=>{const o={};for(const k of await db.keys())if(k!=='meta')o[k]=(await db.getRaw(k))?.__enc===1;return o};"
+            async def ev(P, js): return await P.evaluate("async()=>{" + IMP + enc + js + "}")
+            async def unlock(P):
+                await P.reload(); await P.get_by_label('Contraseña').fill('clave-tablet-1'); await P.get_by_role('button', name='Abrir').click()
+                await P.wait_for_selector('#main[data-screen]', timeout=20000); await P.wait_for_timeout(1500)
+            # Se cierra la app a mitad del cifrado y, después, a mitad del descifrado: siempre se puede abrir y se termina solo
+            HALF = "const o=db.convert;let n=0;db.convert=(k,f)=>++n>1?new Promise(()=>{}):o(k,f);"
+            c, P = await new_page(browser); CURRENT['page'] = P
+            await ev(P, "store.data.favorites.unshift({id:'v2',text:'Sigue aquí'});store.save();await store.flush();await store.snapshot('x')")
+            half = await ev(P, HALF + "vault.enable(store,'clave-tablet-1');await new Promise(r=>setTimeout(r,2500));return Object.values(await enc())")
+            await unlock(P)
+            r1 = await ev(P, "return {todo:Object.values(await enc()).every(Boolean),estado:store.meta.vault.state||'',fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            half2 = await ev(P, HALF + "vault.disable(store).catch(()=>{});await new Promise(r=>setTimeout(r,1500));return Object.values(await enc())")
+            await unlock(P)
+            r2 = await ev(P, "return {nada:!Object.values(await enc()).some(Boolean),vault:!!store.meta.vault,fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            # Muchos cambios a la vez en un perfil que no está abierto, y abrirlo en medio: no se pierde ninguno
+            r5 = await ev(P, "const m=await store.createProfile({name:'Otro',avatar:'🙂',ageGroup:'infantil'}),first=store.meta.active;const many=c=>Array.from({length:20},(_,i)=>store.updateProfileData(m.id,d=>{d.favorites.push({id:c+i,text:c+i})}));"
+                "await Promise.all(many('t'));const ps=many('u');await store.switchProfile(m.id);await Promise.all(ps);await store.flush();const n=(await db.get('p:'+m.id)).favorites.filter(f=>/^[tu]\\d+$/.test(f.text)).length;await store.switchProfile(first);await store.deleteProfile(m.id);return n")
+            # Sin espacio al cifrar: se deja como estaba
+            r3 = await ev(P, "const o=db.convert;let n=0;db.convert=(k,f)=>{if(++n===2)return Promise.reject(new Error('sin espacio'));return o(k,f)};let e='';try{await vault.enable(store,'clave-tablet-1')}catch(x){e=x.message}db.convert=o;return {e,vault:!!store.meta.vault,cifrado:Object.values(await enc()).some(Boolean)}")
+            # Restaurar una copia: si falla no se pierde nada; si va bien no quedan vídeos huérfanos
+            r4 = await ev(P, "const b=store.parseBackup(JSON.stringify(await store.exportBackup()));await db.set('vid:'+store.meta.active+'.viejo','data:video/mp4;base64,AAAA');const antes=(await db.keys()).filter(k=>!k.startsWith('snap:')).sort().join();"
+                "const o=db.batch;db.batch=(p={},d=[])=>Object.keys(p).some(k=>k.startsWith('p:'))?Promise.reject(new Error('sin espacio')):o(p,d);let e='';try{await store.importBackup(b,'replace')}catch(x){e=x.message}db.batch=o;"
+                "const igual=antes===(await db.keys()).filter(k=>!k.startsWith('snap:')).sort().join();await store.importBackup(b,'replace');return {e,igual,huerfanos:(await db.keys()).filter(k=>k.includes('viejo')).length,fav:store.data.favorites.some(f=>f.text==='Sigue aquí')}")
+            await P.reload(); await P.wait_for_selector('#main[data-screen]'); fav = await ev(P, "return store.data.favorites.some(f=>f.text==='Sigue aquí')")
+            # Restablecer sin dejar copias internas
+            await go(P, 'settings'); await unlock_family_no_pin(P); await P.get_by_role('tab', name='💾 Copias').click()
+            await P.get_by_role('button', name='⚠️ Restablecer la aplicación').click(); await P.get_by_role('button', name='Continuar').click()
+            await P.locator('dialog input[name=wipe]').check(); await P.get_by_role('button', name='Borrar todo').click(); await P.wait_for_timeout(1500)
+            left = await ev(P, "let t='';for(const k of await db.keys())t+=JSON.stringify(await db.getRaw(k));return t.includes('Sigue aquí')")
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            ok = (r5 == 40 and True in half and False in half and r1 == {'todo': True, 'estado': '', 'fav': True} and True in half2 and False in half2 and r2 == {'nada': True, 'vault': False, 'fav': True}
+                  and r3 == {'e': 'sin espacio', 'vault': False, 'cifrado': False} and r4 == {'e': 'sin espacio', 'igual': True, 'huerfanos': 0, 'fav': True} and fav and not left and not errs)
+            return ok, f'cambios a la vez={r5}/40; cifrado a medias → {r1}; descifrado a medias → {r2}; sin espacio al cifrar → {r3}; restaurar → {r4}; tras restablecer del todo queda algo={left}; errores={errs[:2]}'
+        await step('Datos a salvo: cifrar, descifrar o restaurar a medias no pierde nada; restablecer del todo no deja copias', t_robust())
 
         async def t_welcome():
             c4, p4 = await new_page(browser, skip_welcome=False)
@@ -1275,6 +1371,12 @@ async def main():
             await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
             status = await P.locator('section[aria-label="Estado de la IA"]').inner_text()
             S = P.locator('section[aria-label="Historia social"]')
+            await S.locator('textarea').first.fill('mudanza'); none = await S.locator('.ready').is_visible()
+            await S.locator('textarea').first.fill('ir al dentista'); offer = await S.locator('.ready').inner_text()
+            await S.get_by_role('button', name='📚 Usar la que ya está escrita').click(); await P.wait_for_timeout(500)
+            used = await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.stories.at(-1).id)")
+            ready_ok = not none and 'Voy al dentista' in offer and used == 'sl-dentista'
+            await go(P, 'assistant'); await P.wait_for_selector('section[aria-label="Historia social"]')
             await S.locator('textarea').first.fill('ir al dentista'); await S.get_by_role('button', name='✨ Generar').click()
             await S.get_by_role('button', name='💾 Guardar como historia social').click(); await P.wait_for_timeout(600)
             story = await P.evaluate("import('./js/core/store.js').then(({store})=>{const s=store.data.stories[store.data.stories.length-1];return {t:s.title,n:s.steps.length,first:s.steps[0].text,pic:s.steps.filter(x=>x.kw||x.emoji||x.img).length}})")
@@ -1319,7 +1421,7 @@ async def main():
                   and rout['steps'] == ['Coger el cepillo', 'Poner pasta', 'Cepillar los dientes', 'Enjuagar la boca'] and goal[1].startswith('4 de 5') and 'Pide ayuda' in goal[0]
                   and t2p == ['textpicto', 'Mañana vamos al museo. Traed el almuerzo.'] and msg == 'Texto de prueba.' and kid == 1
                   and board['n'] == 'Excursión al zoo' and len(board['items']) == 4 and board['pics'] >= 2 and screen_b == 'communicate' and before >= 1 and after < before)
-            return ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
+            return ready_ok and ok, f'acceso en el inicio del profesorado={tile}; historia={story}; rutina={rout}; objetivo={goal}; lectura fácil→pictogramas={t2p}; razonamiento oculto={msg!r}; el alumno no entra={kid == 1}; tablero={board}; búsqueda por significado: sin pictograma {before}→{after}'
         await step('Asistente IA del profesorado (IA simulada): historia social, rutina, objetivo, lectura fácil y mensaje', t_ai_mock())
 
         async def t_dictation():
@@ -1429,7 +1531,7 @@ async def main():
         await step('Tablero según la hora: abre la categoría de la franja y respeta la elección', t_time_board())
 
         async def t_sort():
-            await go(page, 'games/sort'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/sort'); await set_level(page, 1); await page.wait_for_timeout(300)
             total = await page.locator('.sort-tray .picto').count()
             bins = page.locator('.sort-bin')
             # Primera pieza arrastrando con el ratón (eventos de puntero), el resto tocando pieza y caja.
@@ -1454,7 +1556,7 @@ async def main():
         await step('Juego Clasificar: arrastrar o tocar pieza y caja hasta colocarlo todo', t_sort())
 
         async def t_missing():
-            await go(page, 'games/missing'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/missing'); await set_level(page, 1); await page.wait_for_timeout(300)
             shown = await page.locator('.missing-row .picto').evaluate_all('els => els.map(e => e.getAttribute("aria-label"))')
             await page.get_by_role('button', name='✓ Ya me acuerdo').click(); await page.wait_for_timeout(200)
             visible = await page.locator('.missing-row .picto[role=img]').evaluate_all('els => els.map(e => e.getAttribute("aria-label"))')
@@ -1558,7 +1660,7 @@ async def main():
 
         async def t_tales():
             await go(page, 'tales')
-            n = await page.locator('.tiles a.tile').count()
+            n = await page.locator('.tiles').first.locator('a.tile').count()
             await page.locator('.tiles a.tile', has_text='Toby tiene sed').click(); await page.wait_for_timeout(400)
             words = await page.locator('.tale-text .t2p-cell').count(); pictos = await page.locator('.tale-text .t2p-cell:not(.none):not(.glue)').count()
             await page.get_by_role('button', name='🔊 Leer la página').click(); await page.wait_for_timeout(200)
@@ -1918,14 +2020,14 @@ async def main():
         await step('Frases recientes: repetir con un toque lo último que se dijo', t_recent())
 
         async def t_phon():
-            await go(page, 'games/letter'); await page.get_by_role('radio', name='Nivel 1').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/letter'); await set_level(page, 1); await page.wait_for_timeout(300)
             word = await page.locator('.card.player .step-text').inner_text()
             L = await page.evaluate("w => w.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').charAt(0).toUpperCase()", word)
             if word[0].upper() == 'Ñ': L = 'Ñ'
             await page.get_by_role('button', name='Letra ' + L).click(); await page.wait_for_timeout(200)
             fb1 = await page.locator('.feedback').last.inner_text()
             await shot(page, '85-primera-letra')
-            await go(page, 'games/syll'); await page.get_by_role('radio', name='Nivel 2').click(); await page.wait_for_timeout(300)
+            await go(page, 'games/syll'); await set_level(page, 2); await page.wait_for_timeout(300)
             w2 = await page.locator('.card.player .step-text').inner_text()
             n = await page.evaluate("w => import('./js/core/syllables.js').then(m => m.syllables(w).length)", w2)
             for _ in range(n): await page.get_by_role('button', name='👏 Palmada').click()
@@ -1935,6 +2037,251 @@ async def main():
             await shot(page, '86-silabas')
             return fb1.startswith('¡Sí!') and f'empieza por {L}' in fb1 and fb2.startswith('¡Sí!') and claps == '👏' * n and ' - ' in split or (n == 1 and fb2.startswith('¡Sí!')), f'letra: "{fb1}"; sílabas: {w2} → {split} ({n}), "{fb2}"'
         await step('Juegos de conciencia fonológica: primera letra y número de sílabas', t_phon())
+
+        async def t_new_games():
+            out = {}
+            # ¿Cuántos hay?: se cuentan tocando y se elige el número
+            await go(page, 'games/count'); await set_level(page, 2); await page.wait_for_timeout(300)
+            items = page.locator('.count-item'); n = await items.count()
+            for i in range(n): await items.nth(i).click()
+            nums = await page.locator('.count-num').all_inner_texts()
+            await page.get_by_role('button', name=f'Número {n}', exact=True).click(); await page.wait_for_timeout(200)
+            out['contar'] = (n, nums[-1] if nums else '', await page.locator('.feedback').last.inner_text())
+            await shot(page, '101-contar')
+            # El intruso: el que no es del grupo
+            await go(page, 'games/odd'); await set_level(page, 1); await page.wait_for_timeout(300)
+            q = await page.locator('.card.player .step-text').inner_text(); grp = q.split('«')[1].split('»')[0]
+            labels = await page.locator('.choice-grid button.picto').evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))")
+            members = await page.evaluate(STORE % "return store.data.board.filter(b=>b.name.replace(/^[^\\p{L}]+/u,'')===arguments[0]).flatMap(b=>b.items.map(i=>i.label))".replace('arguments[0]', json.dumps(grp)))
+            intr = [l for l in labels if l not in members]
+            if intr: await page.get_by_role('button', name=intr[0], exact=True).click(); await page.wait_for_timeout(200)
+            out['intruso'] = (grp, len(labels), intr, await page.locator('.feedback').last.inner_text())
+            await shot(page, '102-intruso')
+            # Repite la serie: se ve el orden (con la voz) y se repite igual
+            before = await page.evaluate('__spoken.length')
+            await go(page, 'games/simon'); await set_level(page, 1)
+            for _ in range(80):
+                if await page.locator('.simon-grid button').count() and not await page.locator('.simon-grid button:disabled').count(): break
+                await page.wait_for_timeout(200)
+            said = await page.evaluate('__spoken.slice(%d)' % before)
+            labels = await page.locator('.simon-grid button.picto').evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))")
+            seq = [w for w in said if w in labels][-2:]
+            for w in seq: await page.get_by_role('button', name=w, exact=True).click(); await page.wait_for_timeout(150)
+            out['serie'] = (seq, await page.locator('.feedback').last.inner_text())
+            # Las sombras: la silueta se ve negra y al acertar aparece en color
+            await go(page, 'games/shadow'); await set_level(page, 2); await page.wait_for_timeout(400)
+            filt = await page.locator('.shadow-box img, .shadow-box .pemoji').first.evaluate("e=>getComputedStyle(e).filter")
+            key = await page.evaluate("(()=>{const s=document.querySelector('.shadow-box img'); return s? s.getAttribute('src') : document.querySelector('.shadow-box .pemoji').textContent})()")
+            btns = page.locator('.choice-grid button.picto'); k = await btns.count(); hit = None
+            for i in range(k):
+                v = await btns.nth(i).evaluate("(b)=>{const s=b.querySelector('img'); return s? s.getAttribute('src') : b.querySelector('.pemoji')?.textContent}")
+                if v == key: hit = i; break
+            if hit is not None: await btns.nth(hit).click(); await page.wait_for_timeout(300)
+            await shot(page, '103-sombras')
+            shown = await page.locator('.shadow-box.shown').count()
+            out['sombra'] = (filt, hit, shown, await page.locator('.feedback').last.inner_text())
+            ok = (out['contar'][0] >= 1 and out['contar'][1] == str(out['contar'][0]) and out['contar'][2].startswith('¡Sí! Hay')
+                  and len(out['intruso'][2]) == 1 and out['intruso'][3].startswith('¡Eso es!')
+                  and len(out['serie'][0]) == 2 and out['serie'][1].startswith('¡Muy bien!')
+                  and 'brightness(0)' in out['sombra'][0] and out['sombra'][2] == 1 and out['sombra'][3].startswith('¡Correcto!'))
+            return ok, '; '.join(f'{k}={v}' for k, v in out.items())
+        await step('Juegos nuevos: ¿Cuántos hay?, El intruso, Repite la serie y Las sombras', t_new_games())
+
+        async def t_tale_library():
+            await go(page, 'tales')
+            lib = page.locator('[aria-label="Biblioteca de cuentos"] a.tile'); n = await lib.count()
+            await lib.filter(has_text='La tormenta').click(); await page.wait_for_timeout(400)
+            title = await page.locator('main h1').inner_text(); words = await page.locator('.tale-text .t2p-cell').count()
+            await page.get_by_role('button', name='📥 Copiar a mis cuentos').click(); await unlock_family_no_pin(page); await page.wait_for_timeout(500)
+            url = page.url
+            await go(page, 'tales')
+            mine = await page.locator('.tiles').first.locator('a.tile').all_inner_texts(); n2 = await lib.count()
+            await shot(page, '104-biblioteca-cuentos')
+            ok = n >= 10 and title == 'La tormenta' and words >= 5 and '/tales/read/lib-tormenta' in url and any('La tormenta' in m for m in mine) and n2 == n - 1
+            return ok, f'biblioteca={n} cuentos; leído «{title}» ({words} palabras); copiado a mis cuentos={any("La tormenta" in m for m in mine)}; biblioteca después={n2}'
+        await step('Biblioteca de cuentos: más cuentos para leer y copiar a «Mis cuentos»', t_tale_library())
+
+        async def t_songs():
+            await go(page, 'tales')
+            songs = page.locator('[aria-label="Canciones populares"] a.tile'); n = await songs.count()
+            await songs.filter(has_text='Los pollitos dicen').click(); await page.wait_for_timeout(400)
+            words = await page.locator('.tale-text .t2p-cell').count(); text = await page.locator('.tale-text').inner_text()
+            await shot(page, '109-cancion')
+            ok = n == 8 and words >= 10 and 'pío' in text
+            return ok, f'canciones={n}; «Los pollitos dicen»: {words} palabras con pictograma'
+        await step('Canciones populares con un pictograma en cada palabra', t_songs())
+
+        async def t_look():
+            cl, L = await new_page(browser, init_script="window.__pictomaruVisionMock={classify:async()=>[{label:'banana',score:0.83},{label:'lemon',score:0.08},{label:'spaceship',score:0.05},{label:'Labrador retriever',score:0.02,index:208}]};")
+            await go(L, 'games'); hero = await L.get_by_role('link', name='Apunta y aprende').count()
+            await go(L, 'look'); await L.wait_for_timeout(1500)
+            await L.get_by_role('button', name='📸 ¿Qué es?').click(); await L.wait_for_timeout(800)
+            r = await L.locator('.look-result').inner_text(); said = await L.evaluate('__spoken.slice(-1)[0]')
+            await shot(L, '111-apunta-y-aprende')
+            # Con una foto elegida
+            import io as _io
+            from PIL import Image as _Im
+            buf = _io.BytesIO(); _Im.new('RGB', (300, 300), (230, 200, 40)).save(buf, 'JPEG')
+            await L.locator('main input[type=file]').set_input_files({'name': 'foto.jpg', 'mimeType': 'image/jpeg', 'buffer': buf.getvalue()}); await L.wait_for_timeout(800)
+            r2 = await L.locator('.look-result').inner_text()
+            await cl.close()
+            ok = hero == 1 and '¡Es un plátano!' in r and 'limón' in r and 'perro' in r and said == 'Es un plátano' and '¡Es un plátano!' in r2
+            return ok, f'acceso en Juegos={hero}; resultado="{r.strip()[:120]}"; voz="{said}"; con foto="{r2.strip()[:40]}"'
+        await step('Apunta y aprende: reconoce el objeto, enseña su pictograma y lo dice (también con una foto)', t_look())
+
+        async def t_fullpack():
+            cl, L = await new_page(browser, init_script="window.__pictomaruVisionMock={classify:async()=>[]};")
+            await go(L, 'settings'); await unlock_family_no_pin(L)
+            await L.get_by_role('tab', name='💾 Copias y descargas').click(); await L.wait_for_timeout(1500)
+            card = await L.locator('section[aria-label="Descargar todo"]').inner_text()
+            vendor = os.path.exists(os.path.join(args.dir, 'vendor', 'transformers', 'transformers.min.js'))
+            opened = ''
+            if vendor or 'Apunta y aprende' in card:
+                await L.locator('section[aria-label="Descargar todo"]').get_by_role('button', name='⬇️ Descargar todo').click(); await L.wait_for_timeout(500)
+                opened = await L.locator('dialog').inner_text()
+                await L.locator('dialog').get_by_role('button', name='Cancelar').click()
+            await shot(L, '112-descargar-todo')
+            await cl.close()
+            ai_vendor = os.path.exists(os.path.join(args.dir, 'vendor', 'wllama'))
+            ok = 'Apunta y aprende' in card and '✅ Ya está' in card and 'Descargar todo' in opened and (not ai_vendor or 'Asistente IA' in card) and (not vendor or 'Dictado por voz' in card)
+            return ok, f"tarjeta={card!r}; ventana={opened[:160]!r}"
+        await step('Descargar todo: lista de lo que falta y lo que ya está, y ventana para bajarlo de una vez', t_fullpack())
+
+        async def t_new_langs():
+            cl, L = await new_page(browser)
+            await go(L, 'settings'); await unlock_family_no_pin(L)
+            await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+            names = await L.get_by_label('Idioma de comunicación').locator('option').all_inner_texts()
+            out = {}
+            for code, yo, word in [('fr', 'Je', 'Communiquer'), ('ar', 'أنا', 'تواصل'), ('uk', 'Я', 'Спілкуватися'), ('ro', 'Eu', 'Comunică'), ('pt', 'Eu', 'Comunicar')]:
+                await go(L, 'settings'); await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+                await L.get_by_label('Idioma de comunicación').select_option(code)
+                await L.get_by_role('button', name='Traducir núcleo').click(); await L.wait_for_timeout(400)
+                await L.get_by_role('button', name='🔊 Probar voz').click(); await L.wait_for_timeout(100)
+                v = await L.evaluate('__spoken.slice(-1)[0]')
+                core = await L.evaluate(STORE % "return store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-yo').label")
+                await L.evaluate("import('./js/core/auth.js').then(({auth})=>auth.lock())"); await go(L, 'home'); await L.wait_for_timeout(300)
+                home = await L.locator('main').inner_text()
+                if code == 'ar': await shot(L, '110-idioma-arabe')
+                out[code] = (core == yo, word in home, v[:25])
+                await go(L, 'settings'); await unlock_family_no_pin(L)
+            await go(L, 'settings'); await L.get_by_role('tab', name='🔊 Voz y tablero').click()
+            await L.get_by_label('Idioma de comunicación').select_option('es'); await L.get_by_role('button', name='Traducir núcleo').click(); await L.wait_for_timeout(300)
+            back = await L.evaluate(STORE % "return store.data.board.find(c=>c.core).items.find(i=>i.id==='nucleo-yo').label")
+            await cl.close()
+            ok = len(names) == 10 and all(a and b for a, b, _ in out.values()) and back == 'Yo'
+            return ok, f'idiomas={len(names)}; núcleo y pantalla de inicio traducidos={ {k: v[:2] for k, v in out.items()} }; voz de prueba={ {k: v[2] for k, v in out.items()} }; vuelta al español={back}'
+        await step('Idiomas para familias: francés, portugués, rumano, árabe y ucraniano', t_new_langs())
+
+        async def t_games3():
+            out = {}
+            # Puzle: se resuelve cambiando piezas de dos en dos
+            await go(page, 'games/puzzle'); await set_level(page, 2)
+            await page.wait_for_selector('.puzzle-piece', timeout=15000); await page.wait_for_timeout(300)
+            n = await page.locator('.puzzle-piece').count()
+            for _ in range(20):
+                labels = await page.locator('.puzzle-piece').evaluate_all("bs=>bs.map(b=>Number(b.getAttribute('aria-label').match(/Pieza (\\d+)/)[1]))")
+                wrong = [i for i, k in enumerate(labels) if k != i + 1]
+                if not wrong: break
+                i = wrong[0]; j = labels.index(i + 1)
+                await page.locator('.puzzle-piece').nth(j).click(); await page.locator('.puzzle-piece').nth(i).click(); await page.wait_for_timeout(100)
+            blank = await page.locator('.puzzle-piece canvas').first.evaluate("c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=0;i<d.length;i+=16)if(d[i]<240||d[i+1]<240||d[i+2]<240)k++;return k}")
+            await shot(page, '105-puzle')
+            out['puzle'] = (n, blank > 50, await page.locator('.feedback').last.inner_text())
+            # Contrarios
+            await go(page, 'games/opposite'); await set_level(page, 1); await page.wait_for_timeout(300)
+            q = await page.locator('.card.player .step-text').inner_text(); w = q.split('«')[1].split('»')[0]
+            pairs = {'grande': 'pequeño', 'frío': 'caliente', 'arriba': 'abajo', 'día': 'noche', 'contento': 'triste', 'rápido': 'lento', 'abierto': 'cerrado', 'lleno': 'vacío', 'mojado': 'seco', 'encendido': 'apagado', 'despierto': 'dormido', 'limpio': 'sucio', 'ruido': 'silencio', 'nuevo': 'viejo', 'entrar': 'salir'}
+            inv = {**pairs, **{v: k for k, v in pairs.items()}}
+            await page.get_by_role('button', name=inv[w], exact=True).click(); await page.wait_for_timeout(200)
+            out['contrarios'] = (w, inv[w], await page.locator('.feedback').last.inner_text())
+            # Sonidos: lo que dice la voz → quién lo hace
+            before = await page.evaluate('__spoken.length')
+            await go(page, 'games/sound'); await set_level(page, 3); await page.wait_for_timeout(900)
+            said = await page.evaluate('__spoken.slice(%d)' % before)
+            snd = {'¡Guau, guau!': 'perro', '¡Miau, miau!': 'gato', '¡Muuu!': 'vaca', '¡Pío, pío!': 'pájaro', '¡Cua, cua!': 'pato', '¡Beee!': 'oveja', '¡Oinc, oinc!': 'cerdo', '¡Quiquiriquí!': 'gallo', '¡Croac, croac!': 'rana', '¡Brrrum, brrrum!': 'coche', '¡Chu, chu!': 'tren', '¡Ring, ring!': 'teléfono', '¡Tic, tac!': 'reloj', '¡Din, don!': 'timbre', '¡Achís!': 'estornudo', '¡Grrr!': 'león'}
+            heard = [x for x in said if x in snd][-1:] 
+            if heard: await page.get_by_role('button', name=snd[heard[0]], exact=True).click(); await page.wait_for_timeout(200)
+            out['sonidos'] = (heard, await page.locator('.feedback').last.inner_text())
+            ok = out['puzle'][0] == 4 and out['puzle'][1] and out['puzle'][2].startswith('¡Puzle terminado!') and out['contrarios'][2].startswith('¡Sí!') and heard and out['sonidos'][1].startswith('¡Sí!')
+            return ok, '; '.join(f'{k}={v}' for k, v in out.items())
+        await step('Juegos: Puzle (piezas de verdad), Contrarios y ¿Quién hace este sonido?', t_games3())
+
+        async def t_levels200():
+            await go(page, 'games/puzzle'); await set_level(page, 200); await page.wait_for_selector('.puzzle-piece', timeout=15000)
+            p200 = await page.locator('.puzzle-piece').count(); shown = await page.locator('.lvl-input').input_value()
+            await shot(page, '108-nivel-200')
+            await go(page, 'games/count'); await set_level(page, 200); await page.wait_for_timeout(300)
+            heap = await page.locator('.count-item').count(); opts = await page.locator('.letter-opt').count()
+            await go(page, 'games/memory'); await set_level(page, 120); await page.wait_for_timeout(300)
+            cards = await page.locator('.memory-grid button, .mem-card, [data-card]').count()
+            # Botones de diez en diez y límites
+            await page.get_by_role('button', name='Subir diez niveles').click(); await page.wait_for_timeout(200)
+            after10 = await page.locator('.lvl-input').input_value()
+            await set_level(page, 999); top = await page.locator('.lvl-input').input_value()
+            await set_level(page, 1); await page.get_by_role('button', name='Nivel anterior').click(); bottom = await page.locator('.lvl-input').input_value()
+            # Medalla al llegar al nivel 25 (dos aciertos seguidos suben un nivel)
+            await go(page, 'games/opposite'); await set_level(page, 24); await page.wait_for_timeout(300)
+            pairs = {'grande': 'pequeño', 'frío': 'caliente', 'arriba': 'abajo', 'día': 'noche', 'contento': 'triste', 'rápido': 'lento', 'abierto': 'cerrado', 'lleno': 'vacío', 'mojado': 'seco', 'encendido': 'apagado', 'despierto': 'dormido', 'limpio': 'sucio', 'ruido': 'silencio', 'nuevo': 'viejo', 'entrar': 'salir'}
+            inv = {**pairs, **{v: k for k, v in pairs.items()}}
+            for _ in range(2):
+                q = await page.locator('.card.player .step-text').inner_text(); w = q.split('«')[1].split('»')[0]
+                await page.get_by_role('button', name=inv[w], exact=True).click()
+                for _ in range(40):
+                    await page.wait_for_timeout(200)
+                    q2 = await page.locator('.card.player .step-text').inner_text()
+                    if q2 != q: break
+            lvl = await page.locator('.lvl-input').input_value()
+            badges = await page.evaluate(STORE % "return store.data.games.badges")
+            await set_level(page, 1)
+            ok = p200 == 49 and shown == '200' and heap >= 1 and opts == 8 and after10 == '130' and top == '200' and bottom == '1' and lvl == '25' and any('Medalla de bronce · Contrarios' in b for b in badges)
+            return ok, f'puzle nivel 200={p200} piezas; contar nivel 200: {heap} dibujos, {opts} números; +10 → {after10}; máximo={top}, mínimo={bottom}; tras 2 aciertos en el 24 → nivel {lvl}; medallas={[b for b in badges if "Medalla" in b]}'
+        await step('200 niveles: más difíciles poco a poco, botones de diez en diez y medalla cada 25 niveles', t_levels200())
+
+        async def t_routines_plus():
+            await page.evaluate("import('./js/core/auth.js').then(({auth})=>auth.enterWithoutPin('familia'))"); await go(page, 'home'); await go(page, 'routines')
+            home = page.locator('details[data-tpl=home]'); await home.locator('summary').click(timeout=8000)
+            ntpl = await home.locator('.list-item').count()
+            await home.get_by_role('button', name='Añadir Lavarme los dientes').click(); await page.wait_for_timeout(300)
+            rid = await page.evaluate(STORE % "return (store.data.routines.find(r=>r.name==='Lavarme los dientes')||{}).id")
+            # Foto con la cámara directamente en un paso (aquí, un archivo de imagen)
+            await go(page, 'routines/edit/' + rid); await page.wait_for_timeout(300)
+            import io as _io
+            from PIL import Image as _Im
+            buf = _io.BytesIO(); _Im.new('RGB', (320, 240), (40, 160, 90)).save(buf, 'JPEG')
+            await page.locator('input[data-step-photo="0"]').set_input_files({'name': 'cepillo.jpg', 'mimeType': 'image/jpeg', 'buffer': buf.getvalue()}); await page.wait_for_timeout(800)
+            img = await page.evaluate(STORE % "return (store.data.routines.find(r=>r.name==='Lavarme los dientes')||{steps:[{}]}).steps[0].img||''")
+            # Temporizador visual: el paso «Cepillar los dientes» (2 min) muestra el círculo y se va vaciando
+            await go(page, 'routines/play/' + rid); await page.wait_for_timeout(400)
+            await page.get_by_role('button', name='✓ Hecho').click(); await page.get_by_role('button', name='✓ Hecho').click(); await page.wait_for_timeout(300)
+            visible = await page.locator('.ring-wrap:not([hidden])').count(); d0 = await page.locator('.ring-digits').inner_text()
+            await page.get_by_role('button', name='⏱️ Empezar tiempo').click(); await page.wait_for_timeout(2300)
+            d1 = await page.locator('.ring-digits').inner_text(); off = await page.locator('.ring-fg').get_attribute('stroke-dashoffset')
+            await shot(page, '106-rutina-temporizador')
+            ok = ntpl == 7 and bool(rid) and len(img) > 4 and visible == 1 and d0 == '2:00' and d1 in ('1:58', '1:57') and float(off) > 0
+            return ok, f'plantillas de casa={ntpl}; foto en el paso={img[:12]!r}; círculo visible={visible}; {d0} → {d1}; vaciado={off}'
+        await step('Rutinas: plantillas de casa, foto con la cámara en cada paso y temporizador visual en círculo', t_routines_plus())
+
+        async def t_evolution():
+            # Datos de 3 semanas: frases y juegos
+            await page.evaluate(STORE % """const d=store.data, day=n=>{const t=new Date(Date.now()-n*864e5); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+              d.metrics[day(15)]={sentences:4,words:8,taps:10,navs:2,core:3,ms:0,model:0}; d.metrics[day(8)]={sentences:9,words:27,taps:30,navs:4,core:9,ms:0,model:0}; d.metrics[day(0)]={sentences:14,words:49,taps:40,navs:5,core:14,ms:0,model:0};
+              const at=n=>new Date(Date.now()-n*864e5-60e3).toISOString();   // hoy: un minuto antes (los lunes, «ayer» es otra semana)
+              for(const [n,ok] of [[15,false],[15,true],[8,true],[8,true],[0,true],[0,true],[0,false]]) d.activity.push({at:at(n),type:'juego',detail:'Las sombras nivel 2',ok});
+              return store.save()""")
+            await go(page, 'panel'); await unlock_family_no_pin(page); await page.wait_for_timeout(300)
+            await page.get_by_role('tab', name='📈 Evolución').click(); await page.wait_for_timeout(500)
+            titles = await page.locator('main section.card h2').all_inner_texts()
+            frases_tbl = await page.locator('section[aria-label="💬 Frases con pictogramas por semana"] table td').all_text_contents()
+            game_tbl = await page.locator('section[aria-label="🎮 Juegos en el periodo"] table td').all_text_contents()
+            await shot(page, '107-evolucion')
+            # La última semana tiene al menos las 14 frases añadidas; «Las sombras» aparece con su porcentaje y nivel
+            last_week = int(frases_tbl[-2]) if len(frases_tbl) >= 3 and frases_tbl[-2].isdigit() else 0
+            gi = game_tbl.index('Las sombras') if 'Las sombras' in game_tbl else -1
+            ok = (any('Frases con pictogramas por semana' in t for t in titles) and any('Aciertos en los juegos' in t for t in titles) and last_week >= 14
+                  and gi >= 0 and int(game_tbl[gi + 1]) >= 7 and game_tbl[gi + 2].endswith(' %') and game_tbl[gi + 3] == '2')
+            return ok, f'gráficas={titles}; frases={frases_tbl[-6:]}; juegos={game_tbl}'
+        await step('Evolución: frases y palabras por semana, aciertos y nivel de cada juego', t_evolution())
 
         async def t_gametime():
             await page.evaluate(STORE % "return import('./js/core/ui.js').then(u=>{store.settings.gamesLimit=10; store.data.gameTime[u.todayKey()]=600; store.data.gameExtra={}; store.save();})")
@@ -2061,6 +2408,84 @@ async def main():
             return ok, f'servidor="ntfy.sh (sin cuenta)" visible={"ntfy.sh (sin cuenta)" in status}; mensaje={got_msg}; materiales grandes como adjunto={len(puts)}; cuaderno en el cole="{note_b}"; tablet nueva tras borrarse todo="{note_c}"; texto legible en ntfy={plain}; temas={topics}'
         await step('Vínculo casa-cole sin cuenta (ntfy.sh): mensajes, materiales como adjunto, cuaderno y puesta al día tras 12 h', t_link_ntfy())
 
+        async def t_link_secure():
+            import urllib.parse as up
+            msgs, files, clock = [], {}, [1764700000]
+            async def ntfy(route):
+                req = route.request; u = up.urlparse(req.url); q = up.parse_qs(u.query); cors = {'Access-Control-Allow-Origin': '*'}
+                if u.path.startswith('/file/'): return await route.fulfill(status=200 if u.path in files else 404, headers=cors, body=files.get(u.path, ''))
+                topic = u.path.strip('/').split('/')[0]
+                if req.method in ('POST', 'PUT'):
+                    body = req.post_data or ''; clock[0] += 1; mid = 's%d' % clock[0]
+                    m = {'id': mid, 'time': clock[0], 'event': 'message', 'topic': topic, 'message': q['message'][0] if 'filename' in q else body}
+                    if 'filename' in q: files['/file/' + mid + '.txt'] = body; m['attachment'] = {'name': 'pm.txt', 'url': 'https://ntfy.sh/file/' + mid + '.txt'}
+                    msgs.append(m); return await route.fulfill(status=200, headers=cors, body=json.dumps(m))
+                since = q.get('since', ['all'])[0]
+                out = [m for m in msgs if m['topic'] == topic and (since == 'all' or m['time'] >= int(since))]
+                return await route.fulfill(status=200, headers=cors, body=''.join(json.dumps(m) + '\n' for m in [{'event': 'open'}] + out))
+            ST = "import('./js/core/store.js').then(({store})=>{%s})"
+            ctxs = []
+            async def tablet(name, code=None, limits=None):
+                c, P = await new_page(browser); ctxs.append(c); await c.route('https://ntfy.sh/**', ntfy)
+                await go(P, 'link'); await unlock_family_no_pin(P); await P.wait_for_timeout(300)
+                if limits:   # se une con el contenido real del QR temporal de «solo ver»
+                    await P.evaluate("([t,n])=>Promise.all([import('./js/core/qrscan.js'),import('./js/core/sync.js'),import('./js/core/store.js')]).then(([q,s,{store}])=>{const i=q.parsePayload(t);return s.joinLink(store.meta.active,i.code,{name:n,role:'profesor',limits:i})})", [limits, name])
+                    await go(P, 'home'); await go(P, 'link')
+                else:
+                    await P.get_by_label('Nombre de esta tablet').fill(name)
+                    if code: await P.get_by_label('Código del vínculo').fill(code); await P.get_by_role('button', name='🔗 Unirme').click()
+                    else: await P.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(P)
+                await P.wait_for_selector('.link-mini'); return P
+            async def sync(P):
+                await P.evaluate("import('./js/core/sync.js').then(s=>s.syncAll())"); await P.wait_for_timeout(500)
+                await P.evaluate("import('./js/core/sync.js').then(s=>s.syncAll())"); await P.wait_for_timeout(300)
+            link = lambda P: P.evaluate(ST % "return store.data.link")
+            A = await tablet('Mamá'); code0 = (await link(A))['code']
+            # QR de profesorado, temporal (1 semana) y de solo ver: se lee el QR dibujado de verdad
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.get_by_role('button', name='📱 Mostrar QR').click()
+            await A.locator('dialog [role=tab][data-role=profesor]').click()
+            await A.get_by_label('Qué puede hacer').select_option('ro'); await A.get_by_label('Hasta cuándo').select_option('7'); await A.wait_for_timeout(200)
+            qr_help = await A.locator('dialog p[aria-live]').inner_text()
+            await shot(A, '98-qr-temporal')
+            qr_text = await A.evaluate("import('./js/core/qrscan.js').then(q=>q.decode(document.querySelector('canvas.qr-big')))")
+            await A.locator('dialog').get_by_role('button', name='Cerrar').click()
+            B = await tablet('Tutora', code0); S = await tablet('Sustituta', limits=qr_text); X = await tablet('Abuela', code0)
+            for P in (A, B, S, X, A): await sync(P)
+            la = await link(A)
+            members0 = {m['name']: (m['ro'], m['until'], bool(m['pub'])) for m in la['members']}
+            # Solo ver: sin caja para escribir y lo que intente mandar no sale
+            await S.get_by_role('tab', name='💬 Mensajes').click(); s_box = await S.get_by_label('Escribe un mensaje').count()
+            s_emit = await S.evaluate(ST % "return import('./js/core/sync.js').then(s=>s.emit(store.meta.active,'msg',{text:'no debería salir'}))")
+            s_note = await S.locator('.qr-limits').first.inner_text()
+            # 1) Quitar a la Abuela a mano
+            await go(A, 'home'); await go(A, 'link'); await A.get_by_role('tab', name='⚙️ Vínculo').click()
+            await A.get_by_role('button', name='Quitar Abuela del vínculo').click(); await A.locator('dialog').get_by_role('button', name='Quitar').click(); await A.wait_for_timeout(1500)
+            await shot(A, '99-vinculo-tablets')
+            code1 = (await link(A))['code']
+            for P in (B, S, X): await sync(P)
+            lb, ls, lx = await link(B), await link(S), await link(X)
+            await go(X, 'home'); await go(X, 'link'); x_card = await X.locator('main').inner_text()
+            # la Tutora escribe con el código nuevo: llega a casa; la Abuela ya no lo recibe
+            await B.evaluate(ST % "return import('./js/core/sync.js').then(s=>s.emit(store.meta.active,'msg',{text:'Mensaje tras quitar a la Abuela',role:'profesor'}))"); await sync(B); await sync(A); await sync(X)
+            a_msgs = [m['text'] for m in (await link(A))['msgs']]; x_msgs = [m['text'] for m in (await link(X))['msgs']]
+            # 2) Caduca el acceso de la Sustituta (se adelanta la fecha en casa): casa cambia el código sola y la deja fuera
+            await A.evaluate(ST % "store.data.link.members.forEach(m=>{if(m.name==='Sustituta')m.until='2020-01-01'}); return store.save()")
+            await sync(A); code2 = (await link(A))['code']
+            for P in (B, S): await sync(P)
+            lb2, ls2 = await link(B), await link(S)
+            plain = any(c.replace('-', '') in json.dumps(msgs).replace('-', '') for c in (code1, code2)) or any(w in json.dumps(msgs) for w in ('Abuela', 'Sustituta', 'Tutora'))
+            for c in ctxs: await c.close()
+            ok = (members0.get('Sustituta') == (True, members0['Sustituta'][1], True) and members0['Sustituta'][1] != '' and members0.get('Tutora') == (False, '', True)
+                  and 'Solo podrá ver' in qr_help and s_box == 0 and s_emit is False and 'solo puede ver' in s_note
+                  and code1 != code0 and lb['code'] == code1 and ls['code'] == code1 and lx['revoked'] == 'out' and lx['code'] == code0 and 'ya no está vinculada' in x_card
+                  and 'Mensaje tras quitar a la Abuela' in a_msgs and 'Mensaje tras quitar a la Abuela' not in x_msgs and 'no debería salir' not in a_msgs
+                  and code2 not in (code0, code1) and lb2['code'] == code2 and ls2['revoked'] == 'out' and not plain
+                  and sorted(m['name'] for m in lb2['members']) == ['Mamá'])
+            return ok, (f'miembros={members0}; QR temporal="{qr_help[-90:]}"; solo ver: caja={s_box}, envío={s_emit}; '
+                        f'quitar Abuela → Tutora y Sustituta al código nuevo={lb["code"] == code1 and ls["code"] == code1}, Abuela={lx["revoked"]}; mensaje llega a casa={"Mensaje tras quitar a la Abuela" in a_msgs}, a la Abuela={"Mensaje tras quitar a la Abuela" in x_msgs}; '
+                        f'caduca Sustituta → código nuevo en la Tutora={lb2["code"] == code2}, Sustituta={ls2["revoked"]}, miembros de la Tutora={[m["name"] for m in lb2["members"]]}; códigos o nombres legibles en el servidor={plain}')
+        await step('Vínculo seguro: quitar una tablet cambia el código solo para las que se quedan; QR temporal de solo ver que caduca solo', t_link_secure())
+
         async def t_link_work():
             import urllib.parse as up, base64
             msgs, files, clock = [], {}, [1764600000]
@@ -2139,6 +2564,208 @@ async def main():
                   and photo_alt == 'Hemos plantado semillas' and 'Visto por Mamá' in seen and 'Le ha encantado' in done_txt and '1 hechas de 1' in summary and '🏡 Casa: 1' in summary and '🏫 Cole: 1' in summary and pdf == b'%PDF-' and not plain)
             return ok, f'mensaje rápido={got_msg}; tarea en casa={task_txt.splitlines()[0][:40]!r}; registro del cole en casa={"🏫 Cole" in goal_txt}; parte={"Muy contento" in rep_txt}; foto={photo_alt!r}; «visto»={seen!r}; tarea hecha en el cole={"Le ha encantado" in done_txt}; resumen casa/cole={"🏡 Casa: 1" in summary}/{"🏫 Cole: 1" in summary}; PDF={pdf!r}; texto legible en ntfy={plain}'
         await step('Casa y cole: objetivos compartidos, tareas para casa, parte del día, fotos, mensajes rápidos, «visto» y resumen semanal', t_link_work())
+
+        async def t_link_away():
+            import urllib.parse as up
+            msgs, files, state = [], {}, {'fail': True}
+            async def ntfy(route):
+                req = route.request; u = up.urlparse(req.url); q = up.parse_qs(u.query); cors = {'Access-Control-Allow-Origin': '*'}
+                if u.path.startswith('/file/'): return await route.fulfill(status=503 if state['fail'] else 200 if u.path in files else 404, headers=cors, body='' if state['fail'] else files.get(u.path, ''))
+                topic = u.path.strip('/').split('/')[0]
+                if req.method in ('POST', 'PUT'):
+                    body = req.post_data or ''; mid = 'z%d' % (len(msgs) + 1000 * state.get('n', 0))
+                    m = {'id': mid, 'time': int(time.time()), 'event': 'message', 'topic': topic, 'message': q['message'][0] if 'filename' in q else body}
+                    if 'filename' in q: files['/file/' + mid + '.txt'] = body; m['attachment'] = {'url': 'https://ntfy.sh/file/' + mid + '.txt', 'expires': int(time.time()) + 10800}
+                    msgs.append(m); return await route.fulfill(status=200, headers=cors, body=json.dumps(m))
+                since = q.get('since', ['all'])[0]
+                return await route.fulfill(status=200, headers=cors, body=''.join(json.dumps(m) + '\n' for m in msgs if m['topic'] == topic and (since == 'all' or m['time'] >= int(since))))
+            ca, A = await new_page(browser); cb, B = await new_page(browser)
+            for c in (ca, cb): await c.route('https://ntfy.sh/**', ntfy)
+            async def ev(P, js, arg=None): return await P.evaluate("async(arg)=>{const {store}=await import('./js/core/store.js');const S=await import('./js/core/sync.js');const id=store.meta.active;const sync=async()=>{for(let i=0;i<40;i++){const r=await S.syncAll();if(r.reason!=='busy')return r;await new Promise(x=>setTimeout(x,100))}};" + js + "}", arg)
+            code = await ev(A, "const c=await S.joinLink(id,S.newCode(),{name:'Casa',role:'familia'});await sync();return c")
+            await ev(B, "await S.joinLink(id,arg,{name:'Cole',role:'profesor'});await sync()", code); await ev(A, "await sync()"); await ev(B, "await sync()")
+            # Una sincronización en segundo plano no borra el mensaje a medio escribir, y lo que llega sí se ve
+            await go(B, 'link'); await unlock_family_no_pin(B); await B.wait_for_timeout(300)
+            await B.get_by_label('Escribe un mensaje').fill('A medio escribir'); await ev(A, "await S.emit(id,'msg',{text:'Llega mientras escribes',role:'familia'});await sync()"); await ev(B, "await sync()")
+            typed = await B.get_by_label('Escribe un mensaje').input_value(); shown = 'Llega mientras escribes' in await B.locator('.link-msgs').inner_text()
+            await ev(B, "store.data.link.msgs=[];store.save()")
+            # Un adjunto falla un momento: se reintenta y llega una sola vez
+            await ev(A, "await S.emit(id,'materials',{materials:{format:'pictomaru-materiales',items:[],pad:'x'.repeat(9000)}});await sync()")
+            r1 = await ev(B, "await sync();return [store.data.link.pending.length,store.data.link.error]"); state['fail'] = False
+            r2 = await ev(B, "await sync();await sync();return [store.data.link.pending.length,store.data.link.error]")
+            # Fin de semana: casa escribe, cambia y quita cosas; ntfy lo borra todo antes de que el cole vuelva
+            ids = await ev(A, "const [x,y]=store.data.agenda;const at=new Date().toISOString();const ev=await S.emit(id,'msg',{text:'El lunes no va al cole',role:'familia'});store.data.link.msgs.push({id:ev.id,at:ev.at,from:'Casa',role:'familia',text:'El lunes no va al cole',mine:true});"
+                "Object.assign(x,{title:'Cambiada en casa',updatedAt:at});await S.emit(id,'agenda',{item:{...x,img:''}});store.data.agenda=store.data.agenda.filter(z=>z.id!==y.id);store.save();await S.emit(id,'agenda-del',{id:y.id});await sync();return [x.id,y.id]")
+            msgs.clear(); files.clear(); state['n'] = 1
+            await ev(B, "store.data.link.syncedAt=new Date(Date.now()-60*3600e3).toISOString();store.data.link.last-=200;await store.save();await store.flush();await sync()")
+            before = await ev(B, "return store.data.link.msgs.length"); await ev(A, "await sync();await sync()"); await ev(B, "await sync();await sync()")
+            r3 = await ev(B, "return {msgs:store.data.link.msgs.map(m=>m.text),titulo:store.data.agenda.find(a=>a.id===arg[0])?.title,borrada:!store.data.agenda.some(a=>a.id===arg[1])}", ids)
+            leak = any(w in json.dumps(msgs) + json.dumps(files) for w in ('lunes', 'Cambiada')); errs = A.errors + B.errors
+            await ca.close(); await cb.close()
+            ok = typed == 'A medio escribir' and shown and r1[0] == 0 and r1[1] and r2 == [1, ''] and before == 0 and r3 == {'msgs': ['El lunes no va al cole'], 'titulo': 'Cambiada en casa', 'borrada': True} and not leak and not errs
+            return ok, f'texto a medias={typed!r}, mensaje nuevo visible={shown}; adjunto con fallo pasajero: {r1} → {r2}; tras el fin de semana: {before} mensajes → {r3}; legible en el servidor={leak}; errores={errs[:2]}'
+        await step('Vínculo: un adjunto que falla se reintenta y, tras días sin conexión, llegan mensajes, cambios y borrados', t_link_away())
+
+        async def t_server_share():
+            import urllib.parse as up
+            KEY = 'sb_publishable_ClavePublicaDePruebas_0123'; rows, seen, mode = [], [], {'s': 404}
+            async def supa(route):
+                req = route.request; cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}; hd = req.headers
+                if req.method == 'OPTIONS': return await route.fulfill(status=204, headers=cors)
+                seen.append((hd.get('apikey'), hd.get('authorization')))
+                if mode['s'] != 200: return await route.fulfill(status=mode['s'], headers=cors, body='{}')
+                if req.method == 'POST':
+                    b = json.loads(req.post_data); rows.append({'id': len(rows) + 1, **b}); return await route.fulfill(status=201, headers=cors, body='')
+                q = up.parse_qs(up.urlparse(req.url).query); ch = q['channel'][0][3:]; after = int(q.get('id', ['gt.0'])[0][3:])
+                return await route.fulfill(status=200, headers=cors, content_type='application/json', body=json.dumps([r for r in rows if r['channel'] == ch and r['id'] > after]))
+            async def ntfy(route):   # como ntfy.sh desde el 16/12/2026: se puede leer, pero no enviar
+                if route.request.method == 'GET': return await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, body='')
+                await route.fulfill(status=403, body='{}')
+            ca, A = await new_page(browser); cb, B = await new_page(browser)
+            for c in (ca, cb): await c.route('https://mipruebadevinculo.supabase.co/**', supa); await c.route('https://ntfy.sh/**', ntfy)
+            async def link(P): return await P.evaluate(STORE % "return {srv:store.meta.sync||{},l:store.data.link}")
+            # Las dos estaban unidas con ntfy.sh y lo que escriben no puede salir: se explica y no se pierde
+            await go(A, 'link'); await unlock_family_no_pin(A); await A.get_by_label('Nombre de esta tablet').fill('Mamá')
+            await A.get_by_role('button', name='➕ Crear un vínculo nuevo').click(); await close_qr(A); await A.wait_for_selector('.link-mini')
+            code = (await link(A))['l']['code']
+            await go(B, 'link'); await unlock_family_no_pin(B); await B.get_by_label('Nombre de esta tablet').fill('Tutora'); await B.get_by_label('Código del vínculo').fill(code)
+            await B.get_by_role('button', name='🔗 Unirme').click(); await B.wait_for_selector('.link-mini')
+            await A.get_by_label('Escribe un mensaje').fill('Escrito durante el bloqueo'); await A.get_by_role('button', name='Enviar', exact=True).click(); await A.wait_for_timeout(900)
+            await A.get_by_role('button', name='🔄 Sincronizar ahora').click(); await A.wait_for_timeout(700); why = (await link(A))['l']['error']
+            # En casa se pone el servidor: primero falta la tabla (se explica y no se guarda) y luego va bien
+            await A.get_by_role('tab', name='⚙️ Vínculo').click(); await A.locator('summary', has_text='Servidor del vínculo').click()
+            await A.get_by_label('Dirección del servidor').fill('https://mipruebadevinculo.supabase.co'); await A.get_by_label('Clave pública del servidor').fill('sb_secret_' + 'x' * 30)
+            await A.get_by_role('button', name='Guardar servidor').click(); await A.wait_for_timeout(300); t_secret = await A.locator('#toast').inner_text()
+            await A.get_by_label('Clave pública del servidor').fill(KEY); await A.get_by_role('button', name='Guardar servidor').click(); await A.wait_for_timeout(500); t_table = await A.locator('#toast').inner_text(); not_saved = not (await link(A))['srv'].get('url')
+            mode['s'] = 200; await A.get_by_role('button', name='Guardar servidor').click(); await A.wait_for_timeout(1500)
+            # El código que se comparte lleva el servidor; se pega el mensaje entero en la otra tablet
+            await A.evaluate("()=>{window.__shared='';navigator.share=async d=>{window.__shared=d.text}}")
+            await A.get_by_role('button', name='📤 Enviar el código').click(); await A.wait_for_timeout(400); shared = await A.evaluate('window.__shared')
+            await B.evaluate(STORE % "store.data.link.msgs.push({id:'viejo',at:new Date().toISOString(),from:'x',role:'',text:'Mensaje anterior',mine:false});return store.save()")
+            await B.evaluate("async(t)=>{const q=await import('./js/core/qrscan.js'),s=await import('./js/core/sync.js'),{store}=await import('./js/core/store.js');const i=q.parsePayload(t);await q.adoptServer(i.server);await s.joinLink(store.meta.active,i.code,{name:'Tutora',role:'profesor'});await new Promise(r=>setTimeout(r,600));await s.syncAll()}", shared)
+            await B.wait_for_timeout(600); await B.evaluate("import('./js/core/sync.js').then(s=>s.syncAll())"); lb = await link(B)
+            texts = [m['text'] for m in lb['l']['msgs']]; auth_ok = all(k == KEY and not a for k, a in seen if k and k.startswith('sb_publishable'))
+            errs = [e for e in A.errors + B.errors if 'CORS' not in e]; await ca.close(); await cb.close()
+            ok = 'servidor propio' in why and 'secreta' in t_secret and 'vinculo.sql' in t_table and not_saved and 'PICTOMARU:' in shared and lb['srv'].get('key') == KEY and set(texts) == {'Mensaje anterior', 'Escrito durante el bloqueo'} and lb['l']['code'] == code and auth_ok and not errs
+            return ok, f'aviso="{why}"; clave secreta="{t_secret[:45]}"; sin tabla="{t_table[:60]}", guardado={not not_saved}; la otra tablet recibe servidor={lb["srv"].get("url")} y mensajes={texts}; errores={errs[:2]}'
+        await step('Vínculo: servidor propio puesto en una tablet y pasado a la otra con el código, sin perder lo que no pudo salir', t_server_share())
+
+        async def t_face():
+            # La cara es de mentira (mock): se le dice hacia dónde apunta la nariz; el resto es el código real. La cara de verdad, en tests/net/face_real.py
+            MOCK = "window.__pictomaruFaceMock={f:{yaw:0,pitch:0,eyeH:0,eyeV:0,lookV:0,blink:0,mouth:0,smile:0,brows:0},see:true,next(){return this.see?{...this.f}:null}};"
+            c, P = await new_page(browser); CURRENT['page'] = P
+            await P.add_init_script(MOCK); await P.reload(); await P.wait_for_selector('#main[data-screen]')
+            async def cfg(**k): await P.evaluate("async(k)=>{const {store}=await import('./js/core/store.js');store.settings.face={...store.settings.face,...k};await store.save();await store.flush()}", k); await P.reload(); await P.wait_for_selector('#main[data-screen]')
+            async def f(**k): await P.evaluate("k=>Object.assign(window.__pictomaruFaceMock.f,k)", k)
+            async def aim(loc, sens=3.2):   # lleva la nariz a donde hace falta para apuntar a ese botón
+                b = await loc.bounding_box(); s = P.viewport_size
+                await f(yaw=-((b['x'] + b['width'] / 2) / s['width'] - .5) / sens, pitch=((b['y'] + b['height'] / 2) / s['height'] - .5) / (sens * 1.25))
+            async def screen(): return await P.evaluate("document.querySelector('#main').dataset.screen")
+            await go(P, 'home'); off = await P.locator('.face-ui').count()
+            # 1) Con la cabeza y quedándose quieto encima
+            await cfg(on=True, mode='head', select='dwell', dwell=1000); await go(P, 'home'); await P.wait_for_timeout(1700)
+            chip = await P.locator('.face-chip').inner_text(); tile = P.locator('#main .tile.hero').first
+            await aim(tile); await P.wait_for_timeout(600); early = await screen(); await P.wait_for_timeout(1500); s1 = await screen()
+            # Si deja de verse la cara, no se elige nada
+            await go(P, 'home'); await f(yaw=0, pitch=0); await P.evaluate('window.__pictomaruFaceMock.see=false'); await P.wait_for_timeout(1500)
+            lost = [await screen(), 'No veo la cara' in await P.locator('.face-chip').inner_text(), await P.locator('.face-dot').is_hidden()]
+            await P.evaluate('window.__pictomaruFaceMock.see=true')
+            # 2) Con la cabeza y cerrando los ojos: un parpadeo no cuenta y el puntero no se mueve durante el gesto
+            await cfg(select='blink', hold=600); await go(P, 'home'); await P.wait_for_timeout(1700); await aim(P.locator('#main .tile.hero').first); await P.wait_for_timeout(1500)
+            await f(blink=.9); await P.wait_for_timeout(200); await f(blink=0); await P.wait_for_timeout(300); s2a = await screen()
+            await f(blink=.9, pitch=.3); await P.wait_for_timeout(900); s2 = await screen(); await f(blink=0, yaw=0, pitch=0)
+            # 3) Un gesto como pulsador del barrido
+            await cfg(mode='switch', select='mouth', hold=400); await P.evaluate("import('./js/core/store.js').then(({store})=>{store.settings.scanMs=1200;return store.save()})")
+            await go(P, 'emotions'); await go(P, 'home'); await P.wait_for_timeout(1500)
+            for _ in range(80):
+                if await P.locator('#main .tile.hero.scan-hl').count(): break
+                await P.wait_for_timeout(100)
+            await f(mouth=.9); await P.wait_for_timeout(800); s3 = await screen(); await f(mouth=0)
+            # 4) Mirada: se calibra mirando los puntos y se elige; en Ajustes no está activa
+            # Con la cara no se entra en el espacio de los adultos, aunque se apunte a su botón
+            await cfg(mode='head', select='dwell', dwell=800); await go(P, 'spaces'); await P.wait_for_timeout(1500); await aim(P.locator('.space-familia')); await P.wait_for_timeout(2300); adults = [await screen(), await P.locator('dialog[open]').count()]; await f(yaw=0, pitch=0)
+            await cfg(mode='eyes', select='dwell', dwell=1000); await go(P, 'home')
+            await P.evaluate("""()=>{const m=window.__pictomaruFaceMock;m.see=true;m.look=[.5,.5];m.next=function(){const d=document.querySelector('.cal-dot');if(d)this.look=[parseFloat(d.style.left)/100,parseFloat(d.style.top)/100];
+                const n=()=>(Math.random()-.5)*.004;return {...this.f,eyeH:(.5-this.look[0])*.18+n(),eyeV:(this.look[1]-.5)*.1+n(),yaw:n(),pitch:n()}}}""")
+            b = await P.locator('#main .tile.hero').first.bounding_box(); s = P.viewport_size
+            err = await P.evaluate("import('./js/core/facecontrol.js').then(m=>m.calibrateGaze(700)).then(r=>r.err)")
+            await P.evaluate("l=>{window.__pictomaruFaceMock.look=l}", [(b['x'] + b['width'] / 2) / s['width'], (b['y'] + b['height'] / 2) / s['height']]); await P.wait_for_timeout(3200); s4 = await screen()
+            await go(P, 'settings'); await unlock_family_no_pin(P); await P.wait_for_selector('#main[data-screen=settings]'); await P.wait_for_timeout(400); adult = await P.locator('.face-ui').count()
+            card = P.locator('[aria-label="Control con la cara y los ojos"]'); txt = await card.inner_text()
+            # 5) Probar desde Ajustes: el puntero se ve por encima del diálogo
+            await card.get_by_label('Cómo se maneja').select_option('head'); await P.evaluate(MOCK); await card.get_by_role('button', name='🧪 Probar').click(); await P.wait_for_timeout(1800)
+            await aim(P.get_by_role('button', name='Dibujo 🚗')); await P.wait_for_timeout(2300); trial = await P.locator('dialog [role=status]').first.inner_text(); inside = await P.locator('dialog .face-ui').count()
+            await P.get_by_role('button', name='Cerrar').click(); await P.wait_for_timeout(300); after = await P.locator('.face-ui').count()
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            ok = (off == 0 and 'Cámara activa' in chip and early == 'home' and s1 == 'communicate' and lost == ['home', True, True] and s2a == 'home' and s2 == 'communicate' and s3 == 'communicate'
+                  and adults == ['spaces', 0] and err < .1 and s4 == 'communicate' and adult == 0 and 'Precisión buena' in txt and '🚗' in trial and inside == 1 and after == 0 and not errs)
+            return ok, f'apagado={off}; cabeza: {early}→{s1}; sin cara={lost}; ojos cerrados: parpadeo→{s2a}, mantener→{s2}; boca con barrido→{s3}; espacio de adultos={adults}; mirada: error {err}→{s4}; en Ajustes={adult}; probar="{trial}" encima={inside}, al cerrar={after}; errores={errs[:2]}'
+        await step('Control con la cara: cabeza, gestos, barrido y mirada; sin cara no elige y en Ajustes se apaga', t_face())
+
+        async def t_calendar():
+            import datetime as dt
+            c, P = await new_page(browser); CURRENT['page'] = P
+            d0 = dt.date.today(); mon = d0 + dt.timedelta(days=7 - d0.weekday()); D = lambda n: (mon + dt.timedelta(days=n)).strftime('%Y%m%d'); K = lambda n: (mon + dt.timedelta(days=n)).isoformat()
+            def ics(trip): return ('BEGIN:VCALENDAR\r\nX-WR-CALNAME:CEIP Prueba\r\n'
+                f'BEGIN:VEVENT\r\nUID:f1\r\nSUMMARY:FESTIVO LOCAL\r\nDTSTART;VALUE=DATE:{D(0)}\r\nDTEND;VALUE=DATE:{D(2)}\r\nEND:VEVENT\r\n'
+                f'BEGIN:VEVENT\r\nUID:e1\r\nSUMMARY:Excursión a la granja\\, con comida\r\nDTSTART:{D(3)}T{trip}00\r\nEND:VEVENT\r\n'
+                f'BEGIN:VEVENT\r\nUID:r1\r\nSUMMARY:Reunión de padres\r\nDTSTART:{D(3)}T170000\r\nEND:VEVENT\r\n'
+                f'BEGIN:VEVENT\r\nUID:s1\r\nSUMMARY:Natación\r\nDTSTART:{D(1)}T160000\r\nRRULE:FREQ=WEEKLY;BYDAY=TU\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n').encode()
+            import io, zipfile
+            zb = io.BytesIO(); z = zipfile.ZipFile(zb, 'w', zipfile.ZIP_DEFLATED); z.writestr('cole@group.calendar.google.com.ics', ics('0930')); z.close()
+            async def load(name, data):
+                await go(P, 'agenda'); await P.get_by_role('tab', name='✏️ Editar').click(); await unlock_family_no_pin(P); await P.wait_for_timeout(200)
+                async with P.expect_file_chooser() as fc: await P.get_by_role('button', name='📥 Importar calendario').click()
+                await (await fc.value).set_files({'name': name, 'mimeType': 'application/octet-stream', 'buffer': data}); await P.wait_for_timeout(500)
+            async def on(k): return await P.evaluate("k=>import('./js/screens/agenda.js').then(m=>m.itemsForDate(new Date(k+'T12:00:00')).map(i=>(i.time||'-')+' '+i.title))", k)
+            await load('cole.ical.zip', zb.getvalue()); dlg = P.locator('dialog.modal'); prev = await dlg.inner_text()
+            unticked = not await dlg.get_by_label('Importar Reunión de padres').is_checked(); school = await dlg.locator('.cal-off').get_by_label('Colegio o trabajo').is_checked()
+            await P.set_viewport_size({'width': 412, 'height': 860}); await P.wait_for_timeout(200); await shot(P, '89-calendario'); await P.set_viewport_size({'width': 1100, 'height': 820})
+            await dlg.get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400)
+            hol, tue, trip, nxt = await on(K(0)), await on(K(1)), await on(K(3)), await on(K(8))
+            # Otra vez, con la excursión a otra hora: se actualiza y no se repite. Un archivo que no es un calendario no rompe nada
+            await load('cole.ics', ics('1015')); await P.locator('dialog.modal').get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400); again = await on(K(3))
+            await load('malo.ics', b'hola'); bad = await P.locator('#toast').inner_text()
+            await P.reload(); await P.wait_for_selector('#main[data-screen]'); kept = await on(K(0))
+            # Festivos de la comunidad: se añaden, quitan el cole y al cambiar de comunidad no quedan los de la anterior
+            async def fest(region, island=None):
+                await go(P, 'home'); await go(P, 'agenda'); await P.get_by_role('tab', name='✏️ Editar').click(); await unlock_family_no_pin(P); await P.wait_for_timeout(200)
+                await P.get_by_role('button', name='🎉 Añadir festivos').click(); await P.get_by_label('Comunidad o ciudad autónoma').select_option(region)
+                if island: await P.get_by_label('Isla').select_option(island)
+                await P.get_by_role('button', name='Ver festivos').click(); await P.wait_for_timeout(200); await P.locator('dialog.modal').get_by_role('button', name='Importar').click(); await P.wait_for_timeout(400)
+                return await P.evaluate("import('./js/core/store.js').then(({store})=>store.data.agenda.filter(a=>a.id.startsWith('fest-')&&a.date>='2027').map(a=>[a.date.slice(5),a.hides.length>0,a.title]))")
+            f1 = await fest('clm'); f2 = await fest('canarias', 'tenerife'); f3 = await fest('canarias', 'tenerife')
+            dates = [set(x[0] for x in f) for f in (f1, f2)]; future = d0 < dt.date(2027, 1, 1)
+            fest_ok = (len(f1) == len(f2) == 12 and '05-31' in dates[0] and '05-31' not in dates[1] and '02-02' in dates[1]) if future else True
+            fest_ok = fest_ok and len(f3) == len(f2) and all(x[1] for x in f2)
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            col = lambda l: any('Colegio' in x for x in l)
+            ok = ('Festivo local' in prev and unticked and school and not col(hol) and '- Festivo local' in hol and '08:00 Desayunar' in hol and not col(tue) and '16:00 Natación' in tue and '09:30 Excursión a la granja, con comida' in trip and col(trip)
+                  and not any('Reunión' in x for x in trip) and '16:00 Natación' in nxt and col(nxt) and [x for x in again if 'granja' in x] == ['10:15 Excursión a la granja, con comida'] and 'No es un archivo de calendario' in bad and kept == hol and fest_ok and not errs)
+            return ok, f'festivo={hol}; excursión={trip}; reimportar={[x for x in again if "granja" in x]}; archivo malo="{bad[:70]}"; reuniones sin marcar={unticked}; festivos: {len(f1)} → {len(f2)} → {len(f3)}; errores={errs[:2]}'
+        await step('Importar calendario (.ics y .zip de Google): pictogramas, días sin cole, repeticiones y actualizar sin repetir', t_calendar())
+
+        async def t_scan_dialog():
+            c, P = await new_page(browser); CURRENT['page'] = P
+            await P.evaluate("async()=>{const {store}=await import('./js/core/store.js');store.settings.scan=true;store.settings.scanMs=600;await store.save();await store.flush();location.hash='#/emotions'}"); await P.wait_for_timeout(400); await go(P, 'home')
+            await P.evaluate("()=>{window.__r='';import('./js/core/ui.js').then(u=>u.confirmDialog('¿Seguro?','Prueba','Aceptar')).then(v=>window.__r=String(v))}"); await P.wait_for_timeout(300)
+            async def until(sel, n=60):
+                for _ in range(n):
+                    if await P.locator(sel).count(): return True
+                    await P.wait_for_timeout(50)
+                return False
+            one = await until('dialog .btn.scan-hl'); behind = await P.locator('#main .scan-hl').count(); inside = await P.locator('dialog #scan-bar').is_visible()
+            # Con la barra (tocar) y con el teclado, eligiendo «Aceptar», que no es el botón que tiene el foco
+            hit = await until("dialog .btn.scan-hl:has-text('Aceptar')"); await P.locator('#scan-bar').click(); await P.wait_for_timeout(300); r1 = await P.evaluate('window.__r')
+            home = await P.evaluate("document.querySelector('#scan-bar')?.parentElement===document.body||!!document.querySelector('body #scan-bar')"); back = await until('#main .scan-hl')
+            await P.evaluate("()=>{window.__r='';import('./js/core/ui.js').then(u=>u.confirmDialog('¿Seguro?','Prueba','Aceptar')).then(v=>window.__r=String(v))}"); await until("dialog .btn.scan-hl:has-text('Aceptar')"); await P.keyboard.press('Space'); await P.wait_for_timeout(300); r2 = await P.evaluate('window.__r')
+            await go(P, 'spaces'); seen = set()
+            for _ in range(30):
+                await P.wait_for_timeout(100)
+                for t in await P.locator('.scan-hl').all_inner_texts(): seen.add(t.split('\n')[1] if '\n' in t else t)
+            errs = P.errors; await c.close(); CURRENT['page'] = page
+            return one and behind == 0 and inside and hit and r1 == 'true' and home and back and r2 == 'true' and not any('Famil' in t or 'Profes' in t for t in seen) and len(seen) == 1 and not errs, f'recorre la ventana={one}, detrás={behind}, barra dentro={inside}; tocar→{r1}, tecla→{r2}; al cerrar vuelve={back}; en espacios solo {seen}; errores={errs[:2]}'
+        await step('Barrido en las ventanas emergentes: se recorren y se elige con la barra y con el pulsador; no entra en los espacios de adultos', t_scan_dialog())
 
         errs = [e for e in page.errors if 'ServiceWorker' not in e]
         record('Sin errores JavaScript durante toda la sesión', not errs, '; '.join(errs[:3]))

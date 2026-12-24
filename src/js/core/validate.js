@@ -29,7 +29,11 @@ export function isAudioDataURL(v) { return typeof v === 'string' && v.length <= 
 const LEVEL0 = ['nucleo-yo', 'nucleo-querer', 'nucleo-mas', 'nucleo-no', 'nucleo-si'];
 export const MODULES = ['communicate', 'help', 'agenda', 'routines', 'emotions', 'games', 'timer', 'stories', 'practice', 'choices', 'motivation', 'diary', 'countdown', 'tales', 'lists', 'calm'];
 export const DEFAULT_SETTINGS = { columns: 4, rate: 1, pitch: 1, speakOnTap: true, textScale: 1, contrast: false, reduceMotion: false,
-  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false, gamesLimit: 0, gamesFrom: '', gamesTo: '' };
+  holdMs: 0, scan: false, scanMs: 1500, showLabels: true, upper: false, theme: 'auto', clearAfterSpeak: false, voice: '', home: 'home', simple: false, hiddenModules: [], locked: false, keyboard: true, captions: false, fitzgerald: true, langLevel: 5, keepSlots: true, coreBar: true, conjugate: true, lang: 'es', showSigns: false, gamesLimit: 0, gamesFrom: '', gamesTo: '',
+  face: { on: false, mode: 'head', select: 'dwell', dwell: 1500, hold: 600, sens: 3 } };
+// Control con la cara: mover con la cabeza, con la mirada o usar un gesto como pulsador.
+export const normFace = f => ({ on: bool(f?.on), mode: ['head', 'eyes', 'switch'].includes(f?.mode) ? f.mode : 'head', select: ['dwell', 'blink', 'mouth', 'smile', 'brows'].includes(f?.select) ? f.select : 'dwell',
+  dwell: Math.round(num(f?.dwell, 700, 5000, 1500)), hold: Math.round(num(f?.hold, 300, 3000, 600)), sens: Math.round(num(f?.sens, 1, 5, 3)) });
 
 export function normSettings(s = {}) {
   s = s && typeof s === 'object' ? s : {};
@@ -43,10 +47,10 @@ export function normSettings(s = {}) {
     home: ['home', 'communicate'].includes(s.home) ? s.home : 'home', simple: bool(s.simple),
     hiddenModules: arr(s.hiddenModules, 30).filter(m => typeof m === 'string' && MODULES.includes(m)),
     locked: bool(s.locked), keyboard: bool(s.keyboard, true), captions: bool(s.captions),
-    lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(s.lang) ? s.lang : 'es',
+    lang: ['es', 'ca', 'gl', 'eu', 'en', 'fr', 'pt', 'ro', 'ar', 'uk'].includes(s.lang) ? s.lang : 'es',
     fitzgerald: bool(s.fitzgerald, true), showSigns: bool(s.showSigns), gamesLimit: [0, 10, 15, 20, 30, 45, 60, 90, 120].includes(Number(s.gamesLimit)) ? Number(s.gamesLimit) : 0,
     gamesFrom: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesFrom) ? s.gamesFrom : '', gamesTo: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.gamesTo) ? s.gamesTo : '', langLevel: Math.round(num(s.langLevel, 0, 5, 5)), keepSlots: bool(s.keepSlots, true),
-    coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true)
+    coreBar: bool(s.coreBar, true), conjugate: bool(s.conjugate, true), face: normFace(s.face)
   };
 }
 // Contenido repartido a un aula: guarda el id de origen para actualizarlo si se vuelve a repartir.
@@ -54,7 +58,7 @@ const shared = v => (idOk(v) ? v : '');
 const normItem = it => ({ id: id(it?.id, gen), label: str(it?.label, 40) || 'Sin nombre', text: str(it?.text, 200), emoji: emoji(it?.emoji), kw: str(it?.kw, 60),
   img: ref(it?.img), audio: ref(it?.audio), hidden: bool(it?.hidden), pos: POS[it?.pos] ? it.pos : '', level: Math.round(num(it?.level, 0, 5, 1)), pinned: bool(it?.pinned), rate: it?.rate ? Math.round(num(it.rate, 0.5, 1.5, 1) * 100) / 100 : 0,
   // Idioma propio del pictograma (p. ej. inglés del cole en un perfil en castellano); vacío = el del perfil.
-  lang: ['es', 'ca', 'gl', 'eu', 'en'].includes(it?.lang) ? it.lang : '', sign: ref(it?.sign) });
+  lang: ['es', 'ca', 'gl', 'eu', 'en', 'fr', 'pt', 'ro', 'ar', 'uk'].includes(it?.lang) ? it.lang : '', sign: ref(it?.sign) });
 export function normBoard(b) {
   if (!Array.isArray(b)) return defaultBoard();
   return b.slice(0, LIMITS.categories).filter(c => c && typeof c === 'object').map(c => {
@@ -116,9 +120,13 @@ function normLink(l) {
   const okEv = e => e && typeof e === 'object' && typeof e.type === 'string' && typeof e.id === 'string';
   return { code: l.code, joinedAt: iso(l.joinedAt), last: Math.max(0, Math.round(Number(l.last) || 0)), syncedAt: typeof l.syncedAt === 'string' ? l.syncedAt.slice(0, 40) : '', error: str(l.error, 120),
     unread: Math.round(num(l.unread, 0, 999, 0)),
-    members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at) })),
+    members: arr(l.members, 20).filter(m => m && typeof m === 'object').map(m => ({ device: str(m.device, 40), name: str(m.name, 40), role: str(m.role, 20), at: iso(m.at),
+      pub: m.pub && typeof m.pub.x === 'string' && typeof m.pub.y === 'string' ? { x: str(m.pub.x, 60), y: str(m.pub.y, 60) } : null, ro: bool(m.ro), until: DAYKEY.test(m.until) ? m.until : '', by: str(m.by, 40), since: isoOr(m.since) || iso(m.at) })),
+    me: { role: str(l.me?.role, 20), ro: bool(l.me?.ro), until: DAYKEY.test(l.me?.until) ? l.me.until : '', by: str(l.me?.by, 40), pubSent: bool(l.me?.pubSent) },
+    revoked: ['out', 'qr', 'expired'].includes(l.revoked) ? l.revoked : '',
     msgs: arr(l.msgs, 300).filter(m => m && typeof m === 'object' && typeof m.text === 'string').map(m => ({ id: str(m.id, 60), at: iso(m.at), from: str(m.from, 40), role: str(m.role, 20), text: str(m.text, 1000), mine: bool(m.mine) })),
-    seen: arr(l.seen, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
+    seen: arr(l.seen, 600).filter(x => typeof x === 'string').map(x => x.slice(0, 40)), removed: arr(l.removed, 300).filter(x => typeof x === 'string').map(x => x.slice(0, 60)),
+    msgsAt: isoOr(l.msgsAt),
     stateAt: typeof l.stateAt === 'string' ? l.stateAt.slice(0, 40) : '',
     reads: Object.fromEntries(Object.entries(l.reads && typeof l.reads === 'object' ? l.reads : {}).filter(([k, v]) => /^[A-Za-z0-9]{1,40}$/.test(k) && typeof v === 'string').slice(0, 20).map(([k, v]) => [k, iso(v)])),
     readSent: isoOr(l.readSent),
@@ -140,11 +148,14 @@ export function normTale(t) {
   return { id: id(t.id, gen), title: str(t.title, 60) || 'Cuento', shared: shared(t.shared), ...pic(t), pages: pages.length ? pages : [{ text: '', emoji: '📖', kw: '', img: '' }] };
 }
 export function normRoutine(r) { return { id: id(r?.id, gen), name: str(r?.name, 80) || 'Rutina', emoji: emoji(r?.emoji) || '🪜', shared: shared(r?.shared), steps: arr(r?.steps, LIMITS.steps).map(normStep) }; }
+const DAY1 = /^\d{4}-\d{2}-\d{2}$/, day1 = v => (DAY1.test(v) ? v : '');
 export function normAgendaItem(a) {
   const days = arr(a?.days, 7).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
   return { id: id(a?.id, gen), title: str(a?.title, 80) || 'Actividad', emoji: emoji(a?.emoji) || '📌', kw: str(a?.kw, 60), img: ref(a?.img),
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(a?.time) ? a.time : '', days: [...new Set(days)].sort(),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared) };
+    date: /^\d{4}-\d{2}-\d{2}$/.test(a?.date) ? a.date : '', reminder: bool(a?.reminder), warn: [5, 10, 15].includes(Number(a?.warn)) ? Number(a.warn) : 0, routine: idOk(a?.routine) ? a.routine : '', shared: shared(a?.shared), updatedAt: isoOr(a?.updatedAt),
+    // Varios días seguidos o final de lo que se repite, principio, días sueltos sin ella y actividades que quita (días sin cole).
+    until: day1(a?.until), from: day1(a?.from), skip: arr(a?.skip, 60).filter(k => DAY1.test(k)), hides: arr(a?.hides, 60).filter(idOk) };
 }
 const RESULTS = ['conseguido', 'con-apoyo', 'en-proceso', 'no-conseguido'];
 export const PLACES = ['casa', 'cole', 'terapia'];
@@ -167,7 +178,7 @@ export function normProfileData(p = {}) {
     for (const [b, v] of Object.entries(nexts).slice(0, 30)) if (b.length <= 200 && Number.isFinite(v)) o[b] = Math.min(9999, Math.round(v)); bigrams[a] = o; }
   const done = {}; if (p.agendaDone && typeof p.agendaDone === 'object') for (const [d, ids] of Object.entries(p.agendaDone).slice(-120)) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) done[d] = arr(ids, 200).filter(idOk);
   const g = p.games && typeof p.games === 'object' ? p.games : {};
-  const lvl = v => Math.round(num(v, 1, 5, 1));
+  const lvl = v => Math.round(num(v, 1, 200, 1));
   // Perfiles anteriores a la 1.2 reciben el vocabulario núcleo una sola vez (si después lo borran, no vuelve).
   const board = normBoard(p.board);
   if (!p.coreInit && !board.some(c => c.core)) board.unshift(normBoard([defaultCore()])[0]);
@@ -223,9 +234,9 @@ export function normProfileData(p = {}) {
     card: normCard(p.card),
     tokens: normTokens(p.tokens),
     firstThen: { first: p.firstThen?.first ? normMini(p.firstThen.first) : null, then: p.firstThen?.then ? normMini(p.firstThen.then) : null },
-    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), letter: lvl(g.letter), syll: lvl(g.syll), stars: Math.round(num(g.stars, 0, 99999, 0)),
-      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0), letter: num(g.streak?.letter, -5, 5, 0), syll: num(g.streak?.syll, -5, 5, 0) },
-      badges: arr(g.badges, 50).filter(x => typeof x === 'string' && x.length < 40) }
+    games: { memory: lvl(g.memory), match: lvl(g.match), sequence: lvl(g.sequence), categories: lvl(g.categories), emotions: lvl(g.emotions), reading: lvl(g.reading), name: lvl(g.name), sort: lvl(g.sort), missing: lvl(g.missing), letter: lvl(g.letter), syll: lvl(g.syll), count: lvl(g.count), odd: lvl(g.odd), simon: lvl(g.simon), shadow: lvl(g.shadow), puzzle: lvl(g.puzzle), opposite: lvl(g.opposite), sound: lvl(g.sound), stars: Math.round(num(g.stars, 0, 99999, 0)),
+      streak: { memory: num(g.streak?.memory, -5, 5, 0), match: num(g.streak?.match, -5, 5, 0), sequence: num(g.streak?.sequence, -5, 5, 0), categories: num(g.streak?.categories, -5, 5, 0), emotions: num(g.streak?.emotions, -5, 5, 0), reading: num(g.streak?.reading, -5, 5, 0), name: num(g.streak?.name, -5, 5, 0), sort: num(g.streak?.sort, -5, 5, 0), missing: num(g.streak?.missing, -5, 5, 0), letter: num(g.streak?.letter, -5, 5, 0), syll: num(g.streak?.syll, -5, 5, 0), count: num(g.streak?.count, -5, 5, 0), odd: num(g.streak?.odd, -5, 5, 0), simon: num(g.streak?.simon, -5, 5, 0), shadow: num(g.streak?.shadow, -5, 5, 0), puzzle: num(g.streak?.puzzle, -5, 5, 0), opposite: num(g.streak?.opposite, -5, 5, 0), sound: num(g.streak?.sound, -5, 5, 0) },
+      badges: arr(g.badges, 300).filter(x => typeof x === 'string' && x.length < 90) }
   };
 }
 // Escena visual: foto + zonas táctiles (x, y, w, h en % de la imagen) que dicen un pictograma.

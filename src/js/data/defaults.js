@@ -22,7 +22,7 @@ export function defaultSituations() {
       ['Bolsa', '🛍️', 'bolsa', '¿Me da una bolsa, por favor?'], ['Gracias', '💐', 'gracias', 'Muchas gracias'], ['No lo encuentro', '🔍', 'buscar', 'No lo encuentro'],
       ['Pan', '🥖', 'pan', 'Una barra de pan, por favor'], ['Agua', '💧', 'agua', 'Una botella de agua, por favor']]),
     c('sit-parque', 'En el parque', '🌳', [
-      ['Columpio', '🎠', 'columpio', 'Quiero ir al columpio'], ['Tobogán', '🛝', 'tobogán', 'Quiero tirarme por el tobogán'], ['Pelota', '⚽', 'pelota', '¿Jugamos a la pelota?'],
+      ['Columpio', '🎠', 'columpio', 'Quiero ir al columpio'], ['Tobogán', '🎠', 'tobogán', 'Quiero tirarme por el tobogán'], ['Pelota', '⚽', 'pelota', '¿Jugamos a la pelota?'],
       ['Empújame', '🙌', 'empujar', 'Empújame, por favor'], ['Mi turno', '☝️', 'turno', 'Ahora me toca a mí'], ['Cansado', '🥱', 'cansado', 'Estoy cansado'],
       ['A casa', '🏠', 'casa', 'Quiero volver a casa'], ['Sed', '🥤', 'beber', 'Tengo sed']]),
     c('sit-comer', 'Comiendo fuera', '🍴', [
@@ -244,6 +244,67 @@ export function defaultRoutines() {
       { text: 'Apagar la luz', emoji: '💡', kw: 'apagar la luz', seconds: 0 }] }
   ];
 }
+// Canciones infantiles populares (tradición oral, dominio público), una estrofa por página. Se leen como los cuentos:
+// cada palabra con su pictograma y «Palabra a palabra» para ir cantando.
+export function songLibrary() {
+  const pg = (text, emoji, kw) => ({ text, emoji, kw, img: '' });
+  const S = (id, title, emoji, kw, pages) => ({ id, title, emoji, kw, img: '', theme: 'Canción popular', song: true, pages: pages.map(p => pg(...p)) });
+  return [
+    S('song-pollitos', 'Los pollitos dicen', '🐥', 'pollito', [
+      ['Los pollitos dicen pío, pío, pío, cuando tienen hambre, cuando tienen frío.', '🐥', 'pollito'],
+      ['La gallina busca el maíz y el trigo, les da la comida y les presta abrigo.', '🐔', 'gallina'],
+      ['Bajo sus dos alas, acurrucaditos, duermen los pollitos hasta el otro día.', '😴', 'dormir']]),
+    S('song-lobitos', 'Cinco lobitos', '🐺', 'lobo', [
+      ['Cinco lobitos tiene la loba, blancos y negros detrás de la escoba.', '🐺', 'lobo'],
+      ['Cinco tenía, cinco criaba, y a todos los cinco leche les daba.', '🖐️', 'cinco']]),
+    S('song-boton', 'Debajo de un botón', '🐭', 'ratón', [
+      ['Debajo de un botón, ton, ton, que encontró Martín, tin, tin,', '🔘', 'botón'],
+      ['había un ratón, ton, ton, ¡ay, qué chiquitín, tin, tin!', '🐭', 'ratón'],
+      ['¡Ay, qué chiquitín, tin, tin, era aquel ratón, ton, ton,', '🤏', 'pequeño'],
+      ['que encontró Martín, tin, tin, debajo de un botón, ton, ton!', '🔘', 'botón']]),
+    S('song-rana', 'Cucú, cantaba la rana', '🐸', 'rana', [
+      ['Cucú, cucú, cantaba la rana. Cucú, cucú, debajo del agua.', '🐸', 'rana'],
+      ['Cucú, cucú, pasó un caballero, cucú, cucú, con capa y sombrero.', '🎩', 'sombrero'],
+      ['Cucú, cucú, pasó una señora, cucú, cucú, con falda de cola.', '👗', 'falda'],
+      ['Cucú, cucú, pasó un marinero, cucú, cucú, vendiendo romero.', '⛵', 'marinero']]),
+    S('song-corro', 'Al corro de la patata', '🥔', 'patata', [
+      ['Al corro de la patata, comeremos ensalada,', '🥔', 'patata'],
+      ['como comen los señores, naranjitas y limones.', '🍊', 'naranja'],
+      ['¡Achupé, achupé, sentadita me quedé!', '🪑', 'sentarse']]),
+    S('song-palmas', 'Palmas, palmitas', '👏', 'aplaudir', [
+      ['Palmas, palmitas, higos y castañitas,', '👏', 'aplaudir'],
+      ['azúcar y turrón, ¡para mi niño son!', '🍬', 'caramelo']]),
+    S('song-muneca', 'Tengo una muñeca', '🪆', 'muñeca', [
+      ['Tengo una muñeca vestida de azul, con su camisita y su canesú.', '🪆', 'muñeca'],
+      ['La saqué a paseo, se me constipó, la tengo en la cama con mucho dolor.', '🤒', 'enfermo'],
+      ['Esta mañanita me dijo el doctor que le dé jarabe con un tenedor.', '🩺', 'médico'],
+      ['Dos y dos son cuatro, cuatro y dos son seis, seis y dos son ocho, y ocho dieciséis.', '🔢', 'número']]),
+    S('song-patio', 'El patio de mi casa', '🏡', 'patio', [
+      ['El patio de mi casa es particular, cuando llueve se moja como los demás.', '🌧️', 'lluvia'],
+      ['Agáchate y vuélvete a agachar, que los agachaditos no saben bailar.', '💃', 'bailar']])
+  ];
+}
+
+// Plantillas de rutinas de casa: la familia las añade con un toque y les pone fotos propias si quiere.
+export function homeRoutines() {
+  const st = (text, emoji, kw, seconds = 0) => ({ text, emoji, kw, seconds });
+  return [
+    { id: 'rh-dientes', name: 'Lavarme los dientes', emoji: '🪥', steps: [st('Coger el cepillo', '🪥', 'cepillo de dientes'), st('Poner la pasta', '🧴', 'pasta de dientes'),
+      st('Cepillar los dientes', '😁', 'lavarse los dientes', 120), st('Escupir', '💦', 'escupir'), st('Enjuagar la boca', '🚰', 'enjuagar'), st('Guardar el cepillo', '✅', 'guardar')] },
+    { id: 'rh-vestir', name: 'Vestirme', emoji: '👕', steps: [st('Ponerme la ropa interior', '🩲', 'calzoncillos'), st('Ponerme la camiseta', '👕', 'camiseta'),
+      st('Ponerme el pantalón', '👖', 'pantalón'), st('Ponerme los calcetines', '🧦', 'calcetines'), st('Ponerme los zapatos', '👟', 'zapatos'), st('Mirarme en el espejo', '🪞', 'espejo')] },
+    { id: 'rh-bano', name: 'Ir al baño', emoji: '🚽', steps: [st('Bajarme el pantalón', '👖', 'bajar'), st('Sentarme en el váter', '🚽', 'váter'), st('Hacer pis o caca', '💧', 'hacer pis'),
+      st('Limpiarme con papel', '🧻', 'papel higiénico'), st('Tirar de la cadena', '🌊', 'tirar de la cadena'), st('Subirme el pantalón', '👖', 'subir'), st('Lavarme las manos', '🧼', 'lavarse las manos')] },
+    { id: 'rh-ducha', name: 'Ducharme', emoji: '🚿', steps: [st('Quitarme la ropa', '👕', 'desvestirse'), st('Entrar en la ducha', '🚿', 'ducharse'), st('Mojarme el cuerpo', '💧', 'agua'),
+      st('Echarme champú y jabón', '🧴', 'champú', 120), st('Aclararme', '🚿', 'aclarar'), st('Secarme con la toalla', '🧺', 'toalla'), st('Ponerme el pijama', '🌙', 'pijama')] },
+    { id: 'rh-mochila', name: 'Preparar la mochila', emoji: '🎒', steps: [st('Coger la mochila', '🎒', 'mochila'), st('Meter la agenda', '📒', 'agenda'),
+      st('Meter el estuche', '✏️', 'estuche'), st('Meter el almuerzo', '🥪', 'almuerzo'), st('Meter la botella de agua', '💧', 'botella'), st('Cerrar la mochila', '✅', 'cerrar')] },
+    { id: 'rh-recoger', name: 'Recoger los juguetes', emoji: '🧸', steps: [st('Mirar dónde hay juguetes', '👀', 'mirar'), st('Coger los juguetes', '🧸', 'juguete', 300),
+      st('Meterlos en la caja', '📦', 'caja'), st('Guardar la caja', '🗄️', 'guardar'), st('¡Todo recogido!', '🌟', 'bien')] },
+    { id: 'rh-mesa', name: 'Poner la mesa', emoji: '🍽️', steps: [st('Poner el mantel', '🟥', 'mantel'), st('Poner los platos', '🍽️', 'plato'), st('Poner los vasos', '🥛', 'vaso'),
+      st('Poner los cubiertos', '🍴', 'cubiertos'), st('Poner las servilletas', '🧻', 'servilleta'), st('Llamar a comer', '📣', 'comer')] }
+  ];
+}
 // Banco de objetivos por áreas (redactados con criterio de logro observable) para no empezar de cero.
 export const GOAL_BANK = {
   'Comunicación': [{ title: 'Pide lo que quiere con un pictograma', criteria: 'Lo hace sin ayuda en 4 de 5 ocasiones' }, { title: 'Pide ayuda cuando la necesita', criteria: 'Usa «ayuda» (pictograma o palabra) en 4 de 5 situaciones' }, { title: 'Responde sí o no a preguntas sencillas', criteria: 'Responde de forma clara en 8 de 10 preguntas' }, { title: 'Construye frases de dos o tres pictogramas', criteria: 'Forma frases de 2-3 elementos en 3 sesiones seguidas' }, { title: 'Saluda y se despide', criteria: 'Lo hace al llegar y al irse 4 de 5 días' }, { title: 'Rechaza o dice «no quiero» de forma adecuada', criteria: 'Usa «no quiero» en lugar de conductas difíciles en 4 de 5 ocasiones' }],
@@ -349,6 +410,51 @@ export function defaultTales() {
     { id: 'cuento-noche', title: 'Buenas noches', emoji: '🌙', kw: 'noche', img: '', pages: [
       pg('Es de noche.', '🌙', 'noche'), pg('Me pongo el pijama.', '👕', 'pijama'), pg('Me lavo los dientes.', '🪥', 'lavarse los dientes'),
       pg('Mamá me lee un cuento.', '📖', 'cuento'), pg('Buenas noches. A dormir.', '😴', 'dormir')] }
+  ];
+}
+
+// Biblioteca de cuentos de PICTOMARU (originales, frases cortas). Se pueden leer desde cualquier perfil y copiar a «Mis cuentos»
+// para cambiarlos. Los tres primeros de defaultTales ya vienen en cada perfil nuevo.
+export function taleLibrary() {
+  const pg = (text, emoji, kw) => ({ text, emoji, kw, img: '' });
+  const T = (id, title, emoji, kw, pages, theme) => ({ id, title, emoji, kw, img: '', theme, pages: pages.map(p => pg(...p)) });
+  return [
+    T('lib-cumple', 'El cumpleaños de Lía', '🎂', 'cumpleaños', [
+      ['Hoy es el cumpleaños de Lía.', '🎂', 'cumpleaños'], ['Vienen sus amigos a casa.', '👫', 'amigo'], ['Jugamos todos juntos.', '🧸', 'jugar'],
+      ['Hay mucho ruido. Lía se tapa los oídos.', '🙉', 'ruido'], ['Lía descansa un rato en su cuarto.', '🛋️', 'descansar'], ['Luego soplamos las velas. ¡Feliz cumpleaños!', '🕯️', 'vela']], 'Fiestas y ruido'),
+    T('lib-medico', 'Voy al médico', '🩺', 'médico', [
+      ['Hoy voy al médico con papá.', '🏥', 'médico'], ['Esperamos en la sala. Miro un cuento.', '⏳', 'esperar'], ['La doctora me saluda.', '👩‍⚕️', 'doctora'],
+      ['Me mira la boca y los oídos.', '👄', 'boca'], ['No duele. Respiro despacio.', '🌬️', 'respirar'], ['¡Muy bien! Ya nos vamos a casa.', '🏠', 'casa']], 'Salud'),
+    T('lib-lluvia', 'Un día de lluvia', '🌧️', 'lluvia', [
+      ['Hoy llueve mucho.', '🌧️', 'lluvia'], ['Me pongo las botas y el chubasquero.', '🥾', 'botas'], ['Abro el paraguas.', '☂️', 'paraguas'],
+      ['Salto en los charcos. ¡Plof!', '💦', 'charco'], ['En casa me seco con la toalla.', '🧺', 'toalla'], ['Bebo leche caliente. ¡Qué bien!', '🥛', 'leche']], 'El tiempo'),
+    T('lib-cole', 'Mi primer día de cole', '🏫', 'colegio', [
+      ['Hoy empiezo el cole.', '🏫', 'colegio'], ['Mamá me lleva de la mano.', '🤝', 'mano'], ['Mi profesora se llama Ana. Me sonríe.', '🧑‍🏫', 'profesora'],
+      ['Dejo la mochila en la percha.', '🎒', 'mochila'], ['Pinto un dibujo con colores.', '🖍️', 'pintar'], ['A la salida mamá me espera. ¡Mañana vuelvo!', '👋', 'adiós']], 'Colegio'),
+    T('lib-ayuda', 'Leo pide ayuda', '🙋', 'ayudar', [
+      ['Leo quiere su coche.', '🚗', 'coche'], ['El coche está muy alto.', '⬆️', 'arriba'], ['Leo no llega. Leo se enfada.', '😠', 'enfadado'],
+      ['Leo respira y busca a su hermana.', '👧', 'hermana'], ['Leo dice: «Ayúdame, por favor».', '🙋', 'ayudar'], ['Su hermana le da el coche. «¡Gracias!»', '💐', 'gracias']], 'Pedir ayuda'),
+    T('lib-pelota', 'La pelota roja', '⚽', 'pelota', [
+      ['Sara tiene una pelota roja.', '🔴', 'pelota'], ['Hugo también quiere jugar.', '🧒', 'niño'], ['Sara dice: «Primero yo, luego tú».', '☝️', 'turno'],
+      ['Sara lanza la pelota. Ahora le toca a Hugo.', '🤾', 'lanzar'], ['Juegan por turnos.', '🔁', 'turno'], ['¡Jugar juntos es más divertido!', '😄', 'divertido']], 'Turnos y compartir'),
+    T('lib-super', 'Vamos al súper', '🛒', 'supermercado', [
+      ['Vamos al supermercado.', '🏪', 'supermercado'], ['Llevo la lista de la compra.', '📝', 'lista'], ['Cogemos fruta y pan.', '🍎', 'fruta'],
+      ['Yo empujo el carro.', '🛒', 'carro'], ['Esperamos en la fila para pagar.', '🧍', 'hacer fila'], ['Pagamos y volvemos a casa.', '💶', 'pagar']], 'Salir'),
+    T('lib-tormenta', 'La tormenta', '⛈️', 'tormenta', [
+      ['Hay tormenta. Suena un trueno muy fuerte.', '⛈️', 'tormenta'], ['Tengo miedo.', '😨', 'miedo'], ['Me abrazo a mi peluche.', '🧸', 'peluche'],
+      ['Respiro despacio: huelo la flor, soplo la vela.', '🌬️', 'respirar'], ['La tormenta se va.', '🌤️', 'sol'], ['Ya estoy tranquilo.', '😌', 'tranquilo']], 'Miedos y calma'),
+    T('lib-pelo', 'Me corto el pelo', '💇', 'peluquería', [
+      ['Hoy voy a la peluquería.', '💈', 'peluquería'], ['Me siento en una silla alta.', '🪑', 'silla'], ['Me ponen una capa.', '🧥', 'capa'],
+      ['Las tijeras hacen chis, chas.', '✂️', 'tijeras'], ['Si me molesta, digo «para».', '✋', 'parar'], ['¡Ya está! Me miro en el espejo.', '🪞', 'espejo']], 'Cuidado personal'),
+    T('lib-gato', 'Nube no quiere bañarse', '🐱', 'gato', [
+      ['Nube es una gata blanca.', '🐱', 'gato'], ['Nube juega en el jardín y se ensucia.', '🌱', 'jardín'], ['¡Nube está llena de barro!', '🟤', 'barro'],
+      ['Nube no quiere agua. Nube se esconde.', '🙈', 'esconder'], ['La limpiamos con un paño. Despacio.', '🧽', 'limpiar'], ['Nube ronronea. ¡Qué limpia está!', '😺', 'contento']], 'Animales'),
+    T('lib-parque', 'En el parque', '🌳', 'parque', [
+      ['Vamos al parque.', '🌳', 'parque'], ['Subo al tobogán.', '🎠', 'tobogán'], ['Me columpio. Arriba y abajo.', '🎢', 'columpio'],
+      ['Hay un niño en el tobogán. Espero mi turno.', '⏳', 'esperar'], ['Ahora me toca a mí. ¡Bien!', '☝️', 'turno'], ['Es la hora de volver. Digo adiós al parque.', '👋', 'adiós']], 'Salir'),
+    T('lib-ducha', 'La hora del baño', '🛁', 'bañarse', [
+      ['Es la hora del baño.', '🛁', 'bañarse'], ['Me quito la ropa.', '👕', 'desvestirse'], ['El agua está calentita.', '💧', 'agua'],
+      ['Me lavo con jabón: la cara, los brazos, las piernas.', '🧼', 'jabón'], ['Me seco con la toalla.', '🧺', 'toalla'], ['Me pongo el pijama. ¡Qué limpio!', '😊', 'pijama']], 'Rutinas')
   ];
 }
 

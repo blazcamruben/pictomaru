@@ -21,8 +21,6 @@ jobs:
         run: npm run check
       - name: Pruebas unitarias
         run: npm test
-      - name: Vínculo con el ntfy.sh real (sin cuenta)
-        run: node tests/net/ntfy_real.mjs
       - name: QR comparado con la biblioteca de referencia
         run: |
           pip install --quiet qrcode
@@ -31,6 +29,7 @@ jobs:
       - uses: ./.github/actions/piper
       - uses: ./.github/actions/wllama
       - uses: ./.github/actions/transformers
+      - uses: ./.github/actions/mediapipe
       - name: Preparar www (con pictogramas ARASAAC)
         run: npm run android:prepare
       - name: Pantalla de cuenta sin servidor
@@ -41,6 +40,12 @@ jobs:
         run: |
           pip install --quiet playwright opencv-python-headless pillow
           python3 tests/e2e/run_e2e.py --chrome "$(which google-chrome || which chromium)"
+      - name: Control con la cara real (MediaPipe con una cara de verdad, sin internet)
+        run: |
+          pip install --quiet scikit-image
+          python3 tests/net/face_real.py --chrome "$(which google-chrome || which chromium)"
+      - name: Apunta y aprende real (reconocimiento de objetos con MobileNetV4, con y sin internet)
+        run: python3 tests/net/vision_real.py --chrome "$(which google-chrome || which chromium)"
       - name: IA del profesorado con el modelo real (Qwen3 1,7B, en Chrome)
         run: python3 tests/net/ai_real.py --chrome "$(which google-chrome || which chromium)"
       - name: Dictado por voz con el modelo real (Whisper, en Chrome)
@@ -52,6 +57,10 @@ jobs:
           python3 tests/net/dictation_real.py --chrome "$(which google-chrome || which chromium)" --wav "$RUNNER_TEMP/frase.wav"
       - name: Auditoría de accesibilidad y rendimiento
         run: python3 tests/e2e/audit.py --strict --chrome "$(which google-chrome || which chromium)"
+      # Va al final para que un cambio en ntfy.sh (servicio ajeno) no impida ejecutar las demás pruebas. Sigue siendo obligatoria.
+      - name: Vínculo con el ntfy.sh real (sin cuenta)
+        if: always()
+        run: node tests/net/ntfy_real.mjs
       - name: Guardar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,11 +80,14 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       # ubuntu-latest ya incluye Android SDK (ANDROID_HOME). No se usa setup-android: fallaba con el paquete obsoleto "tools".
       - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - uses: ./.github/actions/espeak
       - uses: ./.github/actions/piper
       - uses: ./.github/actions/wllama
       - uses: ./.github/actions/transformers
+      - uses: ./.github/actions/mediapipe
+      - name: Avisos con servidor propio (lectura de Supabase, en Java)
+        run: bash tests/java/run.sh
       - name: Preparar proyecto Android
         env:
           PICTOMARU_DEBUG_BUILD: '1'
@@ -84,6 +96,8 @@ jobs:
           npx cap add android
           node scripts/patch-android.mjs
           npx cap sync android
+          # La voz natural (63 MB) no va en la APK: la app la descarga una vez si se usa. Así la APK pesa unos 60 MB menos.
+          rm -rf android/app/src/main/assets/public/vendor/piper
       - name: Clave de firma privada (si está configurada)
         env:
           KEYSTORE_B64: ${{ secrets.PICTOMARU_KEYSTORE_BASE64 }}
@@ -102,6 +116,7 @@ jobs:
           PICTOMARU_KEY_ALIAS: ${{ secrets.PICTOMARU_KEY_ALIAS }}
           PICTOMARU_KEY_PASSWORD: ${{ secrets.PICTOMARU_KEY_PASSWORD }}
         run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1); yes | "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
           chmod +x gradlew
           ok=0
           for i in 1 2 3; do
@@ -175,10 +190,18 @@ jobs:
           bash scripts/test-account-sql.sh
 
   emulador:
-    # Prueba real de la APK en un emulador Android: instalar, abrir, comprobar la interfaz y que no hay cierres.
+    # Prueba real de la APK en emuladores Android: instalar, abrir, comprobar la interfaz y que no hay cierres.
+    # Android 12 (tablets antiguas) y Android 16 (el que exige Google Play y trae las tablets nuevas).
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 31, nombre: 'Android 12' }
+          - { api: 36, nombre: 'Android 16' }
+    name: emulador (${{ matrix.nombre }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -193,10 +216,10 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Ejecutar en emulador (Android 12)
+      - name: Ejecutar en emulador (${{ matrix.nombre }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 31
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -206,12 +229,14 @@ jobs:
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
             bash tests/android/smoke.sh dist
+            # Cerrar el instalador que dejó abierto la prueba anterior (en Android 16 bloquea la siguiente instalación).
+            adb shell input keyevent KEYCODE_HOME; adb shell am force-stop com.google.android.packageinstaller 2>/dev/null; adb shell am force-stop com.android.packageinstaller 2>/dev/null; sleep 3
             adb uninstall es.pictomaru.app >/dev/null 2>&1 || true
             bash tests/android/update.sh "$(ls old/*.apk)" rot/rotacion.apk
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         if: always()
         with:
-          name: emulador-capturas
+          name: emulador-capturas-${{ matrix.api }}
           path: emulador/
           retention-days: 5

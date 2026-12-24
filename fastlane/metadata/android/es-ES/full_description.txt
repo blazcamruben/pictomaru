@@ -1,20 +1,24 @@
-PICTOMARU es una app libre y gratuita de comunicación aumentativa y alternativa (CAA) con pictogramas de ARASAAC, pensada para niñas, niños y personas con autismo, TEL, discapacidad intelectual o dificultades de comunicación, y para sus familias y profesionales.
+PICTOMARU es una app gratuita de comunicación aumentativa y alternativa (CAA) con pictogramas de ARASAAC y voz en castellano. Está pensada para niñas, niños y personas con autismo, TEL, discapacidad intelectual o dificultades de comunicación, y para sus familias y profesionales.
 
-<b>Para el alumno</b> (entra sin PIN)
+<b>Para el niño o la niña</b> (entra sin PIN)
 <ul>
-<li>Comunicar con un tablero de pictogramas y voz en castellano (también voz natural sin internet).</li>
-<li>Pedir ayuda, agenda visual del día y de la semana, rutinas paso a paso, emociones y rincón de calma.</li>
-<li>Juegos, cuentos e historias sociales con pictogramas, temporizador visual y cuenta atrás.</li>
+<li>Comunicar con un tablero de pictogramas y voz: vocabulario núcleo en posiciones fijas, colores por tipo de palabra, niveles de lenguaje, teclado con predicción y escenas.</li>
+<li>Pedir ayuda, agenda visual del día y de la semana, rutinas paso a paso con temporizador visual, emociones y rincón de calma.</li>
+<li>18 juegos con 200 niveles que se adaptan solos: memoria, puzles, contar, sonidos, lectura, sílabas y más.</li>
+<li>Apunta y aprende: apunta con la cámara a un objeto y la tablet dice qué es y enseña su pictograma.</li>
+<li>Cuentos y canciones populares con un pictograma en cada palabra, e historias sociales.</li>
 </ul>
 
 <b>Para la familia y el profesorado</b> (cada uno con su PIN)
 <ul>
-<li>Casa y cole: mensajes, tareas para casa, parte del día, objetivos compartidos, fotos del día y resumen semanal, con cifrado de extremo a extremo y sin crear cuentas.</li>
-<li>Seguimiento de objetivos, observaciones, registro ABC, hábitos e informes en PDF.</li>
+<li>Casa y cole: mensajes, tareas, parte del día, objetivos compartidos y fotos, con cifrado de extremo a extremo y sin crear cuentas. Se une otra tablet escaneando un QR.</li>
+<li>Seguimiento de objetivos, observaciones, evolución por semanas e informes imprimibles.</li>
+<li>Asistente con IA y dictado por voz que funcionan dentro de la tablet, sin internet.</li>
 <li>Panel de clase con varios alumnos, impresión de tableros y pasaporte de comunicación.</li>
-<li>Asistente con IA que funciona dentro de la tablet, sin internet: historias sociales, rutinas, tableros, lectura fácil y objetivos.</li>
 </ul>
 
-<b>Privacidad</b>: los datos se quedan en el dispositivo. Sin anuncios, sin rastreadores y sin cuentas.
+<b>Accesibilidad</b>: alto contraste, tamaño de texto, barrido con pulsador, TalkBack y voz natural sin internet. Idiomas de comunicación: castellano, català, galego, euskara, English, français, português, română, العربية y українська.
 
-Pictogramas: autor Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).
+<b>Privacidad</b>: sin anuncios, sin rastreadores y sin cuentas. Los datos se quedan en el dispositivo; lo que se comparte entre casa y cole va cifrado de extremo a extremo.
+
+Software libre (GPL-3.0). Pictogramas: autor Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).

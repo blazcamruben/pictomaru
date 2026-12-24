@@ -52,7 +52,9 @@ tap_text "Pedir ayuda" && sleep 3 && { T=$(ui); echo "$T" | grep -q "Necesito ay
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
 log "== Comprobaciones dentro del WebView (DevTools)"
 PID=$(adb shell pidof $PKG | tr -d '\r')
-SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1)
+# El de PICTOMARU (por su número de proceso): en Android 16 puede haber otros WebView abiertos.
+SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_$PID\b" | head -1)
+[ -z "$SOCK" ] && SOCK=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1)
 if [ -n "$SOCK" ]; then
   adb forward tcp:9222 localabstract:$SOCK >/dev/null
   pip install --quiet websocket-client >/dev/null 2>&1
@@ -82,7 +84,9 @@ wait_text "Necesito ayuda" && log "OK: el acceso directo «Pedir ayuda» abre la
 adb exec-out screencap -p > "$OUT/07-acceso-ayuda.png"
 log "== Motor de voz (TTS) disponible: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | grep -c packageName)"
 adb logcat -d > "$OUT/logcat.txt"
-grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres (FATAL EXCEPTION)"
+# Solo cuenta un cierre de PICTOMARU: a veces falla la propia herramienta de pruebas (UiAutomation) u otro proceso del sistema.
+grep "FATAL EXCEPTION" "$OUT/logcat.txt"
+grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep "Process: $PKG" && { log "FALLO: la app se cerró"; fail=1; } || log "OK: sin cierres de PICTOMARU"
 grep -iE "Capacitor/Console.*(error|Uncaught)" "$OUT/logcat.txt" | head -5 | tee -a "$OUT/resultado.txt"
 # Al arrancar, el puente de Capacitor a veces avisa «triggerEvent of undefined» antes de registrar los plugins.
 # No es un error de la app: la comprobación dentro del WebView ya recorre las pantallas.

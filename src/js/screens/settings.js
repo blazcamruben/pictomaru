@@ -1,4 +1,5 @@
 import { h, pageHeader, toast, confirmDialog, modal, field, select, toggle, fmtDate, todayKey } from '../core/ui.js';
+import { calQuality } from '../core/facemath.js';
 import { store, APP_VERSION } from '../core/store.js';
 import { auth, ROLES } from '../core/auth.js';
 import { startSpace, setStartSpace } from '../core/spaces.js';
@@ -7,7 +8,7 @@ import { saveFile, isNative, notifications, plugin, hasPlugin, shareText } from 
 import { bundledCount } from '../core/arasaac.js';
 import { LANGS, translateCore } from '../data/languages.js';
 import { espeakAvailable } from '../core/espeak.js';
-import { piperSpeakers, piperAvailable } from '../core/piper.js';
+import { piperSpeakers, piperAvailable, piperWhere, piperDownloadable, piperDownload, piperRemove, VOICE_MB } from '../core/piper.js';
 import { encryptText, decryptText, isEncrypted, checkPassword } from '../core/crypto.js';
 import { checkUpdate, installUpdate, buildInfo } from '../core/updates.js';
 import { startTour } from '../core/guide.js';
@@ -17,6 +18,7 @@ import { POS, SUPPORT_PRESETS } from '../data/defaults.js';
 import { applySettings } from '../main.js';
 
 let tab = 'accesibilidad';
+const calText = err => ({ buena: '✅ Precisión buena.', justa: '🟡 Precisión justa: usa pocos botones y grandes.', mala: '🔴 Precisión mala: mejor mover la cabeza, o repetir con más luz y la tablet fija.' })[calQuality(err)];
 export function render(root, [initialTab]) {
   if (initialTab) tab = initialTab;
   const tabs = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Secciones de ajustes' });
@@ -25,7 +27,7 @@ export function render(root, [initialTab]) {
   const s = store.settings;
   const set = (k, v) => { s[k] = v; store.save(); applySettings(); };
   function draw() {
-    const list = [['accesibilidad', '♿ Accesibilidad'], ['voz', '🔊 Voz y tablero'], ['secciones', '🧩 Secciones y bloqueo'], ['ficha', '🪪 Ficha de ayuda'], ['roles', '🔐 Roles y PIN'], ['copias', '💾 Copias'], ['acerca', 'ℹ️ Acerca de']];
+    const list = [['accesibilidad', '♿ Accesibilidad'], ['voz', '🔊 Voz y tablero'], ['secciones', '🧩 Secciones y bloqueo'], ['ficha', '🪪 Ficha de ayuda'], ['roles', '🔐 Roles y PIN'], ['copias', '💾 Copias y descargas'], ['acerca', 'ℹ️ Acerca de']];
     tabs.replaceChildren(...list.map(([v, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === v), text: l, onclick: () => { tab = v; draw(); } })));
     body.replaceChildren();
     ({ accesibilidad, voz, secciones, ficha, roles, copias, acerca })[tab]();
@@ -58,10 +60,43 @@ export function render(root, [initialTab]) {
         toggle('Barrido automático', s.scan, v => set('scan', v)),
         field('Velocidad del barrido', select([['800', 'Rápido (0,8 s)'], ['1500', 'Normal (1,5 s)'], ['2500', 'Lento (2,5 s)'], ['4000', 'Muy lento (4 s)']], s.scanMs, { onchange: e => set('scanMs', Number(e.target.value)) }),
           'Los botones se resaltan uno a uno. Pulsa Espacio, Intro, la barra inferior o un pulsador adaptado para elegir.')),
+      faceCard(),
       h('div', { class: 'card stack' }, h('h2', { text: 'Audición' }),
         toggle('Subtítulos: mostrar en grande lo que dice la voz', s.captions, v => set('captions', v)),
         h('p', { class: 'muted', text: 'Útil si la persona usuaria o su interlocutor no oyen bien, o en sitios con ruido. Los avisos del temporizador y los recordatorios también vibran.' })),
       h('p', { class: 'muted', text: 'Compatible con lectores de pantalla (TalkBack): todos los botones tienen nombre accesible y las pantallas anuncian su título.' }));
+  }
+  // Control con la cara y los ojos (cámara delantera). Se usa en las pantallas del alumno, no en las de adultos.
+  function faceCard() {
+    const box = h('section', { class: 'card stack', 'aria-label': 'Control con la cara y los ojos' }), F = () => import('../core/facecontrol.js');
+    const put = (k, v) => { set('face', { ...s.face, [k]: v }); paint(); };
+    const run = fn => async e => { const b = e.currentTarget; b.disabled = true; try { await fn(await F()); } catch (er) { toast(er.message, 'error'); } b.disabled = false; };
+    const secs = l => l.map(v => [String(v), (v / 1000).toLocaleString('es') + (v === 1000 ? ' segundo' : ' segundos')]);
+    function paint() {
+      const f = s.face, cal = store.meta.faceCal?.[store.meta.active], pointer = f.mode !== 'switch';
+      const gestures = [['blink', '😌 Cerrar los ojos un momento'], ['mouth', '😮 Abrir la boca'], ['smile', '😄 Sonreír'], ['brows', '🤨 Subir las cejas']];
+      box.replaceChildren(h('h2', { text: '🙂 Control con la cara y los ojos' }),
+        h('p', { class: 'muted', text: 'Para quien no puede tocar la pantalla. Usa la cámara delantera: la imagen se analiza en la tablet, no se guarda ni se envía. Funciona sin internet.' }),
+        toggle('Usar la cara para manejar PICTOMARU', f.on, async v => {
+          if (v) try { await (await F()).check(); } catch (e) { toast(e.message, 'error'); return paint(); }
+          put('on', v); if (v) toast('Activado. Empieza a funcionar al volver a las pantallas del alumno.');
+        }),
+        f.on ? h('div', { class: 'stack' },
+          field('Cómo se maneja', select([['head', '🙂 Mover la cabeza (recomendado)'], ['eyes', '👀 Mover los ojos (experimental)'], ['switch', '😌 Un gesto como pulsador, con el barrido']], f.mode, { onchange: e => put('mode', e.target.value) }),
+            f.mode === 'head' ? 'Un puntero sigue la cabeza. Basta con movimientos pequeños.' : f.mode === 'eyes' ? 'Un puntero sigue la mirada. Con la cámara de una tablet es poco preciso: va mejor con pocos botones y grandes, la tablet fija y buena luz. No sustituye a un lector ocular.' : 'Los botones se resaltan uno a uno y el gesto elige. Es lo que menos movimiento pide.'),
+          f.mode === 'eyes' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn' + (cal ? '' : ' primary'), text: cal ? '🎯 Calibrar otra vez' : '🎯 Calibrar la mirada', onclick: run(async m => {
+            const r = await m.calibrateGaze(); if (r) toast(calText(r.err)); paint(); }) }), h('span', { class: cal ? 'muted' : 'error', text: cal ? calText(cal.err) : 'Falta calibrar: mientras tanto se usa la cabeza.' })) : '',
+          field('Cómo elige', select(pointer ? [['dwell', '⏱️ Quedarse quieto encima'], ...gestures] : gestures, pointer ? f.select : f.select === 'dwell' ? 'blink' : f.select, { onchange: e => put('select', e.target.value) })),
+          pointer && f.select === 'dwell' ? field('Tiempo quieto para elegir', select(secs([800, 1000, 1500, 2000, 3000, 4000]), f.dwell, { onchange: e => put('dwell', Number(e.target.value)) }), 'Si elige sin querer, sube el tiempo.')
+            : field('Tiempo que hay que mantener el gesto', select(secs([400, 600, 1000, 1500, 2000]), f.hold, { onchange: e => put('hold', Number(e.target.value)) }), 'Un parpadeo normal dura unas décimas y no cuenta.'),
+          f.mode === 'head' ? field('Sensibilidad', select([['1', 'Muy baja (movimientos amplios)'], ['2', 'Baja'], ['3', 'Normal'], ['4', 'Alta'], ['5', 'Muy alta (movimientos muy pequeños)']], f.sens, { onchange: e => put('sens', Number(e.target.value)) })) : '',
+          pointer ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '🧪 Probar', onclick: run(m => m.trial(s.face, () => {
+            let n = 0; const out = h('p', { role: 'status', 'data-noface': '', text: 'Mira al centro un segundo y ve a cada dibujo.' });
+            return modal('Probar el control con la cara', h('div', { class: 'stack' }, out, h('div', { class: 'face-trial' }, ['🍎', '🐶', '🚗', '⚽', '🌞', '🎵'].map(x => h('button', { type: 'button', class: 'btn', 'aria-label': 'Dibujo ' + x, text: x, onclick: () => { out.textContent = x + ' Elegido. Llevas ' + ++n + '.'; } })))), [{ label: 'Cerrar', value: null }]);
+          })) })) : '',
+          h('p', { class: 'muted', text: 'Consejos: tablet fija a la altura de la cara, a unos 40-60 cm, y la luz delante, no detrás. Abajo se ve siempre un cartel con la cámara activa, para pausar o volver a centrar. Gasta más batería. Es una ayuda de acceso que conviene ajustar con un terapeuta ocupacional o logopeda.' })) : '');
+    }
+    paint(); return box;
   }
   function voz() {
     const rate = h('input', { type: 'range', min: 0.5, max: 1.6, step: 0.05, value: s.rate, 'aria-label': 'Velocidad de la voz', onchange: e => set('rate', Number(e.target.value)) });
@@ -95,18 +130,45 @@ export function render(root, [initialTab]) {
         h('div', { class: 'row' }, useBtn, h('button', { type: 'button', class: 'btn small', text: '🔄 Comprobar de nuevo', onclick: refresh })),
         h('p', { class: 'muted', text: 'En el paso 2 elige «Español (España)». En «Ajustes de voz de Android» pon «Servicios de voz de Google» como motor preferido.' }));
     };
+    // Voz natural con IA: ya no va dentro de la APK (63 MB); se descarga aquí una vez y funciona sin internet.
+    function naturalVoiceRow() {
+      const box = h('div', { class: 'stack nat-voice', 'aria-live': 'polite' });
+      const paint = async () => {
+        const w = await piperWhere();
+        if (w === 'incluida') return box.replaceChildren();
+        if (w === 'descargada') return box.replaceChildren(h('p', { class: 'muted', text: '✅ Voz natural con IA descargada en esta tablet: funciona sin internet. Elígela arriba, en «Voz».' }),
+          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', text: '🗑️ Quitar la voz natural (libera ' + VOICE_MB + ' MB)', onclick: async () => {
+            if (!(await confirmDialog('Quitar la voz natural', 'Se borra de esta tablet. Podrás volver a descargarla cuando quieras.', 'Quitar', true))) return;
+            if (String(s.voice || '').startsWith('piper')) set('voice', '');
+            await piperRemove(); toast('Voz natural quitada.'); voiceSel.querySelectorAll('option[value^=piper]').forEach(o => o.remove()); paint(); } })));
+        if (!(await piperDownloadable())) return box.replaceChildren(h('p', { class: 'muted', text: 'La voz natural con IA no está en la versión ligera. Usa la voz de la tablet o la voz incluida eSpeak.' }));
+        const btn = h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar la voz natural con IA (' + VOICE_MB + ' MB)' });
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            await piperDownload(p => { btn.textContent = 'Descargando la voz… ' + p + ' %'; });
+            for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') }));
+            const first = voiceSel.querySelector('option[value^=piper]'); if (first) { voiceSel.value = first.value; set('voice', first.value); }
+            toast('Voz natural descargada. Ya funciona sin internet.'); paint();
+          } catch (e) { toast(e.message || 'No se pudo descargar la voz.', 'error'); btn.disabled = false; btn.textContent = '⬇️ Volver a intentarlo'; }
+        };
+        box.replaceChildren(h('p', { class: 'muted', text: '🗣️ Voz natural con IA en castellano: suena mucho mejor que la robótica y funciona sin internet. Se descarga una sola vez (' + VOICE_MB + ' MB, mejor con wifi).' }), h('div', { class: 'row' }, btn));
+      };
+      paint();
+      return box;
+    }
     const voiceDiag = h('p', { class: 'muted', role: 'status', text: 'Comprobando la voz…' });
     speech.diagnose(s).then(r => { voiceDiag.textContent = r.included ? r.engine : r.engine + ' · ' + (r.using ? 'usará ' + r.using + (r.voice && !s.voice ? ' · voz predeterminada: ' + r.voice : '') : 'no hay voz en ' + LANGS[s.lang || 'es'].name) + (r.langs.length ? ' · idiomas instalados: ' + r.langs.length : ' · no se encontraron idiomas'); voiceDiag.className = r.using ? 'muted' : 'error'; });
-    speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await piperAvailable()) for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (incluida, sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz robótica incluida (eSpeak)' })); voiceSel.value = s.voice; });
+    speech.voices(s.lang || 'es').then(async vs => { for (const v of vs) voiceSel.append(h('option', { value: v.id, text: v.name + ' (' + v.lang + ')' })); if (await piperAvailable()) for (const sp of await piperSpeakers()) voiceSel.append(h('option', { value: 'piper' + (sp.key ? ':' + sp.key : ''), text: 'Voz natural con IA, castellano (sin internet)' + (sp.key ? ' · ' + ({ F: 'mujer', M: 'hombre' }[sp.key] || sp.key) : '') })); if (await espeakAvailable()) voiceSel.append(h('option', { value: 'espeak', text: 'Voz robótica incluida (eSpeak)' })); voiceSel.value = s.voice; });
     const cols = select([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' columnas' + (n <= 3 ? ' (botones grandes)' : '')]), s.columns, { onchange: e => set('columns', Number(e.target.value)) });
     body.append(h('div', { class: 'card stack' }, h('h2', { text: 'Voz' }),
       h('p', { class: 'muted', text: 'Motor de voz: ' + ({ native: 'voz del sistema Android', web: 'voz del navegador', none: 'no disponible' })[speech.engine] }),
       field('Idioma de comunicación', langSel, 'Voz, búsqueda de pictogramas y vocabulario núcleo. La conjugación automática solo funciona en español. Los menús y los mensajes de los juegos siguen en español.'),
-      field('Velocidad', rate), field('Tono', pitch), field('Voz', voiceSel),
+      field('Velocidad', rate), field('Tono', pitch), field('Voz', voiceSel), naturalVoiceRow(),
       toggle('Decir cada pictograma al tocarlo', s.speakOnTap, v => set('speakOnTap', v)),
       toggle('Borrar la frase después de decirla', s.clearAfterSpeak, v => set('clearAfterSpeak', v)),
       toggle('Mostrar el teclado para escribir en Comunicar', s.keyboard, v => set('keyboard', v)),
-      h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU' })[s.lang || 'es'], s) }),
+      h('button', { type: 'button', class: 'btn', text: '🔊 Probar voz', onclick: () => speech.speak(({ es: 'Hola, soy la voz de PICTOMARU', ca: 'Hola, sóc la veu de PICTOMARU', gl: 'Ola, son a voz de PICTOMARU', eu: 'Kaixo, PICTOMARUren ahotsa naiz', en: 'Hello, I am the voice of PICTOMARU', fr: 'Bonjour, je suis la voix de PICTOMARU', pt: 'Olá, sou a voz do PICTOMARU', ro: 'Bună, sunt vocea lui PICTOMARU', ar: 'مرحبًا، أنا صوت بيكتومارو', uk: 'Привіт, я голос PICTOMARU' })[s.lang || 'es'], s) }),
       voiceDiag,
       speech.engine === 'native' ? googleCard() : null,
       speech.engine === 'native' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '⬇️ Instalar voces', onclick: async () => { if (!(await speech.openInstall())) toast('Abre Ajustes de Android → Accesibilidad → Salida de texto a voz.', 'warn'); } })) : null,
@@ -179,6 +241,16 @@ export function render(root, [initialTab]) {
     try { await auth.setPin(role, a.value); toast('PIN guardado.'); draw(); } catch (e) { toast(e.message, 'warn'); }
   }
   function copias() {
+    // Descargar todo lo que la app usa sin internet y no va dentro de la APK.
+    const pack = h('section', { class: 'card stack', 'aria-label': 'Descargar todo' }, h('h2', { text: '📦 Descargar todo (para usar sin internet)' }), h('p', { class: 'muted', text: 'Comprobando…' }));
+    body.append(pack);
+    import('../core/fullpack.js').then(async fp => {
+      const st = (await fp.status()).filter(x => x.can);
+      if (!st.length) return pack.replaceChildren(pack.firstChild, h('p', { class: 'muted', text: 'Esta copia de la app (ligera) no puede descargar la voz natural, el dictado ni la IA.' }));
+      pack.replaceChildren(pack.firstChild,
+        h('ul', { class: 'pack-list' }, ...st.map(x => h('li', { class: 'pack-row' }, h('span', { class: 'grow', text: x.name + ' · ' + x.mb + ' MB' + (x.optional ? ' (opcional)' : '') }), h('strong', { text: x.done ? '✅ Ya está' : 'Falta' })))),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', text: '⬇️ Descargar todo', onclick: async () => { await fp.openDialog(); draw(); } })));
+    });
     if (!auth.can('backup')) { body.append(h('p', { class: 'empty', text: 'Las copias de seguridad las gestiona el rol familia.' })); return; }
     const file = h('input', { type: 'file', accept: 'application/json,.json', class: 'visually-hidden', id: 'imp-file' });
     const usage = h('p', { class: 'muted' });
@@ -247,12 +319,13 @@ export function render(root, [initialTab]) {
         h('p', { class: 'muted', text: 'Se comprueba el formato, el tamaño (máx. 200 MB) y cada imagen, audio y vídeo antes de guardar nada.' }),
         h('div', { class: 'row' }, h('label', { class: 'btn', for: 'imp-file', text: '📂 Elegir archivo de copia' }), file, h('a', { class: 'btn', href: '#/transfer', text: '📦 Pasar materiales o alumnos a otra tablet' }))),
       h('div', { class: 'card stack' }, h('h2', { text: '🔐 Proteger los datos de este dispositivo' }),
-        h('p', { text: store.meta.vault ? 'Activado: todos los perfiles, fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
+        h('p', { text: store.meta.vault ? 'Activado: todos los perfiles (también los nombres y las aulas), fotos, grabaciones y copias internas están cifrados (AES-256-GCM). Se pide la contraseña al abrir la app y tras 15 minutos en segundo plano.' : 'Desactivado. Si lo activas, todo lo guardado se cifra con una contraseña que se pedirá al abrir la app.' }),
         h('p', { class: 'muted', text: 'Importante: si se olvida la contraseña, los datos no se pueden recuperar. Exporta antes una copia de seguridad. Pensado para que lo gestione un adulto.' }),
         store.meta.vault
           ? h('button', { type: 'button', class: 'btn', text: '🔓 Quitar la protección', onclick: async () => {
               if (!(await confirmDialog('Quitar la protección', 'Los datos volverán a guardarse sin cifrar en este dispositivo.', 'Quitar', true))) return;
-              await store.flush(); await vault.disable(store); toast('Protección desactivada.'); draw(); } })
+              try { await store.flush(); await vault.disable(store); toast('Protección desactivada.'); } catch (er) { toast('No se pudo quitar del todo: ' + er.message, 'error'); }
+              draw(); } })
           : h('button', { type: 'button', class: 'btn primary', text: '🔐 Activar protección con contraseña', onclick: async () => {
               const a = h('input', { type: 'password', autocomplete: 'new-password', name: 'va' }), b = h('input', { type: 'password', autocomplete: 'new-password', name: 'vb' });
               const ok = await modal('Contraseña del dispositivo', h('div', { class: 'stack' }, h('p', { text: 'Mínimo 8 caracteres. Apúntala en un lugar seguro: sin ella no se pueden abrir los datos.' }),
@@ -265,13 +338,20 @@ export function render(root, [initialTab]) {
               draw(); } })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Copias internas automáticas' }),
         h('p', { class: 'muted', text: 'Se guardan en este dispositivo una vez al día y antes de eliminar perfiles, importar o restablecer. Se conservan las 4 últimas. No protegen si se desinstala la app o se pierde el dispositivo.' }),
-        h('button', { type: 'button', class: 'btn', text: '📸 Crear copia interna ahora', onclick: async () => { await store.snapshot('manual'); toast('Copia interna creada.'); draw(); } }), snaps),
+        h('button', { type: 'button', class: 'btn', text: '📸 Crear copia interna ahora', onclick: async () => { await store.snapshot('manual'); toast('Copia interna creada.'); draw(); } }), snaps,
+        h('button', { type: 'button', class: 'btn small danger', text: '🗑️ Quitar las copias internas', onclick: async () => {
+          if (!(await confirmDialog('Quitar las copias internas', 'Se eliminan las copias internas de este dispositivo, que también pueden tener datos de perfiles ya eliminados. Los datos actuales no cambian.', 'Quitar', true))) return;
+          const n = await store.deleteSnapshots(); toast(n + (n === 1 ? ' copia eliminada.' : ' copias eliminadas.')); draw(); } })),
       h('div', { class: 'card stack' }, h('h2', { text: 'Almacenamiento' }), usage,
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: '🧹 Liberar fotos y audios sin usar', onclick: async () => { const n = await store.cleanupMedia(); toast(n + ' archivos eliminados.'); } }),
           h('button', { type: 'button', class: 'btn danger', text: '⚠️ Restablecer la aplicación', onclick: async () => {
-            if (!(await confirmDialog('Restablecer PICTOMARU', 'Se borrarán todos los perfiles y datos (se guarda antes una copia interna).', 'Continuar', true))) return;
-            if (!(await confirmDialog('¿Seguro?', 'Esta acción elimina toda la información de la app en este dispositivo.', 'Borrar todo', true))) return;
-            auth.lock(); await store.resetAll(); toast('Aplicación restablecida.'); } }))));
+            if (!(await confirmDialog('Restablecer PICTOMARU', 'Se borrarán todos los perfiles y datos de este dispositivo.', 'Continuar', true))) return;
+            const wipe = h('input', { type: 'checkbox', name: 'wipe' });
+            const ok = await modal('¿Seguro?', h('div', { class: 'stack' }, h('p', { text: 'Antes de borrar se guarda una copia interna, por si ha sido un error. Las copias internas siguen en este dispositivo.' }),
+              h('label', { class: 'check' }, wipe, h('span', { text: 'Eliminar también las copias internas (no se podrá recuperar nada)' }))),
+              [{ label: 'Cancelar', value: null }, { label: 'Borrar todo', submit: true, kind: 'danger', collect: () => (wipe.checked ? 'wipe' : 'ok') }]);
+            if (!ok) return;
+            auth.lock(); await store.resetAll({ wipe: ok === 'wipe' }); import('../core/linknotify.js').then(m => m.configure()).catch(() => {}); toast('Aplicación restablecida.'); } }))));
   }
   function secciones() {
     const names = { communicate: '💬 Comunicar', help: '🆘 Pedir ayuda', agenda: '📅 Agenda', routines: '🪜 Rutinas', emotions: '😊 Emociones', games: '🧩 Juegos',
@@ -327,7 +407,7 @@ export function render(root, [initialTab]) {
       upMsg.replaceChildren();
       if (r.status === 'available') upMsg.append('Hay una versión nueva: ' + r.version + '. ', h('button', { type: 'button', class: 'btn small primary', text: '⬇️ Descargar e instalar', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { const res = await installUpdate(r.url, p => { if (p >= 0) b.textContent = 'Descargando… ' + p + ' %'; }); if (res.mode === 'permission') toast('Activa «Permitir de esta fuente» para PICTOMARU y vuelve a pulsar.', 'warn'); } catch (err) { toast(err.message || 'No se pudo descargar.', 'error'); } b.disabled = false; b.textContent = '⬇️ Descargar e instalar'; } }),
         h('span', { class: 'hint', text: ' Android pedirá confirmar la instalación. Los datos se conservan.' }));
-      else upMsg.textContent = ({ current: 'Tienes la última versión (' + APP_VERSION + ').', offline: 'Sin conexión: no se ha podido comprobar.',
+      else upMsg.textContent = ({ play: 'Esta copia es de Google Play: las actualizaciones llegan solas desde la tienda (versión ' + APP_VERSION + ').', current: 'Tienes la última versión (' + APP_VERSION + ').', offline: 'Sin conexión: no se ha podido comprobar.',
         private: 'No se puede comprobar automáticamente porque las versiones del proyecto no son públicas. Descarga la nueva APK desde GitHub Releases.', error: 'No se pudo comprobar ahora. Inténtalo más tarde.' })[r.status];
     } });
     const autoT = toggle('Buscar actualizaciones al abrir la app y ofrecer instalarlas', store.meta.updateCheck !== false, v => { store.meta.updateCheck = v; store.saveMeta(); });

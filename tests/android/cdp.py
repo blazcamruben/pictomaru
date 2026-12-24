@@ -6,7 +6,7 @@ for _ in range(20):
     try:
         page = next(t for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json')) if t.get('type') == 'page'); break
     except Exception: time.sleep(2)
-ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60)
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)   # Android 16 rechaza la cabecera Origin
 def ev(expr):
     ws.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': expr, 'awaitPromise': True, 'returnByValue': True}}))
     while True:

@@ -18,26 +18,50 @@ export const vault = {
     catch { fails++; if (fails >= 5) until = Date.now() + 30000 * (fails - 4); return { ok: false, error: 'Contraseña incorrecta.' }; }
     fails = 0; vaultKey.set(key); return { ok: true };
   },
-  // Cifra todo lo guardado (perfiles, fotos, audios, copias internas). store.flush() debe ejecutarse antes.
+  // Cifra todo lo guardado (perfiles, nombres, fotos, audios, copias internas). store.flush() debe ejecutarse antes.
+  // Lo primero que se guarda es la sal y la prueba de la contraseña, con el estado «enabling»: si la app se cierra a
+  // mitad, al abrir se pide la contraseña y se termina el trabajo. Mientras tanto se leen bien datos cifrados y sin cifrar.
   async enable(store, password) {
     const err = this.validate(password); if (err) throw new Error(err);
-    const salt = crypto.getRandomValues(new Uint8Array(16)), key = await derive(password, salt);
-    for (const k of await db.keys()) {
-      if (k === 'meta') continue;
-      const raw = await db.getRaw(k);
-      if (raw && raw.__enc === 1) continue;
-      await db.setRaw(k, await encryptValue(raw, key));
-    }
-    vaultKey.set(key);
-    store.meta.vault = { salt: b64(salt), iter: ITER, check: await encryptValue(CHECK, key), since: new Date().toISOString() };
-    await store.saveMeta();
+    if (busy || store.meta.vault) throw new Error('La protección ya está activada o en marcha.');
+    busy = true;
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16)), key = await derive(password, salt);
+      store.meta.vault = { salt: b64(salt), iter: ITER, check: await encryptValue(CHECK, key), since: new Date().toISOString(), state: 'enabling' };
+      vaultKey.set(key);
+      try { await store.saveMeta(); }
+      catch (e) { delete store.meta.vault; vaultKey.set(null); throw e; }
+      try { await encryptAll(key); }
+      catch (e) { await undo(store).catch(() => {}); throw e; }   // sin espacio, por ejemplo: se deja todo como estaba
+      delete store.meta.vault.state; await store.saveMeta();
+    } finally { busy = false; }
   },
   async disable(store) {
-    for (const k of await db.keys()) {
-      if (k === 'meta') continue;
-      const raw = await db.getRaw(k);
-      if (raw && raw.__enc === 1) await db.setRaw(k, await decryptValue(raw));
-    }
-    delete store.meta.vault; vaultKey.set(null); await store.saveMeta();
+    if (busy) throw new Error('Espera a que termine el cambio de protección en marcha.');
+    busy = true;
+    try { await undo(store); } finally { busy = false; }
+  },
+  // Termina un cifrado o descifrado que se quedó a medias. Se llama al abrir, después de desbloquear.
+  async resume(store) {
+    const state = store.meta.vault?.state;
+    if (!state || busy) return false;
+    busy = true;
+    try {
+      if (state === 'disabling') await undo(store);
+      else { await encryptAll(vaultKey.get()); delete store.meta.vault.state; await store.saveMeta(); }
+      return true;
+    } finally { busy = false; }
   }
 };
+let busy = false;
+async function encryptAll(key) {
+  for (const k of await db.keys()) if (k !== 'meta') await db.convert(k, async raw => raw?.__enc === 1 ? undefined : encryptValue(raw, key));
+}
+async function undo(store) {
+  store.meta.vault.state = 'disabling'; await store.saveMeta();
+  vaultKey.plain(true);
+  for (const k of await db.keys()) if (k !== 'meta') await db.convert(k, async raw => raw?.__enc === 1 ? decryptValue(raw) : undefined);
+  const vaultMeta = store.meta.vault; delete store.meta.vault;
+  try { await store.saveMeta(); } catch (e) { store.meta.vault = vaultMeta; throw e; }
+  vaultKey.set(null);
+}
